@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive three-axis atlas of the Tensor4All benchmark method corpus.">
+  <title>Method Atlas | Tensor4All Corpus</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --background: #07110f;
+  --panel: #0e1916;
+  --panel-raised: #13211d;
+  --line: #294139;
+  --muted: #93a9a0;
+  --text: #eef7f2;
+  --mint: #77e6c3;
+  --teal: #54d8d0;
+  --amber: #f3bd63;
+  --mono: 'DM Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --sans: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(circle at 85% 5%, rgba(61, 142, 111, 0.13), transparent 30rem),
+    radial-gradient(circle at 5% 35%, rgba(51, 124, 126, 0.08), transparent 28rem),
+    var(--background);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.6;
+}
+
+button, summary, canvas { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; }
+a { color: var(--mint); }
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  background: var(--text);
+  color: var(--background);
+  transform: translateY(-160%);
+}
+.skip-link:focus { transform: translateY(0); }
+
+.site-header, main, footer {
+  width: min(1480px, calc(100% - 64px));
+  margin-inline: auto;
+}
+
+.site-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px;
+  padding: 42px 0 38px;
+}
+
+.eyebrow, .kicker, .scene-note, .axis-key, .detail-topline, .corpus-name, .method-tags, footer {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.eyebrow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid var(--mint);
+  border-radius: 50%;
+  color: var(--mint);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.hero-copy { max-width: 850px; }
+
+h1 {
+  margin: 0;
+  font-size: clamp(42px, 5vw, 72px);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+  font-weight: 700;
+}
+h1 span { color: var(--mint); }
+
+.hero-copy > p {
+  max-width: 690px;
+  margin: 24px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.summary-list {
+  align-self: end;
+  display: flex;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.summary-list li { display: grid; gap: 2px; }
+.summary-list strong { font-size: 25px; font-weight: 600; letter-spacing: -0.04em; }
+.summary-list span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+.atlas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 16px;
+}
+
+.plot-card, .detail-card, .data-disclosure {
+  border: 1px solid var(--line);
+  background: rgba(14, 25, 22, 0.94);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.plot-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 26px 16px;
+}
+
+.kicker {
+  margin: 0 0 5px;
+  color: var(--mint);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14px; }
+.legend > span { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.legend-dot.periodic { background: var(--teal); }
+.legend-dot.molecular { background: var(--amber); }
+.legend-diamond { width: 9px; height: 9px; border: 2px solid var(--text); transform: rotate(45deg); }
+
+.axis-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 0 26px 15px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.axis-key b { color: var(--text); font-weight: 500; }
+.axis-key .size-key { margin-left: auto; }
+
+.scene-frame {
+  position: relative;
+  margin: 0 12px;
+  border: 1px solid rgba(95, 143, 124, 0.17);
+  border-radius: 10px;
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(112, 157, 137, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(112, 157, 137, 0.025) 1px, transparent 1px),
+    radial-gradient(circle at 50% 45%, #14251f 0, #0a1512 70%);
+  background-size: 32px 32px, 32px 32px, auto;
+}
+
+#method-canvas {
+  display: block;
+  width: 100%;
+  height: 610px;
+  cursor: grab;
+  touch-action: none;
+}
+#method-canvas:active { cursor: grabbing; }
+#method-canvas:focus-visible { outline: 3px solid var(--mint); outline-offset: -4px; }
+
+.scene-note {
+  position: absolute;
+  right: 16px;
+  bottom: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 8px;
+  pointer-events: none;
+}
+.live-indicator { width: 5px; height: 5px; border-radius: 50%; background: var(--mint); }
+
+.tooltip {
+  position: absolute;
+  z-index: 4;
+  max-width: 260px;
+  padding: 10px 12px;
+  border: 1px solid #527b6b;
+  border-radius: 7px;
+  background: #07110ff2;
+  box-shadow: 0 10px 30px #0007;
+  color: var(--text);
+  font: 11px/1.55 var(--mono);
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+.view-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 20px 18px;
+}
+.button-group { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #13221d;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 11px;
+}
+button:hover { border-color: var(--mint); background: #1a3028; }
+button:focus-visible, summary:focus-visible, .table-scroll:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+.view-controls > p { margin: 0; color: var(--muted); font-size: 9px; text-align: right; }
+
+.detail-card { padding: 25px 24px 20px; }
+.detail-topline { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.detail-topline > span { color: var(--muted); font-size: 9px; }
+.detail-card h2 { margin-top: 24px; font-size: 34px; }
+.corpus-name { min-height: 34px; margin: 7px 0 15px; color: var(--muted); font-size: 9px; overflow-wrap: anywhere; }
+.method-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.method-tags span { padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; color: #bfd3ca; font-size: 8px; }
+.case-count { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 22px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.case-count strong { color: var(--mint); font-size: 40px; line-height: 1; font-weight: 500; letter-spacing: -0.05em; }
+.case-count span { color: var(--muted); font-size: 11px; }
+.method-facts { margin: 0; }
+.method-facts > div { display: grid; grid-template-columns: 95px minmax(0, 1fr); gap: 10px; margin-bottom: 13px; }
+.method-facts dt { color: var(--muted); font-size: 10px; }
+.method-facts dd { margin: 0; font-size: 10px; overflow-wrap: anywhere; }
+.method-navigation { display: flex; justify-content: space-between; gap: 10px; margin-top: 24px; }
+.method-navigation button { flex: 1; }
+
+.interpretation {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: 44px;
+  padding: 44px 8px 38px;
+}
+.interpretation p { margin: 0; color: var(--muted); font-size: 12px; }
+.interpretation p.kicker { color: var(--mint); }
+.interpretation strong { color: var(--text); font-weight: 500; }
+
+.data-disclosure { margin-bottom: 34px; }
+.data-disclosure summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 24px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.summary-detail { color: var(--muted); font-size: 10px; }
+.table-scroll { overflow-x: auto; border-top: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; font-size: 11px; }
+caption { padding: 16px 24px; color: var(--muted); text-align: left; }
+th, td { padding: 11px 16px; border-top: 1px solid #21352e; text-align: left; white-space: nowrap; }
+th { color: var(--muted); font: 9px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+tbody tr:hover { background: #14251f; }
+td button { padding: 3px 7px; color: var(--mint); }
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0 30px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 8px;
+}
+footer code { text-transform: none; }
+
+@media (max-width: 1180px) {
+  .site-header { grid-template-columns: 1fr; }
+  .summary-list { align-self: auto; }
+  .atlas-layout { grid-template-columns: minmax(0, 1fr) 290px; }
+  .view-controls { align-items: flex-start; flex-direction: column; }
+  .view-controls > p { text-align: left; }
+}
+
+@media (max-width: 900px) {
+  .site-header, main, footer { width: min(100% - 36px, 760px); }
+  .atlas-layout { grid-template-columns: 1fr; }
+  .detail-card { display: grid; grid-template-columns: 1fr 1fr; column-gap: 30px; }
+  .detail-topline, .method-navigation { grid-column: 1 / -1; }
+  .detail-card h2 { margin-top: 10px; }
+  .case-count { align-self: end; }
+  .method-facts { grid-column: 2; grid-row: 2 / 6; }
+  .interpretation { grid-template-columns: 1fr; gap: 18px; }
+}
+
+@media (max-width: 600px) {
+  .site-header, main, footer { width: calc(100% - 24px); }
+  .site-header { padding-top: 26px; gap: 24px; }
+  .summary-list { gap: 20px; }
+  .summary-list strong { font-size: 21px; }
+  .plot-heading { align-items: flex-start; flex-direction: column; padding: 20px 18px 14px; }
+  .legend { justify-content: flex-start; }
+  .axis-key { padding-inline: 18px; }
+  .axis-key .size-key { margin-left: 0; }
+  #method-canvas { height: 500px; }
+  .scene-note { display: none; }
+  .button-group button span { display: none; }
+  .detail-card { display: block; }
+  .method-facts { margin-top: 0; }
+  .data-disclosure summary, .summary-detail { display: block; }
+  .summary-detail { margin-top: 4px; }
+  footer { flex-direction: column; }
+}
+
+@media (pointer: coarse) {
+  button { min-width: 40px; min-height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to atlas</a>
+  <header class="site-header">
+    <div class="eyebrow"><span class="brand-mark" aria-hidden="true">t4a</span> Tensor4All / corpus atlas</div>
+    <div class="hero-copy">
+      <h1>Selected methods.<br><span>One coordinate system.</span></h1>
+      <p>A three-dimensional view of the benchmark corpus, organized by the physical and numerical choices that define each route.</p>
+    </div>
+    <ul class="summary-list" aria-label="Corpus summary">
+      <li><strong>20</strong><span>method corpora</span></li>
+      <li><strong>340</strong><span>benchmark cases</span></li>
+      <li><strong>6 / 8</strong><span>occupied regions</span></li>
+    </ul>
+  </header>
+
+  <main id="main-content">
+    <section class="atlas-layout" aria-labelledby="atlas-heading">
+      <div class="plot-card">
+        <div class="plot-heading">
+          <div>
+            <p class="kicker">Interactive 3D method space</p>
+            <h2 id="atlas-heading">Corpus coordinate atlas</h2>
+          </div>
+          <div class="legend" aria-label="Point legend">
+            <span><i class="legend-dot periodic" aria-hidden="true"></i>Periodic</span>
+            <span><i class="legend-dot molecular" aria-hidden="true"></i>Molecular</span>
+            <span><i class="legend-diamond" aria-hidden="true"></i>Non-factored</span>
+          </div>
+        </div>
+
+        <div class="axis-key" aria-label="Axis definitions">
+          <span><b>X</b> Relativity</span>
+          <span><b>Y</b> Periodicity</span>
+          <span><b>Z</b> ERI factorization</span>
+          <span class="size-key">Bubble area ∝ cases</span>
+        </div>
+
+        <div class="scene-frame" id="scene-frame">
+          <canvas id="method-canvas" tabindex="0" role="img" aria-label="Three-dimensional scatter plot of 20 method corpora" aria-describedby="canvas-instructions">
+            The method atlas requires canvas support. Use the complete method table below as a text alternative.
+          </canvas>
+          <div class="tooltip" id="tooltip" hidden></div>
+          <div class="scene-note"><span class="live-indicator" aria-hidden="true"></span>20 points · 2 empty octants</div>
+        </div>
+
+        <div class="view-controls">
+          <div class="button-group" aria-label="3D view controls">
+            <button type="button" data-action="rotate-left" aria-label="Rotate view left">← <span>Rotate</span></button>
+            <button type="button" data-action="rotate-right" aria-label="Rotate view right"><span>Rotate</span> →</button>
+            <button type="button" data-action="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" data-action="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" data-action="reset">Reset view</button>
+          </div>
+          <p id="canvas-instructions">Drag to rotate · Scroll to zoom · Shift + drag to pan · Arrow keys and +/− also work</p>
+        </div>
+      </div>
+
+      <aside class="detail-card" aria-labelledby="detail-method">
+        <div class="detail-topline">
+          <p class="kicker">Selected method</p>
+          <span id="detail-index">01 / 20</span>
+        </div>
+        <h2 id="detail-method">BSE</h2>
+        <p class="corpus-name" id="detail-corpus"></p>
+        <div class="method-tags" id="detail-tags"></div>
+        <div class="case-count"><strong id="detail-cases"></strong><span>benchmark cases</span></div>
+        <dl class="method-facts">
+          <div><dt>ERI route</dt><dd id="detail-route"></dd></div>
+          <div><dt>Hamiltonian</dt><dd id="detail-hamiltonian"></dd></div>
+          <div><dt>Representation</dt><dd id="detail-representation"></dd></div>
+          <div><dt>Suite / dtype</dt><dd id="detail-suite"></dd></div>
+          <div><dt>Sources</dt><dd id="detail-sources"></dd></div>
+          <div><dt>Corpus directory</dt><dd id="detail-directory"></dd></div>
+        </dl>
+        <div class="method-navigation">
+          <button type="button" id="previous-method">← Previous</button>
+          <button type="button" id="next-method">Next →</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="interpretation" aria-labelledby="interpretation-heading">
+      <div>
+        <p class="kicker">Reading the space</p>
+        <h2 id="interpretation-heading">Every point is a method corpus.</h2>
+      </div>
+      <p>Points are slightly distributed inside each octant so individual methods remain visible. Relativistic periodic cells are intentionally empty: the current selection contains no methods there.</p>
+      <p>Factored ERIs include <strong>RI/DF, GDF, and CD</strong>. Direct routes use non-factored ERIs. The shared CD+RI AO→MO setup corpus (6 cases) is retained in the source CSV but excluded from this binary method map.</p>
+    </section>
+
+    <details class="data-disclosure">
+      <summary><span>Browse all method data</span><span class="summary-detail">Accessible text alternative + selection controls</span></summary>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Method corpus data table">
+        <table>
+          <caption>Selected method corpora from the corpus index</caption>
+          <thead>
+            <tr>
+              <th scope="col">Method</th>
+              <th scope="col">Relativity</th>
+              <th scope="col">System</th>
+              <th scope="col">ERIs</th>
+              <th scope="col">Route</th>
+              <th scope="col">Cases</th>
+              <th scope="col">Suite</th>
+            </tr>
+          </thead>
+          <tbody id="method-table-body"></tbody>
+        </table>
+      </div>
+    </details>
+
+    <noscript>
+      <p>JavaScript is disabled. The complete source data is available in <a href="data/corpus-index.csv">corpus-index.csv</a>.</p>
+    </noscript>
+  </main>
+
+  <footer>
+    <span>Source: <code>data/corpus-index.csv</code></span>
+    <span>QCBench + ZQCBench · real + complex corpora</span>
+  </footer>
+  <script>
+window.CORPUS_DATA = {
+  "source": "data/corpus-index.csv",
+  "methodCount": 20,
+  "caseCount": 340,
+  "occupiedCellCount": 6,
+  "methods": [
+    {
+      "corpus": "pbc_r_ri_bse_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/ri_cd/pbc_r_ri_bse_corpus",
+      "method": "BSE",
+      "cases": 7,
+      "sources": "Z2025",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "RI/DF",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "periodic",
+      "periodicityLabel": "Periodic (PBC)",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": -1,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "corpus": "pbc_rccsd_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/general/pbc_rccsd_corpus",
+      "method": "CCSD",
+      "cases": 40,
+      "sources": "HPTB2004",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "periodic",
+      "periodicityLabel": "Periodic (PBC)",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": -1,
+      "y": 1,
+      "z": -1
+    },
+    {
+      "corpus": "pbc_rccsd_t_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/general/pbc_rccsd_t_corpus",
+      "method": "CCSD(T)",
+      "cases": 4,
+      "sources": "YB2024",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "periodic",
+      "periodicityLabel": "Periodic (PBC)",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": -1,
+      "y": 1,
+      "z": -1
+    },
+    {
+      "corpus": "pbc_r_ri_gw_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/ri_cd/pbc_r_ri_gw_corpus",
+      "method": "G0W0",
+      "cases": 5,
+      "sources": "ZC2021",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "RI/DF",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "periodic",
+      "periodicityLabel": "Periodic (PBC)",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": -1,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "corpus": "pbc_r_ri_gdf_hf_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/ri_cd/pbc_r_ri_gdf_hf_corpus",
+      "method": "HF",
+      "cases": 7,
+      "sources": "YB2026",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "GDF",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "periodic",
+      "periodicityLabel": "Periodic (PBC)",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": -1,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "corpus": "rccsd_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/general/rccsd_corpus",
+      "method": "CCSD",
+      "cases": 50,
+      "sources": "SJS1988 Eq.;SJS1988 Table I;SJS1988 Table II",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": -1
+    },
+    {
+      "corpus": "ccsd_gradient_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/general/ccsd_gradient_corpus",
+      "method": "CCSD gradient",
+      "cases": 60,
+      "sources": "Salter Eq.;Salter Eqs.;Salter Table III;Salter Table IV",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": -1
+    },
+    {
+      "corpus": "rccsd_t_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/general/rccsd_t_corpus",
+      "method": "CCSD(T)",
+      "cases": 4,
+      "sources": "Scuseria1991 Eq.",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": -1
+    },
+    {
+      "corpus": "ea_eomrccsd_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/general/ea_eomrccsd_corpus",
+      "method": "EOM-EA-CCSD",
+      "cases": 13,
+      "sources": "NB1995",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": -1
+    },
+    {
+      "corpus": "ip_eomrccsd_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/general/ip_eomrccsd_corpus",
+      "method": "EOM-IP-CCSD",
+      "cases": 11,
+      "sources": "PieniazekThesis2008",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": -1
+    },
+    {
+      "corpus": "ri_rhf_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/ri_df/ri_rhf_corpus",
+      "method": "HF",
+      "cases": 6,
+      "sources": "main",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "RI/DF",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": 1
+    },
+    {
+      "corpus": "ri_rhf_gradient_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/ri_df/ri_rhf_gradient_corpus",
+      "method": "HF gradient",
+      "cases": 13,
+      "sources": "main",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "RI/DF",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": 1
+    },
+    {
+      "corpus": "ri_jk_response_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/ri_df/ri_jk_response_corpus",
+      "method": "J/K response",
+      "cases": 4,
+      "sources": "Neese2002",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "RI/DF",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": 1
+    },
+    {
+      "corpus": "df_tdhf_corpus",
+      "suite": "qcbench",
+      "dtype": "f64",
+      "dir": "real_corpus/ri_df/df_tdhf_corpus",
+      "method": "TDHF/CIS response",
+      "cases": 15,
+      "sources": "MK",
+      "hamiltonian": "NR",
+      "representation": "spatial",
+      "route": "RI/DF",
+      "relativity": "non-rev",
+      "relativityLabel": "Non-relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": -1,
+      "y": -1,
+      "z": 1
+    },
+    {
+      "corpus": "cd_x2camf_ccsd_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/ri_cd/cd_x2camf_ccsd_corpus",
+      "method": "CCSD",
+      "cases": 49,
+      "sources": "Z2023",
+      "hamiltonian": "X2C",
+      "representation": "spinor",
+      "route": "CD",
+      "relativity": "rev",
+      "relativityLabel": "Relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": 1,
+      "y": -1,
+      "z": 1
+    },
+    {
+      "corpus": "cd_x2camf_ccsd_t_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/ri_cd/cd_x2camf_ccsd_t_corpus",
+      "method": "CCSD(T)",
+      "cases": 11,
+      "sources": "Z2023",
+      "hamiltonian": "X2C",
+      "representation": "spinor",
+      "route": "CD",
+      "relativity": "rev",
+      "relativityLabel": "Relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": 1,
+      "y": -1,
+      "z": 1
+    },
+    {
+      "corpus": "complex_jk_response_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/general/complex_jk_response_corpus",
+      "method": "CPKS response",
+      "cases": 2,
+      "sources": "DEFK2021",
+      "hamiltonian": "two-component",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "rev",
+      "relativityLabel": "Relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": 1,
+      "y": -1,
+      "z": -1
+    },
+    {
+      "corpus": "somf_cpscf_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/general/somf_cpscf_corpus",
+      "method": "CPSCF g-tensor",
+      "cases": 9,
+      "sources": "GVO2019",
+      "hamiltonian": "SOMF-SOC",
+      "representation": "spatial",
+      "route": "direct",
+      "relativity": "rev",
+      "relativityLabel": "Relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "non-factored",
+      "eriLabel": "Non-factored ERIs",
+      "x": 1,
+      "y": -1,
+      "z": -1
+    },
+    {
+      "corpus": "cd_x2camf_eom_ccsd_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus",
+      "method": "EOM-EE-CCSD",
+      "cases": 22,
+      "sources": "E2013;Z2023",
+      "hamiltonian": "X2C",
+      "representation": "spinor",
+      "route": "CD",
+      "relativity": "rev",
+      "relativityLabel": "Relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": 1,
+      "y": -1,
+      "z": 1
+    },
+    {
+      "corpus": "complex_ri_ghf_gks_corpus",
+      "suite": "zqcbench",
+      "dtype": "c64",
+      "dir": "complex_corpus/ri_cd/complex_ri_ghf_gks_corpus",
+      "method": "GHF J/K",
+      "cases": 8,
+      "sources": "AWVK2008",
+      "hamiltonian": "two-component",
+      "representation": "spinor",
+      "route": "RI/DF",
+      "relativity": "rev",
+      "relativityLabel": "Relativistic",
+      "periodicity": "molecule",
+      "periodicityLabel": "Molecular",
+      "eri": "factored",
+      "eriLabel": "Factored ERIs",
+      "x": 1,
+      "y": -1,
+      "z": 1
+    }
+  ],
+  "excluded": [
+    {
+      "corpus": "cd_ri_ao2mo_corpus",
+      "reason": "Shared AO→MO setup; not assigned to a binary relativity/system octant.",
+      "cases": 6
+    }
+  ]
+};
+
+  </script>
+  <script>
+const data = window.CORPUS_DATA;
+const canvas = document.getElementById('method-canvas');
+const context = canvas.getContext('2d');
+const tooltip = document.getElementById('tooltip');
+const sceneFrame = document.getElementById('scene-frame');
+const methods = data.methods;
+const state = {
+  yaw: -0.67,
+  pitch: -0.42,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  selectedIndex: 0,
+  hoveredIndex: -1,
+};
+
+let width = 0;
+let height = 0;
+let projectedPoints = [];
+let dragState = null;
+let pinchDistance = 0;
+const pointers = new Map();
+
+const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
+
+function positionMethods() {
+  const groups = new Map();
+  methods.forEach((method, index) => {
+    const key = `${method.x},${method.y},${method.z}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(index);
+  });
+
+  const positions = new Array(methods.length);
+  groups.forEach((indices) => {
+    indices.forEach((index, localIndex) => {
+      const method = methods[index];
+      if (indices.length === 1) {
+        positions[index] = { x: method.x, y: method.y, z: method.z };
+        return;
+      }
+      const angle = localIndex * 2.399963 + 0.35;
+      const radius = 0.23 * Math.sqrt((localIndex + 0.5) / indices.length);
+      positions[index] = {
+        x: method.x + Math.cos(angle) * radius,
+        y: method.y + Math.sin(angle) * radius,
+        z: method.z + ((localIndex % 3) - 1) * 0.1,
+      };
+    });
+  });
+  return positions;
+}
+
+const methodPositions = positionMethods();
+
+function project(point) {
+  const cosYaw = Math.cos(state.yaw);
+  const sinYaw = Math.sin(state.yaw);
+  const cosPitch = Math.cos(state.pitch);
+  const sinPitch = Math.sin(state.pitch);
+  const rotatedX = point.x * cosYaw - point.z * sinYaw;
+  const rotatedZ = point.x * sinYaw + point.z * cosYaw;
+  const rotatedY = point.y * cosPitch - rotatedZ * sinPitch;
+  const depth = point.y * sinPitch + rotatedZ * cosPitch;
+  const baseScale = Math.min(width / 4.9, height / 4.6);
+  const perspective = 5.2 / (5.2 + depth);
+  const scale = baseScale * state.zoom * perspective;
+  return {
+    x: width / 2 + state.panX + rotatedX * scale,
+    y: height * 0.48 + state.panY - rotatedY * scale,
+    depth,
+    perspective,
+  };
+}
+
+function drawEdge(start, end, color = 'rgba(126, 165, 147, 0.25)', lineWidth = 1) {
+  const a = project(start);
+  const b = project(end);
+  context.beginPath();
+  context.moveTo(a.x, a.y);
+  context.lineTo(b.x, b.y);
+  context.strokeStyle = color;
+  context.lineWidth = lineWidth;
+  context.stroke();
+}
+
+function drawCube() {
+  const bound = 1.27;
+  const corners = [
+    { x: -bound, y: -bound, z: -bound }, { x: bound, y: -bound, z: -bound },
+    { x: bound, y: bound, z: -bound }, { x: -bound, y: bound, z: -bound },
+    { x: -bound, y: -bound, z: bound }, { x: bound, y: -bound, z: bound },
+    { x: bound, y: bound, z: bound }, { x: -bound, y: bound, z: bound },
+  ];
+  const edges = [
+    [0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4],
+    [0, 4], [1, 5], [2, 6], [3, 7],
+  ];
+  edges.forEach(([a, b]) => drawEdge(corners[a], corners[b]));
+
+  [-0.5, 0, 0.5].forEach((offset) => {
+    drawEdge({ x: -bound, y: offset, z: -bound }, { x: bound, y: offset, z: -bound }, 'rgba(126, 165, 147, 0.08)');
+    drawEdge({ x: -bound, y: -bound, z: offset }, { x: bound, y: -bound, z: offset }, 'rgba(126, 165, 147, 0.08)');
+    drawEdge({ x: offset, y: -bound, z: -bound }, { x: offset, y: bound, z: -bound }, 'rgba(126, 165, 147, 0.08)');
+  });
+
+  drawEdge({ x: -bound, y: -1.36, z: -1.36 }, { x: bound, y: -1.36, z: -1.36 }, 'rgba(119, 230, 195, 0.65)', 1.4);
+  drawEdge({ x: -1.36, y: -bound, z: -1.36 }, { x: -1.36, y: bound, z: -1.36 }, 'rgba(119, 230, 195, 0.65)', 1.4);
+  drawEdge({ x: 1.36, y: -1.36, z: -bound }, { x: 1.36, y: -1.36, z: bound }, 'rgba(119, 230, 195, 0.65)', 1.4);
+}
+
+function drawAxisText(text, point, offsetX = 0, offsetY = 0, align = 'center', title = false) {
+  const projected = project(point);
+  context.font = `${title ? 500 : 400} ${title ? 9 : 10}px "DM Mono", ui-monospace, monospace`;
+  context.textAlign = align;
+  context.textBaseline = 'middle';
+  context.fillStyle = title ? '#77e6c3' : '#a2b8ae';
+  const textWidth = context.measureText(text).width;
+  const horizontalMargin = align === 'center' ? textWidth / 2 + 8 : align === 'right' ? textWidth + 8 : 8;
+  const maximumX = align === 'center' ? width - textWidth / 2 - 8 : align === 'right' ? width - 8 : width - textWidth - 8;
+  const labelX = clamp(projected.x + offsetX, horizontalMargin, maximumX);
+  const labelY = clamp(projected.y + offsetY, 14, height - 14);
+  context.fillText(text, labelX, labelY);
+}
+
+function drawAxes() {
+  drawAxisText('Non-relativistic', { x: -1.08, y: -1.39, z: -1.39 }, 0, 20);
+  drawAxisText('Relativistic', { x: 1.08, y: -1.39, z: -1.39 }, 0, 20);
+  drawAxisText('RELATIVITY', { x: 0, y: -1.39, z: -1.39 }, 0, 38, 'center', true);
+
+  drawAxisText('Molecular', { x: -1.39, y: -1.08, z: -1.39 }, -13, 0, 'right');
+  drawAxisText('Periodic (PBC)', { x: -1.39, y: 1.08, z: -1.39 }, -13, 0, 'right');
+  drawAxisText('PERIODICITY', { x: -1.39, y: 0, z: -1.39 }, -23, 0, 'right', true);
+
+  drawAxisText('Non-factored ERIs', { x: 1.39, y: -1.39, z: -1.08 }, 18, 12, 'left');
+  drawAxisText('Factored ERIs', { x: 1.39, y: -1.39, z: 1.08 }, 18, 12, 'left');
+  drawAxisText('ERI FACTORIZATION', { x: 1.39, y: -1.39, z: 0 }, 24, -9, 'left', true);
+}
+
+function drawBubble(point) {
+  const method = methods[point.index];
+  const selected = point.index === state.selectedIndex;
+  const hovered = point.index === state.hoveredIndex;
+  const radius = (6 + Math.sqrt(method.cases) * 1.05) * point.perspective * Math.sqrt(state.zoom);
+  const color = method.periodicity === 'periodic' ? '#54d8d0' : '#f3bd63';
+
+  context.save();
+  context.translate(point.x, point.y);
+  context.globalAlpha = 0.93;
+  context.beginPath();
+  if (method.eri === 'non-factored') {
+    context.moveTo(0, -radius);
+    context.lineTo(radius, 0);
+    context.lineTo(0, radius);
+    context.lineTo(-radius, 0);
+    context.closePath();
+  } else {
+    context.arc(0, 0, radius, 0, Math.PI * 2);
+  }
+  context.fillStyle = color;
+  context.fill();
+  context.globalAlpha = 1;
+  context.strokeStyle = selected || hovered ? '#ffffff' : 'rgba(7, 17, 15, 0.85)';
+  context.lineWidth = selected ? 2.5 : hovered ? 2 : 1.3;
+  context.stroke();
+  if (selected) {
+    context.beginPath();
+    context.arc(0, 0, radius + 5, 0, Math.PI * 2);
+    context.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    context.lineWidth = 1;
+    context.stroke();
+  }
+  context.restore();
+  return radius;
+}
+
+function rectanglesOverlap(a, b) {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+function drawLabels() {
+  const occupied = [];
+  const labelOrder = [...projectedPoints].sort((a, b) => a.depth - b.depth);
+  context.font = '500 10px "Manrope", system-ui, sans-serif';
+  context.textBaseline = 'middle';
+
+  labelOrder.forEach((point) => {
+    const method = methods[point.index];
+    const textWidth = context.measureText(method.method).width;
+    const r = point.radius;
+    const candidates = [
+      [r + 7, -5], [-textWidth - r - 7, -5],
+      [r + 7, -r - 14], [-textWidth - r - 7, -r - 14],
+      [r + 7, r + 10], [-textWidth - r - 7, r + 10],
+      [-textWidth / 2, -r - 19], [-textWidth / 2, r + 14],
+    ];
+    let placement = null;
+    for (const [dx, dy] of candidates) {
+      const rectangle = { x: point.x + dx - 3, y: point.y + dy - 8, width: textWidth + 6, height: 16 };
+      const inside = rectangle.x > 6 && rectangle.x + rectangle.width < width - 6 && rectangle.y > 6 && rectangle.y + rectangle.height < height - 6;
+      if (inside && !occupied.some((other) => rectanglesOverlap(rectangle, other))) {
+        placement = { dx, dy, rectangle };
+        break;
+      }
+    }
+    if (!placement) return;
+    occupied.push(placement.rectangle);
+    const labelX = point.x + placement.dx;
+    const labelY = point.y + placement.dy;
+    context.beginPath();
+    context.moveTo(point.x, point.y);
+    context.lineTo(labelX + (placement.dx < 0 ? textWidth : 0), labelY);
+    context.strokeStyle = 'rgba(184, 207, 196, 0.25)';
+    context.lineWidth = 0.7;
+    context.stroke();
+    context.fillStyle = point.index === state.selectedIndex ? '#ffffff' : '#d5e3dc';
+    context.textAlign = 'left';
+    context.fillText(method.method, labelX, labelY);
+  });
+}
+
+function resizeCanvas() {
+  const rectangle = canvas.getBoundingClientRect();
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  width = rectangle.width;
+  height = rectangle.height;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  render();
+}
+
+function render() {
+  if (!width || !height) return;
+  context.clearRect(0, 0, width, height);
+  drawCube();
+  drawAxes();
+  projectedPoints = methods.map((method, index) => ({ ...project(methodPositions[index]), index }));
+  projectedPoints.sort((a, b) => b.depth - a.depth);
+  projectedPoints.forEach((point) => {
+    point.radius = drawBubble(point);
+  });
+  drawLabels();
+}
+
+function pointAt(event) {
+  const rectangle = canvas.getBoundingClientRect();
+  const x = event.clientX - rectangle.left;
+  const y = event.clientY - rectangle.top;
+  return [...projectedPoints].reverse().find((point) => Math.hypot(point.x - x, point.y - y) <= point.radius + 6);
+}
+
+function showTooltip(point, event) {
+  if (!point) {
+    tooltip.hidden = true;
+    canvas.style.cursor = dragState ? 'grabbing' : 'grab';
+    return;
+  }
+  const method = methods[point.index];
+  tooltip.textContent = `${method.method} · ${method.cases} cases\n${method.relativityLabel} · ${method.periodicityLabel}\n${method.eriLabel} (${method.route})`;
+  const bounds = sceneFrame.getBoundingClientRect();
+  const localX = event.clientX - bounds.left;
+  const localY = event.clientY - bounds.top;
+  tooltip.style.left = `${clamp(localX + 15, 8, bounds.width - 275)}px`;
+  tooltip.style.top = `${clamp(localY + 15, 8, bounds.height - 95)}px`;
+  tooltip.hidden = false;
+  canvas.style.cursor = 'pointer';
+}
+
+function selectMethod(index) {
+  state.selectedIndex = (index + methods.length) % methods.length;
+  const method = methods[state.selectedIndex];
+  document.getElementById('detail-index').textContent = `${String(state.selectedIndex + 1).padStart(2, '0')} / ${methods.length}`;
+  document.getElementById('detail-method').textContent = method.method;
+  document.getElementById('detail-corpus').textContent = method.corpus;
+  document.getElementById('detail-cases').textContent = method.cases;
+  document.getElementById('detail-route').textContent = `${method.eriLabel} · ${method.route}`;
+  document.getElementById('detail-hamiltonian').textContent = method.hamiltonian;
+  document.getElementById('detail-representation').textContent = method.representation;
+  document.getElementById('detail-suite').textContent = `${method.suite} · ${method.dtype}`;
+  document.getElementById('detail-sources').textContent = method.sources;
+  document.getElementById('detail-directory').textContent = method.dir;
+
+  const tags = document.getElementById('detail-tags');
+  tags.replaceChildren(...[method.relativityLabel, method.periodicityLabel, method.eriLabel].map((label) => {
+    const span = document.createElement('span');
+    span.textContent = label;
+    return span;
+  }));
+
+  document.querySelectorAll('#method-table-body button').forEach((button, buttonIndex) => {
+    if (buttonIndex === state.selectedIndex) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
+  render();
+}
+
+function buildTable() {
+  const body = document.getElementById('method-table-body');
+  const rows = methods.map((method, index) => {
+    const row = document.createElement('tr');
+    const methodCell = document.createElement('th');
+    methodCell.scope = 'row';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = method.method;
+    button.setAttribute('aria-label', `Select ${method.method}, ${method.corpus}`);
+    button.addEventListener('click', () => selectMethod(index));
+    methodCell.append(button);
+    row.append(methodCell);
+    [method.relativityLabel, method.periodicityLabel, method.eriLabel, method.route, method.cases, method.suite].forEach((value) => {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    });
+    return row;
+  });
+  body.replaceChildren(...rows);
+}
+
+function resetView() {
+  state.yaw = -0.67;
+  state.pitch = -0.42;
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  render();
+}
+
+function zoomBy(factor) {
+  state.zoom = clamp(state.zoom * factor, 0.6, 2.6);
+  render();
+}
+
+function currentPinchDistance() {
+  const [a, b] = [...pointers.values()];
+  return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+}
+
+canvas.addEventListener('pointerdown', (event) => {
+  canvas.focus();
+  canvas.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pointers.size === 2) {
+    pinchDistance = currentPinchDistance();
+    dragState = null;
+  } else {
+    dragState = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      moved: false,
+      panning: event.shiftKey || event.button === 2,
+      hit: pointAt(event),
+    };
+  }
+  tooltip.hidden = true;
+  event.preventDefault();
+});
+
+canvas.addEventListener('pointermove', (event) => {
+  if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pointers.size === 2) {
+    const distance = currentPinchDistance();
+    if (pinchDistance > 0 && distance > 0) zoomBy(distance / pinchDistance);
+    pinchDistance = distance;
+    return;
+  }
+  if (dragState && dragState.pointerId === event.pointerId) {
+    const dx = event.clientX - dragState.lastX;
+    const dy = event.clientY - dragState.lastY;
+    if (Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY) > 3) dragState.moved = true;
+    if (dragState.panning || event.shiftKey) {
+      state.panX += dx;
+      state.panY += dy;
+    } else {
+      state.yaw += dx * 0.008;
+      state.pitch = clamp(state.pitch + dy * 0.008, -1.25, 0.65);
+    }
+    dragState.lastX = event.clientX;
+    dragState.lastY = event.clientY;
+    render();
+    return;
+  }
+  const point = pointAt(event);
+  state.hoveredIndex = point ? point.index : -1;
+  showTooltip(point, event);
+  render();
+});
+
+function endPointer(event) {
+  if (dragState && dragState.pointerId === event.pointerId && !dragState.moved && dragState.hit) {
+    selectMethod(dragState.hit.index);
+  }
+  pointers.delete(event.pointerId);
+  dragState = null;
+  pinchDistance = currentPinchDistance();
+  canvas.style.cursor = 'grab';
+}
+
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', () => {
+  if (!dragState) {
+    state.hoveredIndex = -1;
+    tooltip.hidden = true;
+    render();
+  }
+});
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+canvas.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  zoomBy(Math.exp(-event.deltaY * 0.0012));
+}, { passive: false });
+
+canvas.addEventListener('keydown', (event) => {
+  let handled = true;
+  if (event.key === 'ArrowLeft') state.yaw -= 0.1;
+  else if (event.key === 'ArrowRight') state.yaw += 0.1;
+  else if (event.key === 'ArrowUp') state.pitch = clamp(state.pitch - 0.1, -1.25, 0.65);
+  else if (event.key === 'ArrowDown') state.pitch = clamp(state.pitch + 0.1, -1.25, 0.65);
+  else if (event.key === '+' || event.key === '=') zoomBy(1.12);
+  else if (event.key === '-') zoomBy(1 / 1.12);
+  else if (event.key === 'Home' || event.key === '0') resetView();
+  else handled = false;
+  if (handled) {
+    event.preventDefault();
+    render();
+  }
+});
+
+document.querySelectorAll('[data-action]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const action = button.dataset.action;
+    if (action === 'rotate-left') state.yaw -= 0.18;
+    if (action === 'rotate-right') state.yaw += 0.18;
+    if (action === 'zoom-in') zoomBy(1.18);
+    if (action === 'zoom-out') zoomBy(1 / 1.18);
+    if (action === 'reset') resetView();
+    render();
+  });
+});
+
+document.getElementById('previous-method').addEventListener('click', () => selectMethod(state.selectedIndex - 1));
+document.getElementById('next-method').addEventListener('click', () => selectMethod(state.selectedIndex + 1));
+
+buildTable();
+selectMethod(0);
+new ResizeObserver(resizeCanvas).observe(canvas);
+resizeCanvas();
+
+  </script>
+</body>
+</html>

@@ -1,39 +1,44 @@
 # Tensor4All Corpus Method Atlas
 
-A three-dimensional map of the selected benchmark methods, using the three requested coordinates:
+A three-dimensional map of the selected benchmark methods, using three coordinates:
 
 - **X — Relativity:** non-relativistic / relativistic
 - **Y — Periodicity:** molecular / periodic (PBC)
 - **Z — ERIs:** non-factored (direct) / factored (RI/DF, GDF, CD)
 
-[![Three-dimensional atlas of the selected Tensor4All benchmark methods](assets/method-atlas.png)](index.html)
+## Interactive 3D viewer
+
+**[Open the single-file interactive 3D viewer](method-atlas.html)**
+
+On the linked GitHub file page, select **Download raw file**, then double-click the downloaded `method-atlas.html`. It works locally in a modern browser with **no server, installation, or network access**.
+
+- **Drag:** rotate the 3D scene
+- **Mouse wheel:** zoom
+- **Shift + drag:** pan
+- **Click a point:** inspect the method, corpus, cases, route, Hamiltonian, representation, and sources
+- **Keyboard:** arrow keys, `+` / `−`, and `Home` to reset
+
+The viewer contains all CSS, JavaScript, and corpus data in one HTML file. GitHub README pages sanitize JavaScript, and this private repository's current GitHub plan does not provide Pages, so the interactive viewer cannot execute directly inside this README.
+
+## Vector preview
+
+The image below is an SVG, not a raster screenshot; it remains sharp at any zoom level. Use the HTML file above for mouse interaction.
+
+[![Three-dimensional atlas of the selected Tensor4All benchmark methods](assets/method-atlas.svg)](method-atlas.html)
 
 **20 method corpora · 340 benchmark cases · 6 occupied regions**
 
-## Interactive viewer
-
-Open **`index.html`** in a browser to **drag and rotate**, **scroll to zoom**, **Shift + drag to pan**, and select individual methods. The viewer also supports arrow keys, `+` / `−`, pinch gestures, and a reset button. Click a point or use the method table to inspect its corpus, case count, route, Hamiltonian, representation, and sources.
-
-For GitHub viewers, publish this branch with **Settings → Pages → Deploy from a branch → `main` / (root)**. The README image is static because GitHub sanitizes interactive content in Markdown; the published `index.html` provides the interactive version. GitHub Pages availability and private-repo access controls depend on the repository owner's GitHub plan.
-
-To run locally from the repository root:
-
-```sh
-python3 -m http.server 8000
-```
-
-Then visit `http://localhost:8000`. Opening `index.html` directly also works; the viewer has no external JavaScript or data-service dependencies.
-
 ## Data and scope
 
-The source is [`data/corpus-index.csv`](data/corpus-index.csv), copied from `../out/corpus_index.csv`. Each point represents one method corpus; bubble area is proportional to its number of cases. Points are slightly distributed within each octant to prevent overlap.
+The source is [`data/corpus-index.csv`](data/corpus-index.csv), copied from `../out/corpus_index.csv`. Each point represents one method corpus; bubble area is proportional to its number of cases. Points are slightly distributed within each octant to prevent overlap. The viewer also provides a complete method table as a text alternative.
 
 The shared `cd_ri_ao2mo_corpus` setup row (6 cases) is retained in the CSV but excluded from the binary method map because its relativity and periodicity are marked `shared`. The two unoccupied regions are relativistic + periodic, with factored and non-factored ERIs.
 
-After editing the CSV, regenerate the viewer data with:
+After editing the CSV, regenerate the viewer data, standalone HTML, and SVG preview with:
 
 ```sh
 python3 scripts/build_data.py
+python3 scripts/build_previews.py
 ```
 
-The script uses only the Python standard library. It validates the axis categories and reports the number of methods, cases, and occupied regions.
+Both scripts use only the Python standard library.
