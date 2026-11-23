@@ -1,4 +1,4 @@
-# Tensor4All QCbench / ZQCbench
+# tcontract-rs QCbench / ZQCbench
 
 Corpus, benchmark blueprint, and revision plan.
 
@@ -25,7 +25,7 @@ The three-dimensional map of the same 21 corpora, using three coordinates:
 
 The image is an SVG, so it remains sharp at any zoom. Use [`3D_Fig/method-atlas.html`](3D_Fig/method-atlas.html) for mouse interaction, or [`3D_Fig/index.html`](3D_Fig/index.html) when serving the folder.
 
-[![Three-dimensional atlas of the selected Tensor4All benchmark methods](3D_Fig/assets/method-atlas.svg)](3D_Fig/method-atlas.html)
+[![Three-dimensional atlas of the selected tcontract-rs benchmark methods](3D_Fig/assets/method-atlas.svg?v=2)](3D_Fig/method-atlas.html)
 
 **21 method corpora · 346 benchmark cases · 7 occupied regions**
 
@@ -57,3 +57,7 @@ The revision plan is a list of targets, one page each under [`plan/`](plan/READM
 | **Topic 1** · Section 2 · Harness | [2.1 All knobs are implemented](plan/2.1-all-knobs.md) |
 | **Topic 1** · Section 3 · Test & publish | [3.1 The suites are re-recorded with the updated harness](plan/3.1-re-record.md) · [3.2 The control tests confirm the knobs deliver what is needed](plan/3.2-control-tests.md) · [3.3 The revised benchmark is officially published](plan/3.3-official-publish.md) |
 | **Topic 2** · in parallel | [Test conditions cost less at unchanged reliability](plan/topic-2-cheaper-tests.md) |
+
+## Related repositories
+
+[tcontract-rs](https://github.com/tensor4all/tcontract-rs) · [tcontract-benchmark](https://github.com/tensor4all/tcontract-benchmark) · [campaign-toolkit](https://github.com/tensor4all/campaign-toolkit) · [tensor4all-agent-rules](https://github.com/tensor4all/tensor4all-agent-rules)

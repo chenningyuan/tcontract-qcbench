@@ -1,6 +1,6 @@
 # 3D_Fig
 
-Data and build tooling for the Tensor4All corpus method atlas — the
+Data and build tooling for the tcontract-rs corpus method atlas — the
 three-dimensional map of the selected benchmark methods (relativity ×
 periodicity × ERI factorization).
 
