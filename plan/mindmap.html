@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revision mind map | QCbench / ZQCbench</title>
+<meta name="repository" content="chenningyuan/tcontract-qcbench">
+<style>
+  :root { color-scheme: light; --ink: #1b2430; --muted: #6b7280; --line: #d5dae3; --accent: #0f8a6a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow-x: hidden; background: #fff; color: var(--ink); line-height: 1.5;
+         font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 28px 24px 48px; }
+  .eyebrow { margin: 0; color: var(--muted); font-size: 14px; }
+  h1 { margin: 4px 0 6px; font-size: 28px; line-height: 1.2; }
+  .lead { margin: 0 0 18px; }
+  .lead a, .targets a { color: var(--accent); }
+  .map { position: relative; margin: 0; }
+  .map img { display: block; width: 100%; height: auto; }
+  .hot { position: absolute; border-radius: 16px; }
+  .hot:hover, .hot:focus-visible { outline: 3px solid var(--c); outline-offset: 1px;
+         background: var(--tint); cursor: pointer; }
+  .hot::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px);
+         transform: translateX(-50%); padding: 4px 10px; border-radius: 6px; background: #1f2a44;
+         color: #fff; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none;
+         transition: opacity .12s; }
+  .hot:hover::after, .hot:focus-visible::after { opacity: 1; }
+  .targets { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .targets h2 { margin: 0 0 8px; font-size: 17px; }
+  .targets ol { margin: 0; padding-left: 1.4em; columns: 2; column-gap: 32px; }
+  .targets li { margin: 2px 0; break-inside: avoid; }
+  @media (max-width: 720px) { .targets ol { columns: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Tensor4All / revision plan</p>
+  <h1>QCbench / ZQCbench revision — mind map</h1>
+  <p class="lead">Click a target to open its requirements. The dashed links a–d are the
+     feedback loops, explained in the map's legend. <a href="README.md" data-path="plan/README.md">The whole work list</a></p>
+
+  <figure class="map">
+    <img src="mindmap.svg" alt="Mind map of the revision: Topic 1 with its three sections and eight targets, Topic 2 in parallel, and the links between the tasks. The list under the map names every target.">
+    <a class="hot" href="README.md" data-path="plan/README.md" data-tip="Topic 1 — open the work list" aria-label="Topic 1 — open the work list" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:25.207%;top:33.689%;width:13.215%;height:4.997%"></a>
+    <a class="hot" href="1.1-method-list-and-case-set.md" data-path="plan/1.1-method-list-and-case-set.md" data-tip="1.1 — open its requirements" aria-label="1.1 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:2.803%;width:15.306%;height:4.315%"></a>
+    <a class="hot" href="1.2-reference-system.md" data-path="plan/1.2-reference-system.md" data-tip="1.2 — open its requirements" aria-label="1.2 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:10.215%;width:19.338%;height:5.451%"></a>
+    <a class="hot" href="1.3-l2-condition-set.md" data-path="plan/1.3-l2-condition-set.md" data-tip="1.3 — open its requirements" aria-label="1.3 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:18.764%;width:17.925%;height:4.315%"></a>
+    <a class="hot" href="1.4-heavy-cases.md" data-path="plan/1.4-heavy-cases.md" data-tip="1.4 — open its requirements" aria-label="1.4 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:26.176%;width:16.169%;height:4.315%"></a>
+    <a class="hot" href="2.1-all-knobs.md" data-path="plan/2.1-all-knobs.md" data-tip="2.1 — open its requirements" aria-label="2.1 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:35.802%;width:16.503%;height:2.895%"></a>
+    <a class="hot" href="3.1-re-record.md" data-path="plan/3.1-re-record.md" data-tip="3.1 — open its requirements" aria-label="3.1 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:44.007%;width:16.234%;height:5.451%"></a>
+    <a class="hot" href="3.2-control-tests.md" data-path="plan/3.2-control-tests.md" data-tip="3.2 — open its requirements" aria-label="3.2 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:52.556%;width:19.297%;height:4.315%"></a>
+    <a class="hot" href="3.3-official-publish.md" data-path="plan/3.3-official-publish.md" data-tip="3.3 — open its requirements" aria-label="3.3 — open its requirements" style="--c:#2457c5;--tint:rgba(36,87,197,.10);left:67.558%;top:59.968%;width:15.901%;height:4.315%"></a>
+    <a class="hot" href="topic-2-cheaper-tests.md" data-path="plan/topic-2-cheaper-tests.md" data-tip="Topic 2 — open its requirements" aria-label="Topic 2 — open its requirements" style="--c:#0f8a6a;--tint:rgba(15,138,106,.12);left:25.207%;top:79.035%;width:15.257%;height:6.610%"></a>
+    <a class="hot" href="topic-2-cheaper-tests.md" data-path="plan/topic-2-cheaper-tests.md" data-tip="Topic 2 — open its requirements" aria-label="Topic 2 — open its requirements" style="--c:#0f8a6a;--tint:rgba(15,138,106,.12);left:46.653%;top:79.035%;width:14.637%;height:4.186%"></a>
+    <a class="hot" href="topic-2-cheaper-tests.md" data-path="plan/topic-2-cheaper-tests.md" data-tip="Topic 2 — open its requirements" aria-label="Topic 2 — open its requirements" style="--c:#0f8a6a;--tint:rgba(15,138,106,.12);left:46.653%;top:85.875%;width:14.114%;height:4.186%"></a>
+    <a class="hot" href="topic-2-cheaper-tests.md" data-path="plan/topic-2-cheaper-tests.md" data-tip="Topic 2 — open its requirements" aria-label="Topic 2 — open its requirements" style="--c:#0f8a6a;--tint:rgba(15,138,106,.12);left:46.653%;top:92.716%;width:15.423%;height:4.186%"></a>
+  </figure>
+
+  <nav class="targets" aria-labelledby="targets-heading">
+    <h2 id="targets-heading">Every target</h2>
+    <ol>
+      <li><a href="1.1-method-list-and-case-set.md" data-path="plan/1.1-method-list-and-case-set.md">1.1 Method list and case set are final</a></li>
+      <li><a href="1.2-reference-system.md" data-path="plan/1.2-reference-system.md">1.2 One reference system fixes the L1 shapes and values</a></li>
+      <li><a href="1.3-l2-condition-set.md" data-path="plan/1.3-l2-condition-set.md">1.3 The L2 condition set and the random generator are defined</a></li>
+      <li><a href="1.4-heavy-cases.md" data-path="plan/1.4-heavy-cases.md">1.4 Extremely heavy cases are separated (optional)</a></li>
+      <li><a href="2.1-all-knobs.md" data-path="plan/2.1-all-knobs.md">2.1 All knobs are implemented</a></li>
+      <li><a href="3.1-re-record.md" data-path="plan/3.1-re-record.md">3.1 The suites are re-recorded with the updated harness</a></li>
+      <li><a href="3.2-control-tests.md" data-path="plan/3.2-control-tests.md">3.2 The control tests confirm the knobs deliver what is needed</a></li>
+      <li><a href="3.3-official-publish.md" data-path="plan/3.3-official-publish.md">3.3 The revised benchmark is officially published</a></li>
+      <li><a href="topic-2-cheaper-tests.md" data-path="plan/topic-2-cheaper-tests.md">Topic 2 Test conditions cost less at unchanged reliability</a></li>
+    </ol>
+  </nav>
+</div>
+<script>
+  // How a target's link resolves. A GitHub Pages site serves the Markdown files as raw
+  // text (this repository carries .nojekyll, so nothing renders them), so there each link
+  // opens the rendered page on github.com, using the repository recorded in the <meta>
+  // tag at build time. Opened from disk or served locally, the links stay beside the map
+  // and open the Markdown files, so the page works before the plan is pushed.
+  window.planBase = function (loc, repo) {
+    return loc.hostname.endsWith(".github.io") && repo
+      ? "https://github.com/" + repo + "/blob/HEAD/"
+      : null;
+  };
+  var meta = document.querySelector('meta[name="repository"]');
+  var base = window.planBase(location, meta ? meta.content : "");
+  if (base) {
+    document.querySelectorAll("a[data-path]").forEach(function (a) { a.href = base + a.dataset.path; });
+  }
+</script>
+</body>
+</html>
