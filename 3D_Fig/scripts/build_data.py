@@ -33,6 +33,10 @@ PERIODICITY = {
     "molecule": ("Molecular", -1),
     "periodic": ("Periodic (PBC)", 1),
 }
+# The shared CD+RI AO->MO setup applies to both relativity classes; it is drawn
+# at the relativistic + periodic corner and marked as shared in the payload.
+SHARED_RELATIVITY = ("Relativistic (shared)", 1)
+DISPLAY_OVERRIDES = {"cd_ri_ao2mo_corpus": "k-CD+RI AO→MO setup"}
 
 
 def method_label(row):
@@ -54,7 +58,14 @@ def main():
     methods = []
     excluded = []
     for row in rows:
-        if row["relativity"] not in RELATIVITY or row["periodicity"] not in PERIODICITY:
+        if row["relativity"] != "shared" and row["relativity"] not in RELATIVITY:
+            excluded.append({
+                "corpus": row["corpus"],
+                "reason": "Relativity class not mapped; not assigned to an octant.",
+                "cases": int(row["cases"]),
+            })
+            continue
+        if row["periodicity"] not in PERIODICITY:
             excluded.append({
                 "corpus": row["corpus"],
                 "reason": "Shared AO→MO setup; not assigned to a binary relativity/system octant.",
@@ -65,7 +76,10 @@ def main():
             raise ValueError(f"Unknown ERI route: {row['route']}")
 
         factored = row["route"] in FACTORED_ROUTES
-        relativity_label, x = RELATIVITY[row["relativity"]]
+        if row["relativity"] == "shared":
+            relativity_label, x = SHARED_RELATIVITY
+        else:
+            relativity_label, x = RELATIVITY[row["relativity"]]
         periodicity_label, y = PERIODICITY[row["periodicity"]]
         if row["dtype"] not in {"f64", "c64"}:
             raise ValueError(f"Unknown orbital dtype: {row['dtype']}")
@@ -75,7 +89,8 @@ def main():
             "dtype": row["dtype"],
             "dir": row["dir"],
             "method": row["method"],
-            "displayName": method_label(row),
+            "displayName": DISPLAY_OVERRIDES.get(row["corpus"], method_label(row)),
+            "shared": row["relativity"] == "shared",
             "restricted": row["corpus"] in RESTRICTED_CORPORA,
             "orbitalLabel": "Real orbitals (f64)" if row["dtype"] == "f64" else "Complex orbitals (c64)",
             "cases": int(row["cases"]),
