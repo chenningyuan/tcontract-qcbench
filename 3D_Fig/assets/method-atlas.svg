@@ -48,6 +48,7 @@
 <path d="M366.54 508.05 L379.89 521.40 L366.54 534.75 L353.19 521.40 Z" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>r-CCSD gradient: 60 cases; Real orbitals (f64); Non-relativistic; Molecular; Non-factored ERIs</title></path>
 <path d="M372.55 528.81 L385.63 541.89 L372.55 554.97 L359.48 541.89 Z" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>r-CCSD: 50 cases; Real orbitals (f64); Non-relativistic; Molecular; Non-factored ERIs</title></path>
 <path d="M368.66 510.04 L378.30 519.67 L368.66 529.31 L359.02 519.67 Z" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>r-EOM-EA-CCSD: 13 cases; Real orbitals (f64); Non-relativistic; Molecular; Non-factored ERIs</title></path>
+<circle cx="844.27" cy="209.69" r="9.02" fill="#d97706" stroke="#ffffff" stroke-width="1.5"><title>k-CD+RI AO→MO setup: 6 cases; Complex orbitals (c64); Relativistic (shared); Periodic (PBC); Factored ERIs</title></circle>
 <path d="M317.85 195.72 L326.78 204.65 L317.85 213.58 L308.92 204.65 Z" fill="#d97706" stroke="#ffffff" stroke-width="1.5"><title>r-k-CCSD(T): 4 cases; Complex orbitals (c64); Non-relativistic; Periodic (PBC); Non-factored ERIs</title></path>
 <path d="M335.79 207.99 L350.42 222.61 L335.79 237.24 L321.17 222.61 Z" fill="#d97706" stroke="#ffffff" stroke-width="1.5"><title>r-k-CCSD: 40 cases; Complex orbitals (c64); Non-relativistic; Periodic (PBC); Non-factored ERIs</title></path>
 <path d="M603.62 636.76 L614.44 647.57 L603.62 658.39 L592.80 647.57 Z" fill="#d97706" stroke="#ffffff" stroke-width="1.5"><title>CPSCF g-tensor: 9 cases; Complex orbitals (c64); Relativistic; Molecular; Non-factored ERIs</title></path>
@@ -60,6 +61,8 @@
 <text x="358.42" y="217.61" class="method-label">r-k-CCSD</text>
 <line x1="317.85" y1="204.65" x2="300.92" y2="199.65" stroke="#65786e" stroke-width=".9" />
 <text x="229.42" y="199.65" class="method-label">r-k-CCSD(T)</text>
+<line x1="844.27" y1="209.69" x2="861.29" y2="204.69" stroke="#65786e" stroke-width=".9" />
+<text x="861.29" y="204.69" class="method-label">k-CD+RI AO→MO setup</text>
 <line x1="368.66" y1="519.67" x2="386.30" y2="514.67" stroke="#65786e" stroke-width=".9" />
 <text x="386.30" y="514.67" class="method-label">r-EOM-EA-CCSD</text>
 <line x1="372.55" y1="541.89" x2="393.63" y2="536.89" stroke="#65786e" stroke-width=".9" />

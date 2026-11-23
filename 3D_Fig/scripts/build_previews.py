@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT
 DATA = ROOT / "data" / "methods.js"
 WIDTH = 1200
 HEIGHT = 760
@@ -18,15 +19,15 @@ def load_data():
 
 
 def build_standalone():
-    page = (ROOT / "index.html").read_text(encoding="utf-8")
-    styles = (ROOT / "styles.css").read_text(encoding="utf-8")
+    page = (SITE / "index.html").read_text(encoding="utf-8")
+    styles = (SITE / "styles.css").read_text(encoding="utf-8")
     methods = DATA.read_text(encoding="utf-8")
-    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    app = (SITE / "app.js").read_text(encoding="utf-8")
     page = page.replace('  <link rel="stylesheet" href="styles.css">', f"  <style>\n{styles}\n  </style>")
     page = page.replace('  <script src="data/methods.js" defer></script>\n', "")
     page = page.replace('  <script src="app.js" defer></script>\n', "")
     page = page.replace("</body>", f"  <script>\n{methods}\n  </script>\n  <script>\n{app}\n  </script>\n</body>")
-    output = ROOT / "method-atlas.html"
+    output = SITE / "method-atlas.html"
     output.write_text(page, encoding="utf-8")
     return output
 
