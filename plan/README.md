@@ -1,6 +1,6 @@
 # QCbench / ZQCbench Revision — Plan
 
-> **How to read.** Every target has its own page: the heading is the target, the bullets are what it has to satisfy, and **Output** names the artifact that marks it done. Open problems are not listed in advance — each is solved inside the target that meets it. For the reasoning behind a requirement, see `qcbench_controlled_experiments_plan.md` and `qcbench_corpus_selection_requirements.md` (both kept in the benchmark workspace).
+> **How to read.** Every target has its own page: the heading is the target, the bullets are what it has to satisfy, and **Output** names the artifact that marks it done. Open problems are not listed in advance — each is solved inside the target that meets it.
 > **Vocabulary.** **L1** — real operands at the reference system's shape; these are the published rows. **L2** — the same cases at solver-chosen shapes with declared random values; diagnostic rows only. **Knob** — one harness input that changes exactly one declared quantity. **Probe** — a case that also runs the L2 conditions.
 > **Usage.** Tick the box when the target is met and fill in the owner. `Needs` lists what must exist first.
 
@@ -25,7 +25,7 @@ The main line. Target: both suites run on contractions whose shapes and values c
 - [ ] **[1.1 Method list and case set are final](1.1-method-list-and-case-set.md)** — needs nothing.
 - [ ] **[1.2 One reference system fixes the L1 shapes and values](1.2-reference-system.md)** — needs [1.1](1.1-method-list-and-case-set.md).
 - [ ] **[1.3 The L2 condition set and the random generator are defined](1.3-l2-condition-set.md)** — needs the extents of [1.2](1.2-reference-system.md).
-- [ ] **[1.4 Extremely heavy cases are separated (optional)](1.4-heavy-cases.md)** — needs the cost table of [1.2](1.2-reference-system.md), confirmed by the pilot in [3.1](3.1-re-record.md).
+- [ ] **[1.4 Extremely heavy cases are separated (optional)](1.4-heavy-cases.md)** — needs the cost table of [1.2](1.2-reference-system.md) and the smoke test in [3.1](3.1-re-record.md).
 
 ### Section 2 · Harness — how it is measured
 
