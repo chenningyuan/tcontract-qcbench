@@ -1,25 +1,53 @@
-# Tensor4All Corpus Method Atlas
+# Tensor4All QCbench / ZQCbench
 
-A three-dimensional map of the selected benchmark methods, using three coordinates:
+Corpus, benchmark blueprint, and revision plan.
+
+QCbench and ZQCbench measure `tcontract` against TBLIS on dense binary contractions that carry real QC work — real orbitals in `f64`, Kramers spinors in `c64`. This repository holds the transcribed corpus, the blueprint of the final benchmark, and the plan that turns the current suites into it.
+
+## 1 · Corpus
+
+### The transcribed cases
+
+[`corpus/`](corpus/) holds the cases in two groups:
+
+- [`corpus/real_corpus/`](corpus/real_corpus/) — 9 corpora for `qcbench` (`f64`, real orbitals), under `general/` and `ri_df/`;
+- [`corpus/complex_corpus/`](corpus/complex_corpus/) — 12 corpora for `zqcbench` (`c64`, Kramers spinors), under `general/` and `ri_cd/`.
+
+Each corpus carries `CORPUS.md`, `cases.csv` and `validation.json`; most also carry the build and verification scripts and the paper they were transcribed from. The case format is [`cases_csv_format.md`](corpus/cases_csv_format.md), the checking procedure is [`corpus_check_runbook.md`](corpus/corpus_check_runbook.md), and the index is [`corpus_index.csv`](corpus/corpus_index.csv).
+
+### Method atlas
+
+The three-dimensional map of the same 21 corpora, using three coordinates:
 
 - **X — Relativity:** non-relativistic / relativistic
 - **Y — Periodicity:** molecular / periodic (PBC)
 - **Z — ERIs:** non-factored (direct) / factored (RI/DF, GDF, CD)
-## Vector preview
 
-The image below is an SVG, not a raster screenshot; it remains sharp at any zoom level. Use [`3D_Fig/method-atlas.html`](3D_Fig/method-atlas.html) for mouse interaction, or [`3D_Fig/index.html`](3D_Fig/index.html) when serving the folder.
+The image is an SVG, so it remains sharp at any zoom. Use [`3D_Fig/method-atlas.html`](3D_Fig/method-atlas.html) for mouse interaction, or [`3D_Fig/index.html`](3D_Fig/index.html) when serving the folder.
 
 [![Three-dimensional atlas of the selected Tensor4All benchmark methods](3D_Fig/assets/method-atlas.svg)](3D_Fig/method-atlas.html)
 
 **21 method corpora · 346 benchmark cases · 7 occupied regions**
 
-## Data and scope
+Each point represents one method corpus; bubble area is proportional to its number of cases. The source is [`3D_Fig/data/corpus-index.csv`](3D_Fig/data/corpus-index.csv). The viewer also provides a complete method table as a text alternative.
 
-The source is [`3D_Fig/data/corpus-index.csv`](3D_Fig/data/corpus-index.csv). Each point represents one method corpus; bubble area is proportional to its number of cases. Points are slightly distributed within each octant to prevent overlap. The viewer also provides a complete method table as a text alternative.
+## 2 · Bench blueprint
 
-## Revision plan
+[![Bench blueprint. One reference system fixes the shapes; qcbench and zqcbench share one case set; L1 carries real operands, L2 the declared fills, and the real-versus-fill gate licenses a comparison at the measured shape only; correctness precedes timing; the knobs sit beside the flow; every row records what was asked and what ran; the output separates the publish level from the author level.](plan/bench_blueprint.svg)](plan/bench_blueprint.png)
 
-The plan for revising QCbench / ZQCbench is a list of targets, one page each under [`plan/`](plan/README.md). The mind map shows the topics, the targets and the links between them. Open [`plan/mindmap.html`](plan/mindmap.html) to click a target and jump to its requirements; the table below reaches every page directly.
+The blueprint is the target structure of the final benchmark, not the current state:
+
+- **One reference system** fixes `o`, `v`, `nao`, `naux`, `nso` and the k selection. The shapes are outputs of that system, never solved from a memory cap.
+- **One case set** serves both suites and both layers. A few cases are paired across the suites, and those pairs are the only `f64` / `c64` comparison.
+- **L1** carries real operands from one pinned QC run, shipped as a hash-checked bundle with its manifest. **L2** carries a seeded fill and solver-chosen shapes, ships nothing, and runs on the probes.
+- **Real vs. fill** is measured at the reference shape. It licenses a comparison between the layers at that shape only; elsewhere the pair is `unverified`.
+- **Correctness precedes timing.** Every row records what was asked, what ran and all its samples. The output separates the **publish level** (full corpus, 1T and 4T) from the **author level** (more points per knob, on the probes, with the total cost bounded).
+
+The figure is generated from `figure/bench_blueprint/blueprint.py` in the benchmark workspace.
+
+## 3 · To-do
+
+The revision plan is a list of targets, one page each under [`plan/`](plan/README.md). The mind map shows the topics, the targets and the links between them. Open [`plan/mindmap.html`](plan/mindmap.html) to click a target and jump to its requirements; the table below reaches every page directly.
 
 [![Mind map of the QCbench / ZQCbench revision plan: Topic 1 with its three sections and eight targets, Topic 2 in parallel, and the links between the tasks](plan/mindmap.svg)](plan/mindmap.html)
 
