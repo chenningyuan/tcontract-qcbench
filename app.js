@@ -73,7 +73,7 @@ function project(point) {
   };
 }
 
-function drawEdge(start, end, color = 'rgba(126, 165, 147, 0.25)', lineWidth = 1) {
+function drawEdge(start, end, color = 'rgba(70, 90, 80, 0.42)', lineWidth = 1.8) {
   const a = project(start);
   const b = project(end);
   context.beginPath();
@@ -99,22 +99,22 @@ function drawCube() {
   edges.forEach(([a, b]) => drawEdge(corners[a], corners[b]));
 
   [-0.5, 0, 0.5].forEach((offset) => {
-    drawEdge({ x: -bound, y: offset, z: -bound }, { x: bound, y: offset, z: -bound }, 'rgba(126, 165, 147, 0.08)');
-    drawEdge({ x: -bound, y: -bound, z: offset }, { x: bound, y: -bound, z: offset }, 'rgba(126, 165, 147, 0.08)');
-    drawEdge({ x: offset, y: -bound, z: -bound }, { x: offset, y: bound, z: -bound }, 'rgba(126, 165, 147, 0.08)');
+    drawEdge({ x: -bound, y: offset, z: -bound }, { x: bound, y: offset, z: -bound }, 'rgba(70, 90, 80, 0.16)', 1);
+    drawEdge({ x: -bound, y: -bound, z: offset }, { x: bound, y: -bound, z: offset }, 'rgba(70, 90, 80, 0.16)', 1);
+    drawEdge({ x: offset, y: -bound, z: -bound }, { x: offset, y: bound, z: -bound }, 'rgba(70, 90, 80, 0.16)', 1);
   });
 
-  drawEdge({ x: -bound, y: -1.36, z: -1.36 }, { x: bound, y: -1.36, z: -1.36 }, 'rgba(119, 230, 195, 0.65)', 1.4);
-  drawEdge({ x: -1.36, y: -bound, z: -1.36 }, { x: -1.36, y: bound, z: -1.36 }, 'rgba(119, 230, 195, 0.65)', 1.4);
-  drawEdge({ x: 1.36, y: -1.36, z: -bound }, { x: 1.36, y: -1.36, z: bound }, 'rgba(119, 230, 195, 0.65)', 1.4);
+  drawEdge({ x: -bound, y: -1.36, z: -1.36 }, { x: bound, y: -1.36, z: -1.36 }, 'rgba(8, 119, 90, 0.9)', 2.6);
+  drawEdge({ x: -1.36, y: -bound, z: -1.36 }, { x: -1.36, y: bound, z: -1.36 }, 'rgba(8, 119, 90, 0.9)', 2.6);
+  drawEdge({ x: 1.36, y: -1.36, z: -bound }, { x: 1.36, y: -1.36, z: bound }, 'rgba(8, 119, 90, 0.9)', 2.6);
 }
 
 function drawAxisText(text, point, offsetX = 0, offsetY = 0, align = 'center', title = false) {
   const projected = project(point);
-  context.font = `${title ? 500 : 400} ${title ? 9 : 10}px "DM Mono", ui-monospace, monospace`;
+  context.font = `${title ? 600 : 500} ${title ? 10 : 11}px "DM Mono", ui-monospace, monospace`;
   context.textAlign = align;
   context.textBaseline = 'middle';
-  context.fillStyle = title ? '#77e6c3' : '#a2b8ae';
+  context.fillStyle = title ? '#08775a' : '#3f5148';
   const textWidth = context.measureText(text).width;
   const horizontalMargin = align === 'center' ? textWidth / 2 + 8 : align === 'right' ? textWidth + 8 : 8;
   const maximumX = align === 'center' ? width - textWidth / 2 - 8 : align === 'right' ? width - 8 : width - textWidth - 8;
@@ -142,7 +142,7 @@ function drawBubble(point) {
   const selected = point.index === state.selectedIndex;
   const hovered = point.index === state.hoveredIndex;
   const radius = (6 + Math.sqrt(method.cases) * 1.05) * point.perspective * Math.sqrt(state.zoom);
-  const color = method.periodicity === 'periodic' ? '#54d8d0' : '#f3bd63';
+  const color = method.dtype === 'c64' ? '#d97706' : '#2563eb';
 
   context.save();
   context.translate(point.x, point.y);
@@ -160,14 +160,14 @@ function drawBubble(point) {
   context.fillStyle = color;
   context.fill();
   context.globalAlpha = 1;
-  context.strokeStyle = selected || hovered ? '#ffffff' : 'rgba(7, 17, 15, 0.85)';
-  context.lineWidth = selected ? 2.5 : hovered ? 2 : 1.3;
+  context.strokeStyle = selected || hovered ? '#15221c' : '#ffffff';
+  context.lineWidth = selected ? 2.8 : hovered ? 2.2 : 1.5;
   context.stroke();
   if (selected) {
     context.beginPath();
     context.arc(0, 0, radius + 5, 0, Math.PI * 2);
-    context.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-    context.lineWidth = 1;
+    context.strokeStyle = 'rgba(21, 34, 28, 0.65)';
+    context.lineWidth = 1.4;
     context.stroke();
   }
   context.restore();
@@ -186,13 +186,14 @@ function drawLabels() {
 
   labelOrder.forEach((point) => {
     const method = methods[point.index];
-    const textWidth = context.measureText(method.method).width;
+    const textWidth = context.measureText(method.displayName).width;
     const r = point.radius;
     const candidates = [
-      [r + 7, -5], [-textWidth - r - 7, -5],
-      [r + 7, -r - 14], [-textWidth - r - 7, -r - 14],
-      [r + 7, r + 10], [-textWidth - r - 7, r + 10],
-      [-textWidth / 2, -r - 19], [-textWidth / 2, r + 14],
+      [r + 8, -5], [-textWidth - r - 8, -5],
+      [r + 8, -r - 16], [-textWidth - r - 8, -r - 16],
+      [r + 8, r + 12], [-textWidth - r - 8, r + 12],
+      [-textWidth / 2, -r - 22], [-textWidth / 2, r + 17],
+      [r + 16, -r - 28], [-textWidth - r - 16, r + 27],
     ];
     let placement = null;
     for (const [dx, dy] of candidates) {
@@ -210,12 +211,12 @@ function drawLabels() {
     context.beginPath();
     context.moveTo(point.x, point.y);
     context.lineTo(labelX + (placement.dx < 0 ? textWidth : 0), labelY);
-    context.strokeStyle = 'rgba(184, 207, 196, 0.25)';
-    context.lineWidth = 0.7;
+    context.strokeStyle = 'rgba(80, 103, 91, 0.55)';
+    context.lineWidth = 0.9;
     context.stroke();
-    context.fillStyle = point.index === state.selectedIndex ? '#ffffff' : '#d5e3dc';
+    context.fillStyle = point.index === state.selectedIndex ? '#111827' : '#25352d';
     context.textAlign = 'left';
-    context.fillText(method.method, labelX, labelY);
+    context.fillText(method.displayName, labelX, labelY);
   });
 }
 
@@ -257,7 +258,7 @@ function showTooltip(point, event) {
     return;
   }
   const method = methods[point.index];
-  tooltip.textContent = `${method.method} · ${method.cases} cases\n${method.relativityLabel} · ${method.periodicityLabel}\n${method.eriLabel} (${method.route})`;
+  tooltip.textContent = `${method.displayName} · ${method.cases} cases\n${method.relativityLabel} · ${method.periodicityLabel}\n${method.eriLabel} (${method.route})`;
   const bounds = sceneFrame.getBoundingClientRect();
   const localX = event.clientX - bounds.left;
   const localY = event.clientY - bounds.top;
@@ -271,7 +272,7 @@ function selectMethod(index) {
   state.selectedIndex = (index + methods.length) % methods.length;
   const method = methods[state.selectedIndex];
   document.getElementById('detail-index').textContent = `${String(state.selectedIndex + 1).padStart(2, '0')} / ${methods.length}`;
-  document.getElementById('detail-method').textContent = method.method;
+  document.getElementById('detail-method').textContent = method.displayName;
   document.getElementById('detail-corpus').textContent = method.corpus;
   document.getElementById('detail-cases').textContent = method.cases;
   document.getElementById('detail-route').textContent = `${method.eriLabel} · ${method.route}`;
@@ -282,7 +283,7 @@ function selectMethod(index) {
   document.getElementById('detail-directory').textContent = method.dir;
 
   const tags = document.getElementById('detail-tags');
-  tags.replaceChildren(...[method.relativityLabel, method.periodicityLabel, method.eriLabel].map((label) => {
+  tags.replaceChildren(...[method.orbitalLabel, method.relativityLabel, method.periodicityLabel, method.eriLabel].map((label) => {
     const span = document.createElement('span');
     span.textContent = label;
     return span;
@@ -303,12 +304,12 @@ function buildTable() {
     methodCell.scope = 'row';
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = method.method;
-    button.setAttribute('aria-label', `Select ${method.method}, ${method.corpus}`);
+    button.textContent = method.displayName;
+    button.setAttribute('aria-label', `Select ${method.displayName}, ${method.corpus}`);
     button.addEventListener('click', () => selectMethod(index));
     methodCell.append(button);
     row.append(methodCell);
-    [method.relativityLabel, method.periodicityLabel, method.eriLabel, method.route, method.cases, method.suite].forEach((value) => {
+    [method.orbitalLabel, method.relativityLabel, method.periodicityLabel, method.eriLabel, method.route, method.cases, method.suite].forEach((value) => {
       const cell = document.createElement('td');
       cell.textContent = value;
       row.append(cell);

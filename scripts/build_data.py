@@ -9,6 +9,22 @@ SOURCE = ROOT / "data" / "corpus-index.csv"
 OUTPUT = ROOT / "data" / "methods.js"
 
 FACTORED_ROUTES = {"RI/DF", "GDF", "CD", "CD+RI"}
+RESTRICTED_CORPORA = {
+    "pbc_r_ri_bse_corpus",
+    "pbc_rccsd_corpus",
+    "pbc_rccsd_t_corpus",
+    "pbc_r_ri_gw_corpus",
+    "pbc_r_ri_gdf_hf_corpus",
+    "rccsd_corpus",
+    "ccsd_gradient_corpus",
+    "rccsd_t_corpus",
+    "ea_eomrccsd_corpus",
+    "ip_eomrccsd_corpus",
+    "ri_rhf_corpus",
+    "ri_rhf_gradient_corpus",
+    "ri_jk_response_corpus",
+    "df_tdhf_corpus",
+}
 RELATIVITY = {
     "non-rev": ("Non-relativistic", -1),
     "rev": ("Relativistic", 1),
@@ -17,6 +33,18 @@ PERIODICITY = {
     "molecule": ("Molecular", -1),
     "periodic": ("Periodic (PBC)", 1),
 }
+
+
+def method_label(row):
+    parts = []
+    if row["corpus"] in RESTRICTED_CORPORA:
+        parts.append("r")
+    if row["periodicity"] == "periodic":
+        parts.append("k")
+    if row["route"] != "direct":
+        parts.append(row["route"])
+    parts.append(row["method"])
+    return "-".join(parts)
 
 
 def main():
@@ -39,12 +67,17 @@ def main():
         factored = row["route"] in FACTORED_ROUTES
         relativity_label, x = RELATIVITY[row["relativity"]]
         periodicity_label, y = PERIODICITY[row["periodicity"]]
+        if row["dtype"] not in {"f64", "c64"}:
+            raise ValueError(f"Unknown orbital dtype: {row['dtype']}")
         methods.append({
             "corpus": row["corpus"],
             "suite": row["suite"],
             "dtype": row["dtype"],
             "dir": row["dir"],
             "method": row["method"],
+            "displayName": method_label(row),
+            "restricted": row["corpus"] in RESTRICTED_CORPORA,
+            "orbitalLabel": "Real orbitals (f64)" if row["dtype"] == "f64" else "Complex orbitals (c64)",
             "cases": int(row["cases"]),
             "sources": row["sources"],
             "hamiltonian": row["hamiltonian"],

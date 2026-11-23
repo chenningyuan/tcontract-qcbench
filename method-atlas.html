@@ -7,36 +7,30 @@
   <title>Method Atlas | Tensor4All Corpus</title>
   <style>
 :root {
-  color-scheme: dark;
-  --background: #07110f;
-  --panel: #0e1916;
-  --panel-raised: #13211d;
-  --line: #294139;
-  --muted: #93a9a0;
-  --text: #eef7f2;
-  --mint: #77e6c3;
-  --teal: #54d8d0;
-  --amber: #f3bd63;
+  color-scheme: light;
+  --background: #ffffff;
+  --panel: #ffffff;
+  --panel-raised: #f4f7f5;
+  --line: #9aaca2;
+  --muted: #53665d;
+  --text: #15221c;
+  --mint: #08775a;
+  --real: #2563eb;
+  --complex: #d97706;
   --mono: 'DM Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
   --sans: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 * { box-sizing: border-box; }
-
 html { scroll-behavior: smooth; }
-
 body {
   margin: 0;
   min-width: 320px;
-  background:
-    radial-gradient(circle at 85% 5%, rgba(61, 142, 111, 0.13), transparent 30rem),
-    radial-gradient(circle at 5% 35%, rgba(51, 124, 126, 0.08), transparent 28rem),
-    var(--background);
+  background: var(--background);
   color: var(--text);
   font-family: var(--sans);
   line-height: 1.6;
 }
-
 button, summary, canvas { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; }
 a { color: var(--mint); }
@@ -57,20 +51,17 @@ a { color: var(--mint); }
   width: min(1480px, calc(100% - 64px));
   margin-inline: auto;
 }
-
 .site-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 32px;
   padding: 42px 0 38px;
 }
-
 .eyebrow, .kicker, .scene-note, .axis-key, .detail-topline, .corpus-name, .method-tags, footer {
   font-family: var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.09em;
 }
-
 .eyebrow {
   grid-column: 1 / -1;
   display: flex;
@@ -79,21 +70,18 @@ a { color: var(--mint); }
   color: var(--muted);
   font-size: 12px;
 }
-
 .brand-mark {
   display: grid;
   place-items: center;
   width: 35px;
   height: 35px;
-  border: 1px solid var(--mint);
+  border: 2px solid var(--mint);
   border-radius: 50%;
   color: var(--mint);
   font-size: 11px;
   letter-spacing: 0;
 }
-
 .hero-copy { max-width: 850px; }
-
 h1 {
   margin: 0;
   font-size: clamp(42px, 5vw, 72px);
@@ -102,14 +90,12 @@ h1 {
   font-weight: 700;
 }
 h1 span { color: var(--mint); }
-
 .hero-copy > p {
   max-width: 690px;
   margin: 24px 0 0;
   color: var(--muted);
   font-size: 16px;
 }
-
 .summary-list {
   align-self: end;
   display: flex;
@@ -127,14 +113,12 @@ h1 span { color: var(--mint); }
   grid-template-columns: minmax(0, 1fr) 330px;
   gap: 16px;
 }
-
 .plot-card, .detail-card, .data-disclosure {
   border: 1px solid var(--line);
-  background: rgba(14, 25, 22, 0.94);
+  background: var(--panel);
   border-radius: 16px;
   overflow: hidden;
 }
-
 .plot-heading {
   display: flex;
   align-items: center;
@@ -142,28 +126,24 @@ h1 span { color: var(--mint); }
   gap: 24px;
   padding: 24px 26px 16px;
 }
-
 .kicker {
   margin: 0 0 5px;
   color: var(--mint);
   font-size: 10px;
   font-weight: 500;
 }
-
 h2 {
   margin: 0;
   font-size: 22px;
   line-height: 1.25;
   letter-spacing: -0.025em;
 }
-
 .legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14px; }
 .legend > span { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
-.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
-.legend-dot.periodic { background: var(--teal); }
-.legend-dot.molecular { background: var(--amber); }
+.legend-dot { width: 11px; height: 11px; border-radius: 50%; }
+.legend-dot.real { background: var(--real); }
+.legend-dot.complex { background: var(--complex); }
 .legend-diamond { width: 9px; height: 9px; border: 2px solid var(--text); transform: rotate(45deg); }
-
 .axis-key {
   display: flex;
   flex-wrap: wrap;
@@ -178,16 +158,15 @@ h2 {
 .scene-frame {
   position: relative;
   margin: 0 12px;
-  border: 1px solid rgba(95, 143, 124, 0.17);
+  border: 1px solid #b6c4bd;
   border-radius: 10px;
   overflow: hidden;
   background:
-    linear-gradient(rgba(112, 157, 137, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(112, 157, 137, 0.025) 1px, transparent 1px),
-    radial-gradient(circle at 50% 45%, #14251f 0, #0a1512 70%);
-  background-size: 32px 32px, 32px 32px, auto;
+    linear-gradient(rgba(76, 104, 90, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(76, 104, 90, 0.07) 1px, transparent 1px),
+    #ffffff;
+  background-size: 32px 32px;
 }
-
 #method-canvas {
   display: block;
   width: 100%;
@@ -197,7 +176,6 @@ h2 {
 }
 #method-canvas:active { cursor: grabbing; }
 #method-canvas:focus-visible { outline: 3px solid var(--mint); outline-offset: -4px; }
-
 .scene-note {
   position: absolute;
   right: 16px;
@@ -209,17 +187,16 @@ h2 {
   font-size: 8px;
   pointer-events: none;
 }
-.live-indicator { width: 5px; height: 5px; border-radius: 50%; background: var(--mint); }
-
+.live-indicator { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
 .tooltip {
   position: absolute;
   z-index: 4;
-  max-width: 260px;
+  max-width: 280px;
   padding: 10px 12px;
-  border: 1px solid #527b6b;
+  border: 1px solid #6f877b;
   border-radius: 7px;
-  background: #07110ff2;
-  box-shadow: 0 10px 30px #0007;
+  background: #ffffff;
+  box-shadow: 0 10px 30px #15221c26;
   color: var(--text);
   font: 11px/1.55 var(--mono);
   white-space: pre-line;
@@ -238,14 +215,14 @@ button {
   min-width: 32px;
   min-height: 32px;
   padding: 6px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid #879a90;
   border-radius: 6px;
-  background: #13221d;
+  background: var(--panel-raised);
   color: var(--text);
   cursor: pointer;
   font-size: 11px;
 }
-button:hover { border-color: var(--mint); background: #1a3028; }
+button:hover { border-color: var(--mint); background: #e5eee9; }
 button:focus-visible, summary:focus-visible, .table-scroll:focus-visible {
   outline: 3px solid var(--mint);
   outline-offset: 3px;
@@ -255,10 +232,10 @@ button:focus-visible, summary:focus-visible, .table-scroll:focus-visible {
 .detail-card { padding: 25px 24px 20px; }
 .detail-topline { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .detail-topline > span { color: var(--muted); font-size: 9px; }
-.detail-card h2 { margin-top: 24px; font-size: 34px; }
+.detail-card h2 { margin-top: 24px; font-size: 28px; overflow-wrap: anywhere; }
 .corpus-name { min-height: 34px; margin: 7px 0 15px; color: var(--muted); font-size: 9px; overflow-wrap: anywhere; }
 .method-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.method-tags span { padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; color: #bfd3ca; font-size: 8px; }
+.method-tags span { padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; background: #f7f9f8; color: #3f554a; font-size: 8px; }
 .case-count { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 22px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .case-count strong { color: var(--mint); font-size: 40px; line-height: 1; font-weight: 500; letter-spacing: -0.05em; }
 .case-count span { color: var(--muted); font-size: 11px; }
@@ -292,9 +269,9 @@ button:focus-visible, summary:focus-visible, .table-scroll:focus-visible {
 .table-scroll { overflow-x: auto; border-top: 1px solid var(--line); }
 table { width: 100%; border-collapse: collapse; font-size: 11px; }
 caption { padding: 16px 24px; color: var(--muted); text-align: left; }
-th, td { padding: 11px 16px; border-top: 1px solid #21352e; text-align: left; white-space: nowrap; }
+th, td { padding: 11px 16px; border-top: 1px solid #d4ded8; text-align: left; white-space: nowrap; }
 th { color: var(--muted); font: 9px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
-tbody tr:hover { background: #14251f; }
+tbody tr:hover { background: #f1f5f3; }
 td button { padding: 3px 7px; color: var(--mint); }
 
 footer {
@@ -315,7 +292,6 @@ footer code { text-transform: none; }
   .view-controls { align-items: flex-start; flex-direction: column; }
   .view-controls > p { text-align: left; }
 }
-
 @media (max-width: 900px) {
   .site-header, main, footer { width: min(100% - 36px, 760px); }
   .atlas-layout { grid-template-columns: 1fr; }
@@ -326,7 +302,6 @@ footer code { text-transform: none; }
   .method-facts { grid-column: 2; grid-row: 2 / 6; }
   .interpretation { grid-template-columns: 1fr; gap: 18px; }
 }
-
 @media (max-width: 600px) {
   .site-header, main, footer { width: calc(100% - 24px); }
   .site-header { padding-top: 26px; gap: 24px; }
@@ -345,14 +320,15 @@ footer code { text-transform: none; }
   .summary-detail { margin-top: 4px; }
   footer { flex-direction: column; }
 }
-
 @media (pointer: coarse) {
   button { min-width: 40px; min-height: 40px; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  button:focus-visible, summary:focus-visible, .table-scroll:focus-visible, #method-canvas:focus-visible { outline-color: Highlight; }
 }
 
   </style>
@@ -381,8 +357,8 @@ footer code { text-transform: none; }
             <h2 id="atlas-heading">Corpus coordinate atlas</h2>
           </div>
           <div class="legend" aria-label="Point legend">
-            <span><i class="legend-dot periodic" aria-hidden="true"></i>Periodic</span>
-            <span><i class="legend-dot molecular" aria-hidden="true"></i>Molecular</span>
+            <span><i class="legend-dot real" aria-hidden="true"></i>Real orbitals (f64)</span>
+            <span><i class="legend-dot complex" aria-hidden="true"></i>Complex orbitals (c64)</span>
             <span><i class="legend-diamond" aria-hidden="true"></i>Non-factored</span>
           </div>
         </div>
@@ -419,7 +395,7 @@ footer code { text-transform: none; }
           <p class="kicker">Selected method</p>
           <span id="detail-index">01 / 20</span>
         </div>
-        <h2 id="detail-method">BSE</h2>
+        <h2 id="detail-method">r-k-RI/DF-BSE</h2>
         <p class="corpus-name" id="detail-corpus"></p>
         <div class="method-tags" id="detail-tags"></div>
         <div class="case-count"><strong id="detail-cases"></strong><span>benchmark cases</span></div>
@@ -455,6 +431,7 @@ footer code { text-transform: none; }
           <thead>
             <tr>
               <th scope="col">Method</th>
+              <th scope="col">Orbitals</th>
               <th scope="col">Relativity</th>
               <th scope="col">System</th>
               <th scope="col">ERIs</th>
@@ -490,6 +467,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/ri_cd/pbc_r_ri_bse_corpus",
       "method": "BSE",
+      "displayName": "r-k-RI/DF-BSE",
+      "restricted": true,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 7,
       "sources": "Z2025",
       "hamiltonian": "NR",
@@ -511,6 +491,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/general/pbc_rccsd_corpus",
       "method": "CCSD",
+      "displayName": "r-k-CCSD",
+      "restricted": true,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 40,
       "sources": "HPTB2004",
       "hamiltonian": "NR",
@@ -532,6 +515,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/general/pbc_rccsd_t_corpus",
       "method": "CCSD(T)",
+      "displayName": "r-k-CCSD(T)",
+      "restricted": true,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 4,
       "sources": "YB2024",
       "hamiltonian": "NR",
@@ -553,6 +539,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/ri_cd/pbc_r_ri_gw_corpus",
       "method": "G0W0",
+      "displayName": "r-k-RI/DF-G0W0",
+      "restricted": true,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 5,
       "sources": "ZC2021",
       "hamiltonian": "NR",
@@ -574,6 +563,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/ri_cd/pbc_r_ri_gdf_hf_corpus",
       "method": "HF",
+      "displayName": "r-k-GDF-HF",
+      "restricted": true,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 7,
       "sources": "YB2026",
       "hamiltonian": "NR",
@@ -595,6 +587,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/general/rccsd_corpus",
       "method": "CCSD",
+      "displayName": "r-CCSD",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 50,
       "sources": "SJS1988 Eq.;SJS1988 Table I;SJS1988 Table II",
       "hamiltonian": "NR",
@@ -616,6 +611,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/general/ccsd_gradient_corpus",
       "method": "CCSD gradient",
+      "displayName": "r-CCSD gradient",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 60,
       "sources": "Salter Eq.;Salter Eqs.;Salter Table III;Salter Table IV",
       "hamiltonian": "NR",
@@ -637,6 +635,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/general/rccsd_t_corpus",
       "method": "CCSD(T)",
+      "displayName": "r-CCSD(T)",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 4,
       "sources": "Scuseria1991 Eq.",
       "hamiltonian": "NR",
@@ -658,6 +659,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/general/ea_eomrccsd_corpus",
       "method": "EOM-EA-CCSD",
+      "displayName": "r-EOM-EA-CCSD",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 13,
       "sources": "NB1995",
       "hamiltonian": "NR",
@@ -679,6 +683,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/general/ip_eomrccsd_corpus",
       "method": "EOM-IP-CCSD",
+      "displayName": "r-EOM-IP-CCSD",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 11,
       "sources": "PieniazekThesis2008",
       "hamiltonian": "NR",
@@ -700,6 +707,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/ri_df/ri_rhf_corpus",
       "method": "HF",
+      "displayName": "r-RI/DF-HF",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 6,
       "sources": "main",
       "hamiltonian": "NR",
@@ -721,6 +731,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/ri_df/ri_rhf_gradient_corpus",
       "method": "HF gradient",
+      "displayName": "r-RI/DF-HF gradient",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 13,
       "sources": "main",
       "hamiltonian": "NR",
@@ -742,6 +755,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/ri_df/ri_jk_response_corpus",
       "method": "J/K response",
+      "displayName": "r-RI/DF-J/K response",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 4,
       "sources": "Neese2002",
       "hamiltonian": "NR",
@@ -763,6 +779,9 @@ window.CORPUS_DATA = {
       "dtype": "f64",
       "dir": "real_corpus/ri_df/df_tdhf_corpus",
       "method": "TDHF/CIS response",
+      "displayName": "r-RI/DF-TDHF/CIS response",
+      "restricted": true,
+      "orbitalLabel": "Real orbitals (f64)",
       "cases": 15,
       "sources": "MK",
       "hamiltonian": "NR",
@@ -784,6 +803,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/ri_cd/cd_x2camf_ccsd_corpus",
       "method": "CCSD",
+      "displayName": "CD-CCSD",
+      "restricted": false,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 49,
       "sources": "Z2023",
       "hamiltonian": "X2C",
@@ -805,6 +827,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/ri_cd/cd_x2camf_ccsd_t_corpus",
       "method": "CCSD(T)",
+      "displayName": "CD-CCSD(T)",
+      "restricted": false,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 11,
       "sources": "Z2023",
       "hamiltonian": "X2C",
@@ -826,6 +851,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/general/complex_jk_response_corpus",
       "method": "CPKS response",
+      "displayName": "CPKS response",
+      "restricted": false,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 2,
       "sources": "DEFK2021",
       "hamiltonian": "two-component",
@@ -847,6 +875,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/general/somf_cpscf_corpus",
       "method": "CPSCF g-tensor",
+      "displayName": "CPSCF g-tensor",
+      "restricted": false,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 9,
       "sources": "GVO2019",
       "hamiltonian": "SOMF-SOC",
@@ -868,6 +899,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus",
       "method": "EOM-EE-CCSD",
+      "displayName": "CD-EOM-EE-CCSD",
+      "restricted": false,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 22,
       "sources": "E2013;Z2023",
       "hamiltonian": "X2C",
@@ -889,6 +923,9 @@ window.CORPUS_DATA = {
       "dtype": "c64",
       "dir": "complex_corpus/ri_cd/complex_ri_ghf_gks_corpus",
       "method": "GHF J/K",
+      "displayName": "RI/DF-GHF J/K",
+      "restricted": false,
+      "orbitalLabel": "Complex orbitals (c64)",
       "cases": 8,
       "sources": "AWVK2008",
       "hamiltonian": "two-component",
@@ -991,7 +1028,7 @@ function project(point) {
   };
 }
 
-function drawEdge(start, end, color = 'rgba(126, 165, 147, 0.25)', lineWidth = 1) {
+function drawEdge(start, end, color = 'rgba(70, 90, 80, 0.42)', lineWidth = 1.8) {
   const a = project(start);
   const b = project(end);
   context.beginPath();
@@ -1017,22 +1054,22 @@ function drawCube() {
   edges.forEach(([a, b]) => drawEdge(corners[a], corners[b]));
 
   [-0.5, 0, 0.5].forEach((offset) => {
-    drawEdge({ x: -bound, y: offset, z: -bound }, { x: bound, y: offset, z: -bound }, 'rgba(126, 165, 147, 0.08)');
-    drawEdge({ x: -bound, y: -bound, z: offset }, { x: bound, y: -bound, z: offset }, 'rgba(126, 165, 147, 0.08)');
-    drawEdge({ x: offset, y: -bound, z: -bound }, { x: offset, y: bound, z: -bound }, 'rgba(126, 165, 147, 0.08)');
+    drawEdge({ x: -bound, y: offset, z: -bound }, { x: bound, y: offset, z: -bound }, 'rgba(70, 90, 80, 0.16)', 1);
+    drawEdge({ x: -bound, y: -bound, z: offset }, { x: bound, y: -bound, z: offset }, 'rgba(70, 90, 80, 0.16)', 1);
+    drawEdge({ x: offset, y: -bound, z: -bound }, { x: offset, y: bound, z: -bound }, 'rgba(70, 90, 80, 0.16)', 1);
   });
 
-  drawEdge({ x: -bound, y: -1.36, z: -1.36 }, { x: bound, y: -1.36, z: -1.36 }, 'rgba(119, 230, 195, 0.65)', 1.4);
-  drawEdge({ x: -1.36, y: -bound, z: -1.36 }, { x: -1.36, y: bound, z: -1.36 }, 'rgba(119, 230, 195, 0.65)', 1.4);
-  drawEdge({ x: 1.36, y: -1.36, z: -bound }, { x: 1.36, y: -1.36, z: bound }, 'rgba(119, 230, 195, 0.65)', 1.4);
+  drawEdge({ x: -bound, y: -1.36, z: -1.36 }, { x: bound, y: -1.36, z: -1.36 }, 'rgba(8, 119, 90, 0.9)', 2.6);
+  drawEdge({ x: -1.36, y: -bound, z: -1.36 }, { x: -1.36, y: bound, z: -1.36 }, 'rgba(8, 119, 90, 0.9)', 2.6);
+  drawEdge({ x: 1.36, y: -1.36, z: -bound }, { x: 1.36, y: -1.36, z: bound }, 'rgba(8, 119, 90, 0.9)', 2.6);
 }
 
 function drawAxisText(text, point, offsetX = 0, offsetY = 0, align = 'center', title = false) {
   const projected = project(point);
-  context.font = `${title ? 500 : 400} ${title ? 9 : 10}px "DM Mono", ui-monospace, monospace`;
+  context.font = `${title ? 600 : 500} ${title ? 10 : 11}px "DM Mono", ui-monospace, monospace`;
   context.textAlign = align;
   context.textBaseline = 'middle';
-  context.fillStyle = title ? '#77e6c3' : '#a2b8ae';
+  context.fillStyle = title ? '#08775a' : '#3f5148';
   const textWidth = context.measureText(text).width;
   const horizontalMargin = align === 'center' ? textWidth / 2 + 8 : align === 'right' ? textWidth + 8 : 8;
   const maximumX = align === 'center' ? width - textWidth / 2 - 8 : align === 'right' ? width - 8 : width - textWidth - 8;
@@ -1060,7 +1097,7 @@ function drawBubble(point) {
   const selected = point.index === state.selectedIndex;
   const hovered = point.index === state.hoveredIndex;
   const radius = (6 + Math.sqrt(method.cases) * 1.05) * point.perspective * Math.sqrt(state.zoom);
-  const color = method.periodicity === 'periodic' ? '#54d8d0' : '#f3bd63';
+  const color = method.dtype === 'c64' ? '#d97706' : '#2563eb';
 
   context.save();
   context.translate(point.x, point.y);
@@ -1078,14 +1115,14 @@ function drawBubble(point) {
   context.fillStyle = color;
   context.fill();
   context.globalAlpha = 1;
-  context.strokeStyle = selected || hovered ? '#ffffff' : 'rgba(7, 17, 15, 0.85)';
-  context.lineWidth = selected ? 2.5 : hovered ? 2 : 1.3;
+  context.strokeStyle = selected || hovered ? '#15221c' : '#ffffff';
+  context.lineWidth = selected ? 2.8 : hovered ? 2.2 : 1.5;
   context.stroke();
   if (selected) {
     context.beginPath();
     context.arc(0, 0, radius + 5, 0, Math.PI * 2);
-    context.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-    context.lineWidth = 1;
+    context.strokeStyle = 'rgba(21, 34, 28, 0.65)';
+    context.lineWidth = 1.4;
     context.stroke();
   }
   context.restore();
@@ -1104,13 +1141,14 @@ function drawLabels() {
 
   labelOrder.forEach((point) => {
     const method = methods[point.index];
-    const textWidth = context.measureText(method.method).width;
+    const textWidth = context.measureText(method.displayName).width;
     const r = point.radius;
     const candidates = [
-      [r + 7, -5], [-textWidth - r - 7, -5],
-      [r + 7, -r - 14], [-textWidth - r - 7, -r - 14],
-      [r + 7, r + 10], [-textWidth - r - 7, r + 10],
-      [-textWidth / 2, -r - 19], [-textWidth / 2, r + 14],
+      [r + 8, -5], [-textWidth - r - 8, -5],
+      [r + 8, -r - 16], [-textWidth - r - 8, -r - 16],
+      [r + 8, r + 12], [-textWidth - r - 8, r + 12],
+      [-textWidth / 2, -r - 22], [-textWidth / 2, r + 17],
+      [r + 16, -r - 28], [-textWidth - r - 16, r + 27],
     ];
     let placement = null;
     for (const [dx, dy] of candidates) {
@@ -1128,12 +1166,12 @@ function drawLabels() {
     context.beginPath();
     context.moveTo(point.x, point.y);
     context.lineTo(labelX + (placement.dx < 0 ? textWidth : 0), labelY);
-    context.strokeStyle = 'rgba(184, 207, 196, 0.25)';
-    context.lineWidth = 0.7;
+    context.strokeStyle = 'rgba(80, 103, 91, 0.55)';
+    context.lineWidth = 0.9;
     context.stroke();
-    context.fillStyle = point.index === state.selectedIndex ? '#ffffff' : '#d5e3dc';
+    context.fillStyle = point.index === state.selectedIndex ? '#111827' : '#25352d';
     context.textAlign = 'left';
-    context.fillText(method.method, labelX, labelY);
+    context.fillText(method.displayName, labelX, labelY);
   });
 }
 
@@ -1175,7 +1213,7 @@ function showTooltip(point, event) {
     return;
   }
   const method = methods[point.index];
-  tooltip.textContent = `${method.method} · ${method.cases} cases\n${method.relativityLabel} · ${method.periodicityLabel}\n${method.eriLabel} (${method.route})`;
+  tooltip.textContent = `${method.displayName} · ${method.cases} cases\n${method.relativityLabel} · ${method.periodicityLabel}\n${method.eriLabel} (${method.route})`;
   const bounds = sceneFrame.getBoundingClientRect();
   const localX = event.clientX - bounds.left;
   const localY = event.clientY - bounds.top;
@@ -1189,7 +1227,7 @@ function selectMethod(index) {
   state.selectedIndex = (index + methods.length) % methods.length;
   const method = methods[state.selectedIndex];
   document.getElementById('detail-index').textContent = `${String(state.selectedIndex + 1).padStart(2, '0')} / ${methods.length}`;
-  document.getElementById('detail-method').textContent = method.method;
+  document.getElementById('detail-method').textContent = method.displayName;
   document.getElementById('detail-corpus').textContent = method.corpus;
   document.getElementById('detail-cases').textContent = method.cases;
   document.getElementById('detail-route').textContent = `${method.eriLabel} · ${method.route}`;
@@ -1200,7 +1238,7 @@ function selectMethod(index) {
   document.getElementById('detail-directory').textContent = method.dir;
 
   const tags = document.getElementById('detail-tags');
-  tags.replaceChildren(...[method.relativityLabel, method.periodicityLabel, method.eriLabel].map((label) => {
+  tags.replaceChildren(...[method.orbitalLabel, method.relativityLabel, method.periodicityLabel, method.eriLabel].map((label) => {
     const span = document.createElement('span');
     span.textContent = label;
     return span;
@@ -1221,12 +1259,12 @@ function buildTable() {
     methodCell.scope = 'row';
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = method.method;
-    button.setAttribute('aria-label', `Select ${method.method}, ${method.corpus}`);
+    button.textContent = method.displayName;
+    button.setAttribute('aria-label', `Select ${method.displayName}, ${method.corpus}`);
     button.addEventListener('click', () => selectMethod(index));
     methodCell.append(button);
     row.append(methodCell);
-    [method.relativityLabel, method.periodicityLabel, method.eriLabel, method.route, method.cases, method.suite].forEach((value) => {
+    [method.orbitalLabel, method.relativityLabel, method.periodicityLabel, method.eriLabel, method.route, method.cases, method.suite].forEach((value) => {
       const cell = document.createElement('td');
       cell.textContent = value;
       row.append(cell);

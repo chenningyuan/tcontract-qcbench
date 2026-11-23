@@ -64,7 +64,7 @@ def project(point):
     return WIDTH / 2 + rotated_x * scale, HEIGHT * 0.5 - rotated_y * scale, depth, perspective
 
 
-def line(start, end, color="#294139", width=1):
+def line(start, end, color="#65786e", width=1.8):
     x1, y1, _, _ = project(start)
     x2, y2, _, _ = project(end)
     return f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{color}" stroke-width="{width}" />'
@@ -91,15 +91,14 @@ def build_svg(methods):
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="atlas-title atlas-description">',
         '<title id="atlas-title">Tensor4All three-dimensional method atlas</title>',
-        '<desc id="atlas-description">Twenty method corpora arranged by relativity, periodicity, and ERI factorization. Teal circles or diamonds are periodic methods; amber shapes are molecular methods. Diamonds represent non-factored ERIs and circles represent factored ERIs.</desc>',
-        '<defs><radialGradient id="background" cx="50%" cy="44%" r="72%"><stop offset="0" stop-color="#14251f"/><stop offset="1" stop-color="#07110f"/></radialGradient></defs>',
-        '<rect width="1200" height="760" fill="url(#background)" />',
-        '<style>.heading{font:700 25px system-ui,sans-serif;fill:#eef7f2;letter-spacing:-.4px}.subheading{font:12px ui-monospace,monospace;fill:#93a9a0;letter-spacing:1.5px}.axis-label{font:12px ui-monospace,monospace;fill:#a2b8ae}.axis-title{font:11px ui-monospace,monospace;fill:#77e6c3;letter-spacing:1px}.method-label{font:12px system-ui,sans-serif;fill:#d5e3dc}.legend{font:12px system-ui,sans-serif;fill:#bfd3ca}</style>',
+        '<desc id="atlas-description">Twenty method corpora arranged by relativity, periodicity, and ERI factorization. Blue shapes use real f64 orbitals; orange shapes use complex c64 orbitals. Diamonds represent non-factored ERIs and circles represent factored ERIs. Method names include restricted r, periodic k, and factorization route labels.</desc>',
+        '<rect width="1200" height="760" fill="#ffffff" />',
+        '<style>.heading{font:700 25px system-ui,sans-serif;fill:#15221c;letter-spacing:-.4px}.subheading{font:12px ui-monospace,monospace;fill:#53665d;letter-spacing:1.5px}.axis-label{font:12px ui-monospace,monospace;fill:#3f5148}.axis-title{font:600 11px ui-monospace,monospace;fill:#08775a;letter-spacing:1px}.method-label{font:12px system-ui,sans-serif;fill:#25352d}.legend{font:12px system-ui,sans-serif;fill:#3f554a}</style>',
         '<text x="36" y="43" class="heading">Tensor4All · 3D method atlas</text>',
         '<text x="36" y="67" class="subheading">20 METHODS · 340 CASES · 6 OCCUPIED REGIONS</text>',
-        '<circle cx="906" cy="39" r="6" fill="#54d8d0"/><text x="919" y="44" class="legend">Periodic</text>',
-        '<circle cx="1000" cy="39" r="6" fill="#f3bd63"/><text x="1013" y="44" class="legend">Molecular</text>',
-        '<path d="M1100 33 L1106 39 L1100 45 L1094 39 Z" fill="none" stroke="#eef7f2" stroke-width="1.5"/><text x="1113" y="44" class="legend">Non-factored</text>',
+        '<circle cx="790" cy="39" r="6" fill="#2563eb"/><text x="803" y="44" class="legend">Real orbitals (f64)</text>',
+        '<circle cx="930" cy="39" r="6" fill="#d97706"/><text x="943" y="44" class="legend">Complex orbitals (c64)</text>',
+        '<path d="M1090 33 L1096 39 L1090 45 L1084 39 Z" fill="none" stroke="#15221c" stroke-width="1.8"/><text x="1103" y="44" class="legend">Non-factored</text>',
     ]
     bound = 1.27
     corners = [
@@ -112,9 +111,9 @@ def build_svg(methods):
     for a, b in edges:
         parts.append(line(corners[a], corners[b]))
     parts.extend([
-        line((-bound, -1.36, -1.36), (bound, -1.36, -1.36), "#77e6c3", 1.4),
-        line((-1.36, -bound, -1.36), (-1.36, bound, -1.36), "#77e6c3", 1.4),
-        line((1.36, -1.36, -bound), (1.36, -1.36, bound), "#77e6c3", 1.4),
+        line((-bound, -1.36, -1.36), (bound, -1.36, -1.36), "#08775a", 2.6),
+        line((-1.36, -bound, -1.36), (-1.36, bound, -1.36), "#08775a", 2.6),
+        line((1.36, -1.36, -bound), (1.36, -1.36, bound), "#08775a", 2.6),
         text("Non-relativistic", (-1.08, -1.39, -1.39), dy=22),
         text("Relativistic", (1.08, -1.39, -1.39), dy=22),
         text("RELATIVITY", (0, -1.39, -1.39), dy=42, css_class="axis-title"),
@@ -134,18 +133,18 @@ def build_svg(methods):
         points.append({"index": index, "x": x, "y": y, "depth": depth, "radius": radius})
     for point in sorted(points, key=lambda item: item["depth"], reverse=True):
         method = methods[point["index"]]
-        color = "#54d8d0" if method["periodicity"] == "periodic" else "#f3bd63"
-        title = html.escape(f'{method["method"]}: {method["cases"]} cases; {method["relativityLabel"]}; {method["periodicityLabel"]}; {method["eriLabel"]}')
+        color = "#d97706" if method["dtype"] == "c64" else "#2563eb"
+        title = html.escape(f'{method["displayName"]}: {method["cases"]} cases; {method["orbitalLabel"]}; {method["relativityLabel"]}; {method["periodicityLabel"]}; {method["eriLabel"]}')
         if method["eri"] == "non-factored":
             x, y, r = point["x"], point["y"], point["radius"]
-            parts.append(f'<path d="M{x:.2f} {y-r:.2f} L{x+r:.2f} {y:.2f} L{x:.2f} {y+r:.2f} L{x-r:.2f} {y:.2f} Z" fill="{color}" stroke="#07110f" stroke-width="1.3"><title>{title}</title></path>')
+            parts.append(f'<path d="M{x:.2f} {y-r:.2f} L{x+r:.2f} {y:.2f} L{x:.2f} {y+r:.2f} L{x-r:.2f} {y:.2f} Z" fill="{color}" stroke="#ffffff" stroke-width="1.5"><title>{title}</title></path>')
         else:
-            parts.append(f'<circle cx="{point["x"]:.2f}" cy="{point["y"]:.2f}" r="{point["radius"]:.2f}" fill="{color}" stroke="#07110f" stroke-width="1.3"><title>{title}</title></circle>')
+            parts.append(f'<circle cx="{point["x"]:.2f}" cy="{point["y"]:.2f}" r="{point["radius"]:.2f}" fill="{color}" stroke="#ffffff" stroke-width="1.5"><title>{title}</title></circle>')
 
     occupied = []
     for point in sorted(points, key=lambda item: item["depth"]):
         method = methods[point["index"]]
-        label = method["method"]
+        label = method["displayName"]
         label_width = len(label) * 6.5
         r = point["radius"]
         candidates = [
@@ -162,7 +161,7 @@ def build_svg(methods):
                 label_x = point["x"] + dx
                 label_y = point["y"] + dy
                 connector_x = label_x + (label_width if dx < 0 else 0)
-                parts.append(f'<line x1="{point["x"]:.2f}" y1="{point["y"]:.2f}" x2="{connector_x:.2f}" y2="{label_y:.2f}" stroke="#51675e" stroke-width=".6" />')
+                parts.append(f'<line x1="{point["x"]:.2f}" y1="{point["y"]:.2f}" x2="{connector_x:.2f}" y2="{label_y:.2f}" stroke="#65786e" stroke-width=".9" />')
                 parts.append(f'<text x="{label_x:.2f}" y="{label_y:.2f}" class="method-label">{html.escape(label)}</text>')
                 break
     parts.append("</svg>")

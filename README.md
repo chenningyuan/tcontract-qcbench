@@ -6,6 +6,13 @@ A three-dimensional map of the selected benchmark methods, using three coordinat
 - **Y — Periodicity:** molecular / periodic (PBC)
 - **Z — ERIs:** non-factored (direct) / factored (RI/DF, GDF, CD)
 
+## Encoding
+
+- **Blue:** real orbitals (`f64`); **orange:** complex orbitals (`c64`). Periodicity is shown only by the Y axis.
+- **`r-`:** spin-restricted method; **`k-`:** periodic k-point method.
+- **`RI/DF-`, `GDF-`, `CD-`:** explicit ERI factorization route. Direct routes have no factorization prefix.
+- White background with thicker axes; circles represent factored ERIs and diamonds represent non-factored ERIs.
+
 ## Interactive 3D viewer
 
 **[Open the single-file interactive 3D viewer](method-atlas.html)**

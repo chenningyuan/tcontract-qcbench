@@ -33,8 +33,8 @@
             <h2 id="atlas-heading">Corpus coordinate atlas</h2>
           </div>
           <div class="legend" aria-label="Point legend">
-            <span><i class="legend-dot periodic" aria-hidden="true"></i>Periodic</span>
-            <span><i class="legend-dot molecular" aria-hidden="true"></i>Molecular</span>
+            <span><i class="legend-dot real" aria-hidden="true"></i>Real orbitals (f64)</span>
+            <span><i class="legend-dot complex" aria-hidden="true"></i>Complex orbitals (c64)</span>
             <span><i class="legend-diamond" aria-hidden="true"></i>Non-factored</span>
           </div>
         </div>
@@ -71,7 +71,7 @@
           <p class="kicker">Selected method</p>
           <span id="detail-index">01 / 20</span>
         </div>
-        <h2 id="detail-method">BSE</h2>
+        <h2 id="detail-method">r-k-RI/DF-BSE</h2>
         <p class="corpus-name" id="detail-corpus"></p>
         <div class="method-tags" id="detail-tags"></div>
         <div class="case-count"><strong id="detail-cases"></strong><span>benchmark cases</span></div>
@@ -107,6 +107,7 @@
           <thead>
             <tr>
               <th scope="col">Method</th>
+              <th scope="col">Orbitals</th>
               <th scope="col">Relativity</th>
               <th scope="col">System</th>
               <th scope="col">ERIs</th>
