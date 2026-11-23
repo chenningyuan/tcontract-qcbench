@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+import csv
+import json
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "data" / "corpus-index.csv"
+OUTPUT = ROOT / "data" / "methods.js"
+
+FACTORED_ROUTES = {"RI/DF", "GDF", "CD", "CD+RI"}
+RELATIVITY = {
+    "non-rev": ("Non-relativistic", -1),
+    "rev": ("Relativistic", 1),
+}
+PERIODICITY = {
+    "molecule": ("Molecular", -1),
+    "periodic": ("Periodic (PBC)", 1),
+}
+
+
+def main():
+    with SOURCE.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+
+    methods = []
+    excluded = []
+    for row in rows:
+        if row["relativity"] not in RELATIVITY or row["periodicity"] not in PERIODICITY:
+            excluded.append({
+                "corpus": row["corpus"],
+                "reason": "Shared AO→MO setup; not assigned to a binary relativity/system octant.",
+                "cases": int(row["cases"]),
+            })
+            continue
+        if row["route"] != "direct" and row["route"] not in FACTORED_ROUTES:
+            raise ValueError(f"Unknown ERI route: {row['route']}")
+
+        factored = row["route"] in FACTORED_ROUTES
+        relativity_label, x = RELATIVITY[row["relativity"]]
+        periodicity_label, y = PERIODICITY[row["periodicity"]]
+        methods.append({
+            "corpus": row["corpus"],
+            "suite": row["suite"],
+            "dtype": row["dtype"],
+            "dir": row["dir"],
+            "method": row["method"],
+            "cases": int(row["cases"]),
+            "sources": row["sources"],
+            "hamiltonian": row["hamiltonian"],
+            "representation": row["representation"],
+            "route": row["route"],
+            "relativity": row["relativity"],
+            "relativityLabel": relativity_label,
+            "periodicity": row["periodicity"],
+            "periodicityLabel": periodicity_label,
+            "eri": "factored" if factored else "non-factored",
+            "eriLabel": "Factored ERIs" if factored else "Non-factored ERIs",
+            "x": x,
+            "y": y,
+            "z": 1 if factored else -1,
+        })
+
+    cells = Counter((m["x"], m["y"], m["z"]) for m in methods)
+    payload = {
+        "source": "data/corpus-index.csv",
+        "methodCount": len(methods),
+        "caseCount": sum(m["cases"] for m in methods),
+        "occupiedCellCount": len(cells),
+        "methods": methods,
+        "excluded": excluded,
+    }
+    OUTPUT.write_text(
+        "window.CORPUS_DATA = " + json.dumps(payload, indent=2, ensure_ascii=False) + ";\n",
+        encoding="utf-8",
+    )
+    print(f"Wrote {len(methods)} methods, {payload['caseCount']} cases, {len(cells)} occupied cells to {OUTPUT}")
+
+
+if __name__ == "__main__":
+    main()
