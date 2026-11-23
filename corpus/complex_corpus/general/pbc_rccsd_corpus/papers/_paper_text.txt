@@ -1,0 +1,2100 @@
+
+View
+Online 
+Export
+Citation
+RESEARCH ARTICLE | FEBRUARY 08 2004
+Coupled-cluster singles and doubles for extended systems
+So Hirata; Rafał Podeszwa; Motoi Tobita; Rodney J. Bartlett
+J. Chem. Phys. 120, 2581–2592 (2004)
+https://doi.org/10.1063/1.1637577
+Articles You May Be Interested In
+Hybrid coupled-cluster and perturbation method for extended systems of one-dimensional periodicity
+J. Chem. Phys. (September 2011)
+Efficient pseudospectral methods for density functional calculations
+J. Chem. Phys. (June 2000)
+ 06 November 2026 07:48:44
+
+Coupled-cluster singles and doubles for extended systems
+So Hirataa)
+William R. Wiley Environmental Molecular Sciences Laboratory, Paciﬁc Northwest National Laboratory,
+Richland, Washington 99352
+Rafał Podeszwa, Motoi Tobita, and Rodney J. Bartlett
+Quantum Theory Project, University of Florida, Gainesville, Florida 32611
+~Received 25 September 2003; accepted 7 November 2003!
+Coupled-cluster theory with connected single and double excitation operators ~CCSD! and related
+approximations, such as linearized CCSD, quadratic conﬁguration interaction with single and
+double excitation operators, coupled-cluster with connected double excitation operator ~CCD!,
+linearized CCD, approximate CCD, and second- and third-order many-body perturbation theories,
+are formulated and implemented for inﬁnitely extended one-dimensional systems ~polymers!, on the
+basis of the periodic boundary conditions and distance-based screening of integrals, density matrix
+elements, and excitation amplitudes. The variation of correlation energies with the truncation radii
+of short- and long-range lattice sums and with the number of wave vector sampling points in the ﬁrst
+Brillouin zone is examined for polyethylene, polyacetylene, and polyyne, and is shown to be a
+function of the degree of p-electron conjugation or the fundamental band gaps. The t2 and t1
+amplitudes in the atomic orbital ~AO! basis are obtained by ﬁrst computing the t amplitudes in the
+Bloch-orbital basis and subsequently back-transforming them into the AO basis. The plot of these
+AO-based t amplitudes as a function of unit cells also indicates that the t2 amplitudes of
+polyacetylene and polyyne exhibit appreciably slower decay than those of polyethylene, although
+the asymptotic decay behavior is invariably 1/r3. The AO-based t1 amplitudes appear to correlate
+strongly with the electronic structure, and they decay seemingly exponentially for polyethylene
+whereas they stay at a constant magnitude across the seventh nearest neighbors of polyacetylene and
+polyyne, which attests to far reaching effects of nondynamical electron correlation mediated by
+orbital rotation. Nonetheless, the unit cell contributions to the correlation energies taper below 1026
+hartree after 15 Å for all three polymers. The basis set dependence of the decay behavior of t2
+amplitudes is also examined for linear hydrogen ﬂuoride polymer (HF)` and linear beryllium
+polymer (Be)` employing the STO-3G, 6-31G, and 6-31G* basis sets, and proves to be rather
+small. © 2004 American Institute of Physics. @DOI: 10.1063/1.1637577#
+I. INTRODUCTION
+Coupled-cluster ~CC! theory1–5 is arguably the most
+powerful single-reference wave function theory for electron
+correlation; it is well-deﬁned, accurate, efﬁcient, size-
+extensive, and it generates a series of converging approxima-
+tions to full conﬁguration interaction ~FCI!. This paper pre-
+sents a more complete account of an initial implementation
+of CC with single and double substitution operators ~CCSD!6
+employing the complex canonical Hartree–Fock ~HF! Bloch
+orbitals of inﬁnitely extended periodic systems, which was
+reported earlier in a brief letter.7 We also consider related
+approximations such as linearized CCSD ~LCCSD!, qua-
+dratic conﬁguration interaction with single and double sub-
+stitution operators ~QCISD!,8 CCD,9,10 LCCD, approximate
+CCD ~ACCD!,11,12 and second- and third-order many-body
+perturbation theories @MBPT~2! and MBPT~3!#.13 These
+methods constitute a converging series of approximations for
+extended systems analogous to the molecular paradigm, i.e.,
+HF, MBPT(2) ' MBPT(3) , CCD, CCSD ' MBPT(4)
+,CCSD~T!,CCSDT,FCI,14 in the order of increasing ac-
+curacy. Hence, they offer a systematic route to improving the
+theoretical description of electronic, mechanical, optical,
+magnetic, and other properties of crystalline polymers ~and
+solids in general! with accuracy that surpasses that of density
+functional theory, and thereby bridge the gap between quan-
+tum chemistry, which traditionally uses Gaussian basis set ab
+initio wave function theories, and solid state physics, which
+is largely based on plane wave basis set density functional
+theory.15 For prior reports on CC theory for extended sys-
+tems, the readers are referred to Fo¨rner et al.;16 Yu, Kalvoda,
+and Dolg;17 and Reinhardt.18 MBPT for extended systems
+was explored by Suhai;19–23 Kunz;24 Liegener;25 Ye, Fo¨rner,
+and Ladik;26 Sun and Bartlett;27,28 Hirata, Iwata, and
+Bartlett;29,30 and Ayala, Kudin, and Scuseria.31
+II. THEORY AND COMPUTER IMPLEMENTATION
+A. Hartree–Fock theory
+A reference restricted HF determinant for an inﬁnitely
+extended one-dimensional periodic closed-shell system32–35
+can be written in the form
+FHF5$~2NK!!%21/2u~c1k1a!~c1k1b!¯~cNkKa!~cNkKb!u,
+~1!
+a!Author to whom correspondence should be addressed. Electronic mail:
+so.hirata@pnl.gov
+JOURNAL OF CHEMICAL PHYSICS
+VOLUME 120, NUMBER 6
+8 FEBRUARY 2004
+2581
+0021-9606/2004/120(6)/2581/12/$22.00
+© 2004 American Institute of Physics
+ 06 November 2026 07:48:44
+
+where 2N is the number of electrons in a unit cell, K is the
+number of wave vector sampling points in the ﬁrst Brillouin
+zone, and cpkqs is a product of canonical Bloch spatial or-
+bital cpkq(r) having an energy band index p and a wave
+vector index q and a spin eigenfunction s~t!. The spatial part
+of each Bloch orbital is expanded by Gaussian-type atomic-
+orbital ~AO! basis functions as
+cpkq~r!5K21/2(
+m (
+m cpkq
+mkq exp~imkqa!xm~r2ma!,
+~2!
+where a is the fundamental vector that outlines the unit cell,
+which we assume to be parallel to the z axis, xm(r2ma) is
+an AO basis function centered in unit cell m, and cpkq
+mkq is an
+expansion coefﬁcient, which is a complex variable. The ex-
+pansion coefﬁcients are obtained as the solution to the
+Hartree–Fock–Roothaan matrix eigenvalue equation for the
+extended system, which is written as
+(
+n
+f nkq
+mkqcpkq
+nkq5epkq(
+l slkq
+mkqcpkq
+lkq,
+~3!
+where epkq is the one-electron energy of the state in energy
+band p with wave vector kq . The elements of the wave-
+vector-dependent Fock and overlap matrices (f and s) are
+the Fourier lattice sums of the corresponding molecular inte-
+grals in the AO basis,
+f nkq
+mkq5(
+m
+f n(m)
+m(0) exp~imkqa!,
+~4!
+snkq
+mkq5(
+m sn(m)
+m(0) exp~imkqa!.
+~5!
+The AO-based Fock matrix elements are deﬁned by
+f n(m1)
+m(0) 5hn(m1)
+m(0) 1
+1
+2 (
+l,k (
+m252L
+1L
+(
+m35m22S
+m21S
+pl(m2)
+k(m3)
+3wn(m1)k(m3)
+m(0)l(m2) 1en(m1)
+m(0) ,
+~6!
+with
+hn(m1)
+m(0) 5E xm~r!S 2
+1
+2 ¹22(
+I
+(
+m252L
+1L
+ZI
+ur2RI1m2auD
+3xn~r2m1a!dr,
+~7!
+pl(m2)
+k(m3)5pl(0)
+k(m32m2)52K21(
+j
+occ.
+(
+kq
+c jkq
+kkqc jkq
+lkq*
+3exp$i~m32m2!kqa%,
+~8!
+and
+wn(m1)k(m3)
+m(0)l(m2) 52vn(m1)k(m3)
+m(0)l(m2) 2vk(m3)n(m1)
+m(0)l(m2) ,
+~9!
+vn(m1)k(m3)
+m(0)l(m2) 5E E
+xm~r1!xn~r12m1a!xl~r22m2a!xk~r22m3a!
+ur12r2u
+dr1 dr2 ,
+~10!
+where ZI is the charge of nucleus I at position RI in the
+reference unit cell and L and S are integer parameters em-
+ployed in the Namur cutoff criterion36 of the long- and short-
+range lattice summations, respectively. The Namur cutoff cri-
+terion is perhaps the only sound criterion that maintains the
+electroneutrality condition, and its signiﬁcance, as the basis
+of reliable HF and electron correlation calculations for ex-
+tended systems, cannot be overestimated. The AO-based
+overlap matrix elements are
+sn(m)
+m(0)5E xm~r!xn~r2ma!dr.
+~11!
+The HF energy per unit cell can then be written in terms of
+the quantities deﬁned above as
+EHF5(
+m,n (
+m52S
+1S
+pm(0)
+n(m)hn(m)
+m(0)
+1 1
+4 (
+m,n,l,k (
+m152S
+1S
+(
+m252L
+1L
+(
+m35m22S
+m21S
+pm(0)
+n(m1)pl(m2)
+k(m3)
+3wn(m1)k(m3)
+m(0)l(m2) 1EN1EMPE,
+~12!
+where EN is the nuclear repulsion energy per unit cell. The
+last term en(m1)
+m(0) in Eq. ~6! and EMPE in the above equation are
+multipole expansion corrections36 to the Fock matrix element
+and total energy per unit cell, respectively, and in the leading
+order they are given by
+en(m1)
+m(0) 5 (
+m5L11
+`
+~ma!23$sn(m1)
+m(0) q3z22r212xn(m1)
+m(0) mx
+12yn(m1)
+m(0) my24zn(m1)
+m(0) mz%,
+~13!
+EMPE5 (
+m5L11
+`
+~ma!23$mx
+21my
+222mz
+2%,
+~14!
+where xn(m1)
+m(0) and mx are the x component of electronic and
+total dipole moments, i.e.,
+xn(m)
+m(0)5E xm~r!xxn~r2ma!dr,
+~15!
+mx
+N52(
+I
+ZIxI,
+~16!
+and
+2582
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Hirata et al.
+ 06 November 2026 07:48:44
+
+mx5(
+m,n (
+m52S
+1S
+pm(0)
+n(m)xn(m)
+m(0)1mx
+N .
+~17!
+The y and z components of the electronic and total dipole
+moments and the 3z22r2 total quadrupole moment q3z22r2
+are deﬁned analogously.
+B. Many-body perturbation theory
+From Rayleigh–Schro¨dinger perturbation theory em-
+ploying the Møller–Plesset partitioning of the Hamiltonian,13
+the exact energy per unit cell E can be expanded as
+E5EHF1E(2)1E(3)1 ¯ .
+~18!
+Following the convention that i, j, k label occupied ~va-
+lence! energy bands, a, b, c label virtual ~conduction! en-
+ergy
+bands,
+we
+can
+write
+the
+explicit
+spatial-orbital
+expression19,20 for E(2) as
+E(2)5K21 (
+i,j,a,b (
+ki ,k j ,ka
+~Dakabkb
+ikijk j !21vakabkb
+ikijk j wakabkb
+ikijk j* ,
+~19!
+with
+Dakabkb
+ikijk j 5eiki1e jk j2eaka2ebkb.
+~20!
+Notice that not all of the four wave vector indices are varied
+independently in the summation, because, owing to the peri-
+odicity, the crystalline-orbital ~CO! based two-electron inte-
+grals vanish identically unless the following momentum con-
+servation condition is fulﬁlled:
+~ka1kb2ki2k j!a52pm,
+~21!
+where m is an integer, and each wave vector is conﬁned
+within the ﬁrst Brillouin zone, i.e.,
+2
+p
+a <kp,
+p
+a .
+~22!
+When this condition is satisﬁed, the CO-based two-electron
+integrals are
+wakabkb
+ikijk j 52vakabkb
+ikijk j 2vbkbaka
+ikijk j ,
+~23!
+vakabkb
+ikijk j 5K21 (
+m,n,l,k (
+m152S
+1S
+(
+m252L
+1L
+(
+m35m22S
+m21S
+ciki
+mki*caka
+nka
+3c jk j
+lk j*cbkb
+kkb exp$i~m1ka2m2k j
+1m3kb!a%vn(m1)k(m3)
+m(0)l(m2) .
+~24!
+The spatial-orbital expression for E(3) reads21–23
+E(3)5K21 (
+i,j,a,b,c,d
+(
+ki ,k j ,ka ,kc
+~Dakabkb
+ikijk j !21~Dckcdkd
+ikijk j !21vakabkb
+ikijk j vckcdkd
+akabkbwckcdkd
+ikijk j*
+1K21 (
+i,j,k,l,a,b
+(
+ki ,k j ,kk ,ka
+~Dakabkb
+ikijk j !21~Dakabkb
+kkklkl !21vakabkb
+ikijk j vikijk j
+kkklklwakabkb
+kkklkl*
+14K21 (
+i,j,k,a,b,c
+(
+ki ,k j ,ka ,kc
+~Dakabkb
+ikijk j !21~Dakackc
+ikikkk !21vakabkb
+ikijk j vckcjk j
+kkkbkbwakackc
+ikikkk*
+22K21 (
+i,j,k,a,b,c
+(
+ki ,k j ,ka ,kc
+~Dakabkb
+ikijk j !21~Dbkbckc
+jk jkkk !21vakabkb
+ikijk j vikickc
+kkkakawbkbckc
+jk jkkk*
+22K21 (
+i,j,k,a,b,c
+(
+ki ,k j ,ka ,kc
+~Dakabkb
+ikijk j !21~Dbkbckc
+ikikkk !21vakabkb
+ikijk j w jk jckc
+kkkakavckcbkb
+ikikkk*
+22K21 (
+i,j,k,a,b,c
+(
+ki ,k j ,ka ,kc
+~Dakabkb
+ikijk j !21~Dakackc
+jk jkkk !21vakabkb
+ikijk j wckciki
+kkkbkbvakackc
+jk jkkk* ,
+~25!
+where it must be understood that only those two-electron
+integrals whose wave vector indices satisfy the momentum
+conservation conditions need to be summed.
+Equations ~19! and ~25! can be derived most expediently
+by diagrammatic approaches5 supplemented with the addi-
+tional rules arising from the periodic boundary conditions.
+The additional rules are as follows: ~1! Label all external and
+internal lines with wave vector indices. ~2! Sum over all
+wave vector indices. ~3! Associate with each vertex and am-
+plitude the momentum conservation conditions, which re-
+quire the sum of the wave vectors of the outgoing lines and
+the sum of the wave vectors of the incoming lines to be
+2583
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Coupled-cluster singles and doubles
+ 06 November 2026 07:48:44
+
+congruent to each other to the modulus of 2p/a. Restrict the
+summation indices arising from the previous rule by impos-
+ing these conditions.
+Owing to the truncation of the lattice summations, we no
+longer maintain the fourfold permutation symmetry that ex-
+ists between complex two-electron integrals for ﬁnite sys-
+tems.
+So,
+for
+example,
+vakabkb
+ikijk j Þvikijk j
+akabkb*
+and
+vakabkb
+ikijk j
+Þv jk jiki
+bkbaka* , while vakabkb
+ikijk j 5vbkbaka
+jk jiki . Therefore, Eq. ~19! and
+its variant,
+E(2)5K21 (
+i,j,a,b (
+ki ,k j ,ka
+~Dakabkb
+ikijk j !21vakabkb
+ikijk j wikijk j
+akabkb,
+~26!
+can give different results, when the truncation radii of lattice
+summations are not sufﬁciently large, although at the limit of
+inﬁnite truncation radii, they both must converge at the same
+limit. Our numerical experience is that these two equations
+exhibit appreciably different rate of convergence, and Eq.
+~19! is preferred over Eq. ~26!. Hence, we advise that Eq.
+~19! and Eq. ~25! be followed letter by letter when these
+methods are implemented. For the convergence of MBPT~2!
+energies with respect to the truncation radii of lattice sum-
+mations, see Ref. 27. This undesirable phenomenon arises
+from the fact that the truncation scheme of lattice summa-
+tions designed for AO-based integrals tends to become ill-
+suited for CO-based integrals, and can be avoided by work-
+ing entirely in an AO-based formalism.37,38
+In our implementation, the disk space and memory sizes
+needed for a MBPT~2! or MBPT~3! calculation scale as
+O(n4K3) and O(n4K), respectively, where n is the number
+of energy bands. The operation cost of a MBPT~2! and
+MBPT~3! calculation scales as O(n5SK3) and O(n6K4), re-
+spectively.
+C. Coupled-cluster theory
+The CCSD method5,6 uses exponential parametrization
+of wave function CCC, i.e.,
+CCCSD5exp~T!FHF5(
+n50
+2NK Tn
+n! FHF,
+~27!
+where T is a sum of single excitation T1 and double excita-
+tion T2 operators. For closed-shell systems, these operators
+are given by
+T15(
+i,a (
+ki
+tiki
+aka~aakaa
+†
+aikia1aakab
+†
+aikib!,
+~28a!
+T25S
+1
+2!D
+2
+(
+i,j,a,b (
+ki ,k j ,ka
+~tikijk j
+akabkb2tikijk j
+bkbaka!~aakaa
+†
+aikiaabkba
+†
+a jk ja1aakab
+†
+aikibabkbb
+†
+a jk jb!
+1S
+1
+2!D
+2
+(
+i,j,a,b (
+ki ,k j ,ka
+tikijk j
+akabkb~aakaa
+†
+aikibabkba
+†
+a jk jb1aakab
+†
+aikiaabkbb
+†
+a jk ja!
+2S
+1
+2!D
+2
+(
+i,j,a,b (
+ki ,k j ,ka
+tikijk j
+bkbaka~aakaa
+†
+aikibabkbb
+†
+a jk ja1aakab
+†
+aikiaabkba
+†
+a jk jb!,
+~28b!
+where apkqs
+†
+(apkqs) is a second-quantized operator that cre-
+ates ~annihilates! an electron in energy band p with wave
+vector kq and spin eigenfunction s. Note that, like Eqs. ~19!
+and ~25!, not all the wave vector indices are varied indepen-
+dently of each other in the summations, owing to the mo-
+mentum conservation conditions,
+~ka2ki!a52pm1 ,
+~29a!
+~ka1kb2ki2k j!a52pm2 ,
+~29b!
+where m1 and m2 are integers, and again each wave vector
+index is within the ﬁrst Brillouin zone. The t amplitudes in
+Eqs. ~28! and correlation energy per unit cell are determined
+by substituting the exponential wave function into the Schro¨-
+dinger equation
+HCCCSD5~EHF1ECCSD!CCCSD,
+~30!
+and by subsequently projecting the equation onto an appro-
+priate set of determinants. Hence they are obtained by solv-
+ing the energy and amplitude equations,5–7 which read
+^FHFu@HN exp~T!#CuFHF&5KECCSD,
+~31a!
+^Fikia
+akaau@HN exp~T!#CuFHF&50
+~;i,a,ki!,
+~31b!
+^Fikiajk jb
+akaabkbbu@HN exp~T!#CuFHF&50
+~;i,j,a,b,ki ,k j ,ka!,
+~31c!
+where Fikia
+akaa and Fikiajk jb
+akaabkbb are singly and doubly substi-
+tuted determinants having the same total momentum as FHF,
+HN5H2EHF , and the subscript C means that all terms in
+the second quantized form of Hamiltonian HN and T must be
+connected by common indices.
+2584
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Hirata et al.
+ 06 November 2026 07:48:44
+
+Equations ~31! can be expanded into explicit expressions
+in terms of integrals and t amplitudes by virtue of the dia-
+grammatic approach ~vide supra!. The closed-shell CCSD
+energy equation ~31a! leads to
+ECCSD52K21(
+i,a (
+ki
+f aka
+iki tiki
+aka
+1K21 (
+i,j,a,b (
+ki,k j
+wakabkb
+ikijk j tiki
+akat jk j
+bkb
+1K21 (
+i,j,a,b (
+ki,k j,ka
+wakabkb
+ikijk j tikijk j
+akabkb,
+~32!
+where f qkq
+pkp is the CO-based Fock matrix element deﬁned as
+f qkq
+pkp5dkpkq(
+m,n cpkp
+mkp*cqkp
+nkpf nkp
+mkp
+5dkpkq(
+m,n (
+m52S
+1S
+cpkp
+mkp*cqkp
+nkp exp~ikpma!f n(m)
+m(0) .
+~33!
+Fock matrix elements, two-electron integrals, and t ampli-
+tudes have the following scaling properties with respect to
+K:
+f qkq
+pkp}K0,
+~34a!
+vrkrsks
+pkpqkq}K21,
+~34b!
+tiki
+aka}K0,
+~34c!
+tikijk j
+akabkb}K21,
+~34d!
+and hence ECCSD}K0. Likewise, the amplitude equations
+~31b! and ~31c! are expanded as
+05f iki
+aka22(
+k,c f ckc
+kkktkkk
+akatiki
+ckc1(
+c
+kckc
+akatiki
+ckc2(
+k
+kiki
+kkktkkk
+aka1(
+k,c (
+kk
+kckc
+kkk~2tkkkiki
+ckcaka2tikikkk
+ckcaka!1(
+k,c kckc
+kkktiki
+ckctkkk
+aka
+1(
+k,c (
+kk
+wikickc
+akakkktkkk
+ckc1 (
+k,c,d (
+kk ,kc
+wckcdkd
+akakkktikikkk
+ckcdkd1 (
+k,c,d (
+kk
+wckcdkd
+akakkktiki
+ckctkkk
+dkd2(
+k,l,c (
+kk ,kl
+wikickc
+kkklkltkkklkl
+akackc
+2(
+k,l,c (
+kl
+wikickc
+kkklkltkkk
+akatlkl
+ckc
+~35!
+and
+05vakabkb
+ikijk j*1(
+k,l (
+kk
+xikijk j
+kkklkltkkklkl
+akabkb1(
+k,l xikijk j
+kkklkltkkk
+akatlkl
+bkb1(
+c,d (
+kc
+xckcdkd
+akabkbtikijk j
+ckcdkd1(
+c,d xckcdkd
+akabkbtiki
+ckct jk j
+dkd1P(
+c
+lckc
+akatikijk j
+ckcbkb
+2P(
+k
+liki
+kkktkkkjk j
+akabkb1P(
+c S vikickc
+akabkb2(
+k
+vikickc
+kkkbkbtkkk
+akaD t jk j
+ckc2P(
+k S vikijk j
+akakkk1(
+c
+vikickc
+akakkkt jk j
+ckcD tkkk
+bkb
+1P(
+k,c (
+kk
+~2xikickc
+akakkk2xckciki
+akakkk!tkkkjk j
+ckcbkb2P(
+k,c (
+kk
+xikickc
+akakkktkkkjk j
+bkbckc2P(
+k,c (
+kk
+xckciki
+bkbkkktkkkjk j
+akackc,
+~36!
+where the intermediate quantities ~k, l, and x! are deﬁned as
+kiki
+kkk5f iki
+kkk1(
+l,c,d (
+kl ,kc
+wckcdkd
+kkklkl tikilkl
+ckcdkd1(
+l,c,d (
+kl
+wckcdkd
+kkklkl tiki
+ckctlkl
+dkd,
+~37!
+kckc
+aka5f ckc
+aka2(
+k,l,d (
+kk ,kl
+wckcdkd
+kkklkl tkkklkl
+akadkd2(
+k,l,d (
+kl
+wckcdkd
+kkklkl tkkk
+akatlkl
+dkd,
+~38!
+kckc
+kkk5f ckc
+kkk1(
+l,d (
+kl
+wckcdkd
+kkklkl tlkl
+dkd,
+~39!
+liki
+kkk5kiki
+kkk1(
+c
+f ckc
+kkktiki
+ckc1(
+l,c (
+kl
+wikickc
+kkklkltlkl
+ckc,
+~40!
+lckc
+aka5kckc
+aka2(
+k
+f ckc
+kkktkkk
+aka1(
+k,d (
+kk
+wckcdkd
+akakkktkkk
+dkd,
+~41!
+xikijk j
+kkklkl5vikijk j
+kkklkl1(
+c
+vikickc
+kkklklt jk j
+ckc1(
+c
+vckcjk j
+kkklkltiki
+ckc1(
+c,d (
+kc
+vckcdkd
+kkklkl tikijk j
+ckcdkd1(
+c,d vckcdkd
+kkklkl tiki
+ckct jk j
+dkd,
+~42!
+2585
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Coupled-cluster singles and doubles
+ 06 November 2026 07:48:44
+
+xckcdkd
+akabkb5vckcdkd
+akabkb2(
+k
+vckcdkd
+akakkktkkk
+bkb2(
+k
+vckcdkd
+kkkbkbtkkk
+aka,
+~43!
+xikickc
+akakkk5vikickc
+akakkk2(
+l
+vikickc
+lklkkktlkl
+aka1(
+d
+vdkdckc
+akakkktiki
+dkd21/2(
+l,d (
+kl
+vdkdckc
+lklkkk tikilkl
+dkdaka2(
+l,d vdkdckc
+lklkkk tiki
+dkdtlkl
+aka
+11/2(
+l,d (
+kl
+wdkdckc
+lklkkk tikilkl
+akadkd,
+~44!
+xckciki
+akakkk5vckciki
+akakkk2(
+l
+vckciki
+lklkkktlkl
+aka1(
+d
+vckcdkd
+akakkktiki
+dkd21/2(
+l,d (
+kl
+vckcdkd
+lklkkk tikilkl
+dkdaka2(
+l,d vckcdkd
+lklkkk tiki
+dkdtlkl
+aka,
+~45!
+and P$¯%ikijk j
+akabkb5$¯%ikijk j
+akabkb1$¯% jk jiki
+bkbaka. Notice that we elect to use the conjugate complex of vikijk j
+akabkb as the ﬁrst term in the
+right-hand side of Eq. ~36! for the same reason described in the preceding section. It must be understood that Fock matrix
+elements, two-electron integrals, t amplitudes, and intermediate quantities vanish identically unless momentum conservation
+conditions analogous to Eqs. ~29! are satisﬁed. The deﬁnition of intermediate quantities is based on an earlier work by
+Scuseria, Janssen, and Schaefer,39 but some modiﬁcation arising from the momentum conservation conditions had to be made.
+Various approximations to closed-shell CCSD, such as LCCSD, QCISD, CCD, LCCD, and ACCD, can be deﬁned straight-
+forwardly by neglecting terms in the above energy and amplitude equations. The disk space size, memory size, and operation
+cost of a CCSD calculation scale as O(n4K3), O(n4K), O(n6K4), respectively.
+We also deﬁne the t amplitudes in the AO basis7,37,38 by the back-transformation scheme, i.e.,
+tm(0)
+n(m)5K21(
+i,a (
+ka
+ciki
+mki*caka
+nka exp~ikama!tiki
+aka,
+~46a!
+tm(0)l(m2)
+n(m1)k(m3)5K22 (
+i,j,a,b (
+k j ,ka ,kb
+ciki
+mki*caka
+nkac jk j
+lk j*cbkb
+kkb exp$i~m1ka2m2k j1m3kb!a%tikijk j
+akabkb,
+~46b!
+the numerical values of which no longer depend on K insofar as K is sufﬁciently large. Substituting these into the energy
+expression ~32!, we have
+ECCSD
+AO
+52(
+m,n (
+m52S
+1S
+f n(m)
+m(0)tm(0)
+n(m)1 (
+m,n,l,k (
+m152S
+1S
+(
+m252L
+1L
+(
+m35m22S
+m21S
+wn(m1)k(m3)
+m(0)l(m2) tm(0)
+n(m1)tl(0)
+k(m32m2)
+1 (
+m,n,l,k (
+m152S
+1S
+(
+m252L
+1L
+(
+m35m22S
+m21S
+wn(m1)k(m3)
+m(0)l(m2) tm(0)l(m2)
+n(m1)k(m3) ,
+~47!
+which does not contain parameter K either. We will examine
+these AO-based t1 and t2 amplitudes in connection with the
+spatial spread of electron correlation. They are also appeal-
+ing in that they offer a way to formulate CC and MBPT
+entirely in the AO basis, which has an advantage over CO-
+based scheme, because the truncation scheme of lattice sum-
+mations is expected to be well-behaved in the AO basis ~vide
+supra!. An additional advantage of the AO-based schemes is
+that the operation cost of any AO-based CC/MBPT method
+can be made to a linear function of unit cell sizes, when
+sparsity of AO-based quantities within the cell is exploited.
+However, our preliminary study38 showed that, despite the
+favorable theoretical scaling, the prefactor entering the ex-
+pression of operation cost is considerably greater in the AO-
+based schemes than in the CO-based schemes, and it is un-
+clear whether the crossover point where the AO-based
+schemes starts to outperform the CO-based schemes occurs
+within the practical range of problem sizes. These topics are,
+however, beyond the scope of this paper, and will be reported
+in detail in our future communications.38
+III. RESULTS AND DISCUSSION
+A. Convergence of lattice summations
+In Tables I–III, we present the variation of E(2), E(3),
+ECCSD, and ECCSD
+AO
+of polyethylene, polyacetylene, and
+polyyne with the Namur cutoff parameters S and L and with
+the number of wave vector sampling points K. For the deﬁ-
+nitions of correlation energies, and parameters S, L, and K,
+see Eqs. ~19!, ~25!, ~32!, and ~47!. All the calculations in this
+study were performed with the crystalline-orbital program
+POLYMER,40 with the 1s core electrons excluded from the
+electron correlation treatment.
+With increasing S or L while holding the other param-
+eters ﬁxed at sufﬁciently large values, E(2), E(3), and ECCSD
+converge systematically to the respective limiting values.
+The convergence with respect to S is appreciably faster than
+that with respect to L for polyethylene, which can be ex-
+plained by the short range nature of the variation of overlap
+integrals with S, as compared to the long range nature of the
+variation of Coulomb integrals with L. For polyacetylene
+and polyyne, the same trend can be seen, although the dif-
+2586
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Hirata et al.
+ 06 November 2026 07:48:44
+
+ference in the convergence rate between S and L appears
+much less pronounced for E(3) and ECCSD. In fact, the con-
+vergence of ECCSD of polyacetylene with respect to L is
+slightly faster than that with respect to S. We may ascribe
+this to the contribution of the single excitation manifold to t2
+amplitudes in E(3) and ECCSD, considering the slow conver-
+gence of t1 amplitudes with respect to S ~see Sec. III B!. We
+note, however, that the direct energy contributions from
+T1T1W are too small, as compared to the T2W counterpart,
+to be the cause of the variation in convergence.
+It is evident that the rate of convergence with respect to
+S and L correlates with the degree of p-electron conjugation.
+The convergence rate of polyethylene, of which electrons are
+bound strongly to individual sp3 bonds, is distinctly greater
+than
+those
+of
+polyacetylene
+and
+polyyne,
+of
+which
+p-electrons are delocalized through sp2 or sp bonds. A more
+quantitative index of the rate is the fundamental band gap.
+The HF/STO-3G calculations yield the band gaps of 0.87,
+0.24, and 0.23 hartree for polyethylene, polyacetylene, and
+polyyne, respectively, which correlate inversely with the rate
+of convergence of correlation energies ~see, e.g., Ref. 41!.
+The variation of E(2), E(3), ECCSD with K is also exam-
+ined in Tables I–III, but here we vary S and L in proportion
+to K. We believe that the periodic boundary conditions re-
+quire the value of K to be equal to or greater than 2S and
+2L,42 because, under these conditions, a polymer chain is
+viewed as a ring ~with zero curvature! comprising of K iden-
+tical cells, and hence the distance between two cells in the
+ring cannot exceed K/2 in units of uau. In fact, K,2S or K
+,2L often causes considerable errors in HF energies, al-
+though setting K much greater than 2S or 2L does not serve
+to increase the precision of HF energies. The tables show that
+the correlation energies exhibit rapid, usually monotonic
+convergence to the limiting values. The magnitude of varia-
+tion with K and S5L5K/2 is much greater than when S or
+L is individually varied with K520, which is not surprising
+because the former suffers from the truncation of lattice sum-
+mations with respect to S, L, and K simultaneously. Never-
+theless, considering that ~1! the operation cost of a CC/
+MBPT calculation is proportional to some power of K ~not S
+or L), and ~2! it is the most reasonable to take into account
+the interactions from as many nearest neighbor cells as pos-
+sible for a given K, we recommend to use the S5L5K/2
+sequence in converging the lattice summations for correla-
+tion theories.
+For all three polymers, the CCSD/STO-3G correlation
+energies of inﬁnite chains agree with the corresponding val-
+ues estimated by oligomer calculations ~the difference be-
+tween the correlation energies of seven and six units cells
+with appropriate end groups! within 1025 hartree. The CO-
+TABLE I. Variation of MBPT~2!, MBPT~3!, and CCSD energies per unit
+cell ~in hartree! of polyethylene (CH2–CH2)` with the Namur cutoff pa-
+rameters (S and L) and the number of wave vector sampling points (K).
+The
+geometrical
+parameters
+are
+rCC51.534 Å,
+rCH51.100 Å,
+aCCC
+5113.7°, and aHCH5106.1°.
+S
+L
+K
+E(2)
+E(3)
+ECCSD
+ECCSD
+AO
+10
+2
+20
+20.103 26
+20.022 74
+20.135 74
+20.135 74
+10
+4
+20
+20.103 21
+20.022 81
+20.135 75
+20.135 75
+10
+6
+20
+20.103 20
+20.022 82
+20.135 74
+20.135 74
+10
+8
+20
+20.103 20
+20.022 83
+20.135 74
+20.135 74
+2
+10
+20
+20.103 19
+20.022 83
+20.135 74
+20.135 74
+4
+10
+20
+20.103 19
+20.022 83
+20.135 74
+20.135 74
+6
+10
+20
+20.103 19
+20.022 83
+20.135 74
+20.135 74
+8
+10
+20
+20.103 19
+20.022 83
+20.135 74
+20.135 74
+4
+4
+8
+20.103 24
+20.022 80
+20.135 76
+20.135 76
+6
+6
+12
+20.103 21
+20.022 82
+20.135 75
+20.135 75
+8
+8
+16
+20.103 20
+20.022 83
+20.135 74
+20.135 74
+10
+10
+20
+20.103 19
+20.022 83
+20.135 74
+20.135 74
+E(C14H30)–E(C12H26)a
+20.103 18
+20.135 74
+aEnergy difference between the two oligomers. The HF and CCSD energy
+from CO calculation (S5L5K/2510) are 277.159 66 and 277.295 40
+hartree, respectively, whereas the HF and CCSD energy as energy differ-
+ences of two oligomers are 277.159 66 and 277.295 39 hartree.
+TABLE II. Variation of MBPT~2!, MBPT~3!, and CCSD energies per unit
+cell ~in hartree! of polyacetylene (CHvCH)` with the Namur cutoff pa-
+rameters (S and L) and the number of wave vector sampling points (K).
+The geometrical parameters are rCvC51.369 Å, rC–C51.426 Å, rCH
+51.091 Å, aCCC5124.5°, and aCvCH5118.3°.
+S
+L
+K
+E(2)
+E(3)
+ECCSD
+ECCSD
+AO
+10
+2
+20
+20.120 22
+20.017 31
+20.146 58
+20.146 58
+10
+4
+20
+20.120 06
+20.017 42
+20.146 41
+20.146 41
+10
+6
+20
+20.120 04
+20.017 46
+20.146 39
+20.146 39
+10
+8
+20
+20.120 04
+20.017 48
+20.146 39
+20.146 39
+2
+10
+20
+20.120 04
+20.017 59
+20.146 60
+20.146 67
+4
+10
+20
+20.120 03
+20.017 50
+20.146 42
+20.146 42
+6
+10
+20
+20.120 04
+20.017 49
+20.146 39
+20.146 39
+8
+10
+20
+20.120 04
+20.017 49
+20.146 39
+20.146 39
+4
+4
+8
+20.120 19
+20.017 61
+20.146 85
+20.146 84
+6
+6
+12
+20.120 07
+20.017 50
+20.146 47
+20.146 47
+8
+8
+16
+20.120 05
+20.017 49
+20.146 40
+20.146 40
+10
+10
+20
+20.120 04
+20.017 49
+20.146 39
+20.146 39
+E(C14H16)–E(C12H14)a
+20.119 99
+20.146 40
+aEnergy difference between the two oligomers. The HF and CCSD energy
+from
+CO
+calculation
+(S5L5K/2510)
+are
+275.944 31
+and
+277.090 70 hartree, respectively, whereas the HF and CCSD energy as
+energy
+differences
+of
+two
+oligomers
+are
+275.944 30
+and
+276.090 70 hartree.
+TABLE III. Variation of MBPT~2!, MBPT~3!, and CCSD energies per unit
+cell ~in hartree! of polyyne (CwC)` with the Namur cutoff parameters (S
+and L) and the number of wave vector sampling points (K). The geometri-
+cal parameters are rCwC51.263 Å and rC–C51.320 Å.
+S
+L
+K
+E(2)
+E(3)
+ECCSD
+ECCSD
+AO
+10
+2
+20
+20.153 63
+10.007 26
+20.155 98
+20.155 98
+10
+4
+20
+20.152 94
+10.006 45
+20.155 58
+20.155 58
+10
+6
+20
+20.152 91
+10.006 41
+20.155 54
+20.155 54
+10
+8
+20
+20.152 91
+10.006 38
+20.155 53
+20.155 53
+2
+10
+20
+20.153 03
+10.006 25
+20.155 92
+20.156 07
+4
+10
+20
+20.152 92
+10.006 33
+20.155 59
+20.155 60
+6
+10
+20
+20.152 91
+10.006 35
+20.155 54
+20.155 54
+8
+10
+20
+20.152 91
+10.006 35
+20.155 53
+20.155 53
+4
+4
+8
+20.153 61
+10.006 49
+20.156 52
+20.156 50
+6
+6
+12
+20.153 04
+10.006 33
+20.155 72
+20.155 72
+8
+8
+16
+20.152 94
+10.006 35
+20.155 57
+20.155 57
+10
+10
+20
+20.152 91
+10.006 36
+20.155 53
+20.155 53
+E(C14H2)–E(C12H2)a
+20.152 73
+20.155 52
+aEnergy difference between the two oligomers. The HF and CCSD energy
+from CO calculation (S5L5K/2510) are 274.725 29 and 274.880 83
+hartree, respectively, whereas the HF and CCSD energy as energy differ-
+ences of two oligomers are 274.725 31 and 274.880 83 hartree.
+2587
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Coupled-cluster singles and doubles
+ 06 November 2026 07:48:44
+
+based CCSD total energies ~footnotes of Tables I–III! are
+often in better agreement with the corresponding oligomer
+values than do the CO-based HF energies, which might be
+related to the greater degree of invariance of CCSD to a
+reference wave function, making CCSD less dependent on
+the convergence of the underlying HF reference wave func-
+tion. On the other hand, such properties as polarizability,43–46
+hyperpolarizability,47–51 forces,29,52–61 force ﬁelds,62–64 and
+excitation energies30,65–68 are expected to be particularly sen-
+sitive to the convergence of HF reference, and greater trun-
+cation radii of lattice summations41 are generally warranted
+for them than those for ground state ~correlation! energy cal-
+culations.
+The tables also indicate that ECCSD
+AO
+usually agrees iden-
+tically with ECCSD, but these two values can differ from each
+other when S is inadequately small. Although both ECCSD
+AO
+and ECCSD have been computed from the identical set of
+t amplitudes and Eqs. ~32! and ~47! differ merely in the
+order of contractions of t amplitudes, two-electron integrals,
+and CO coefﬁcients, they are not strictly equivalent to each
+other when S is ﬁnite. The difference arises from the
+exchange-type contribution of two-electron integrals and the
+fact that the Namur cutoff criterion is not symmetric with
+respect to certain exchange of indices; in other words, the
+results can depend on which pair of indices is swapped in
+computing exchange-type contributions. For instance, we
+can bring ECCSD
+AO
+and ECCSD identical for any value of S
+by redeﬁning the former by the following alternative for-
+mula:
+ECCSD
+AO
+52(
+m,n (
+m52S
+1S
+f m(0)
+n(m)tn(m)
+m(0)1 (
+m,n,l,k (
+m152S
+1S
+(
+m252L
+1L
+(
+m35m22S
+m21S
+vn(m1)k(m3)
+m(0)l(m2) $2tm(0)
+n(m1)tl(0)
+k(m32m2)2tm(0)
+k(m3)tl(0)
+n(m12m2)%
+1 (
+m,n,l,k (
+m152S
+1S
+(
+m252L
+1L
+(
+m35m22S
+m21S
+vn(m1)k(m3)
+m(0)l(m2) $2tm(0)l(m2)
+n(m1)k(m3)2tm(0)l(m2)
+k(m3)n(m1)%,
+~48!
+where it should be understood that the AO-based t ampli-
+tudes are computed by literally evaluating Eqs. ~46!. Owing
+to the asymmetry of the Namur cutoff for the exchange-type
+contributions, AO-based CC/MBPT for extended systems
+may require a slightly greater value of S to achieve the same
+precision in correlation energies than CO-based CC/MBPT.38
+B. Spatial spread of electron correlation
+The largest absolute values of two-electron integrals, t1
+and t2 amplitudes, and density matrix elements in the AO
+basis are plotted as a function of L in Figs. 1–3. The two-
+electron integrals exhibit slow 1/r decay behavior, which
+does not depend on the details of electronic structure of poly-
+mers. In contrast, the decay behavior of the density matrix
+and t2 amplitudes is a faithful index of the length scale of
+electron correlation, and is signiﬁcantly different between
+nonconjugated, sp3-bonded polyethylene and p-electron
+conjugated, sp2- or sp-bonded polyacetylene and polyyne.
+The rate of decay decreases with the degree of p-electron
+conjugation or with the decrease in the fundamental band
+gap. The density matrix elements, which are available after a
+HF calculation, may be used to intelligently screen t2 ampli-
+tudes associated with distant cells in the subsequent CC/
+MBPT calculations. In the asymptotic region, the density
+matrix elements appear to exhibit greater rate of decay than
+t2 amplitudes; in fact, it has been shown that the density
+matrix elements decay exponentially for an insulator,34,69
+whereas the t2 amplitudes decay as 1/r3, the latter being
+characteristic of dipole–dipole-type interactions.
+The t1 amplitudes show varied decay behavior between
+conjugated and nonconjugated polymers. For polyethylene,
+the largest absolute values of t1 amplitudes stay at a similar
+magnitude for L<2, and they decay seemingly exponentially
+for L>2. For polyacetylene and polyyne, they appear to de-
+cay monotonically, but the rate of decay is extremely small.
+We may trace this result to the two types of electron corre-
+lation with different length scales—dynamical and nondy-
+namical electron correlation. The t1 amplitudes can rotate the
+FIG. 1. The largest absolute values of the two-electron integrals, t1 and t2
+amplitudes, and density matrix elements of polyethylene ~CCSD/STO-3G!
+in the AO basis as a function of L, with S510 and K520. See Table I for
+the geometry used.
+2588
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Hirata et al.
+ 06 November 2026 07:48:44
+
+reference HF orbitals, and electron correlation effects de-
+scribed by such orbital rotations are primarily the nondy-
+namical effects that are long-ranged, coherent correlated mo-
+tions of electrons. This is in contrast to dynamical effects that
+are short-ranged, incoherent collisions of electrons, which
+are primarily accounted for by the t2 operator. In this light,
+the ﬁgures can be interpreted to indicate that the coherent
+correlated motions of electrons described by orbital rotations
+reach the second nearest neighbors in polyethylene, whereas
+the effects of such correlated motions reach much farther in
+conjugated polymers. Although the direct energy contribu-
+tions (T1T1W) from the t1 amplitudes are too small to affect
+the overall rate of energy convergence with respect to L in
+these examples, the slow decay of the t1 amplitudes for cer-
+tain molecules and polymers may become a hurdle for the
+AO-based CC/MBPT.
+The correlation energy contributions from unit cells of
+polyethylene, polyacetylene, and polyyne are plotted in Fig.
+4. The horizontal axis is taken to be the distance (Luau), so
+that the spatial spread of electron correlation can be exam-
+ined in an equal footing. The unit cell contributions to ECCSD
+AO
+exhibit jagged, seemingly exponential decay for all the cases,
+although, theoretically, the decay rate is expected to be in
+proportion to 1/r6 or the asymptotic decay rate of van der
+Waals interactions ~total correlation energy per unit cell is
+expected to converge as 1/L5).70 The energy convergence is
+more
+rapid
+in
+the
+order
+of
+polyyne,polyacetylene
+,polyethylene, or in the order of increasing fundamental
+band gaps. With the minimal basis set, the unit cell contri-
+butions to correlation energy taper below 1026 hartree ap-
+proximately at Luau515 Å or the sixth nearest neighbor.
+C. Basis-set dependence
+In Table IV, we compare the convergence of MBPT~2!,
+MBPT~3!, and CCSD correlation energies of (Be)` as a
+function of S5L5K/2 employing three different basis sets:
+STO-3G, 6-31G, and 6-31G* ~Cartesian!. For all three basis
+sets, CCSD correlation energies converge at the respective
+limiting values monotonically, and agree with the corre-
+sponding values estimated by oligomer calculations within
+331025 hartree at K520. The CCSD/STO-3G energies
+converge slightly more rapidly than the CCSD/6-31G or
+CCSD/6-31G* counterparts, but the difference is not promi-
+FIG. 2. The largest absolute values of the two-electron integrals, t1 and t2
+amplitudes, and density matrix elements of polyacetylene ~CCSD/STO-3G!
+in the AO basis as a function of L, with S510 and K520. See Table II for
+the geometry used.
+FIG. 3. The largest absolute values of the two-electron integrals, t1 and t2
+amplitudes, and density matrix elements of polyyne ~CCSD/STO-3G! in the
+AO basis as a function of L, with S510 and K520. See Table III for the
+geometry used.
+FIG. 4. Absolute contributions to the correlation energies from the unit cells
+of polyethylene, polyacetylene, and polyyne plotted as a function of distance
+Luau. Obtained at the CCSD/STO-3G level. See Tables I–III for the geom-
+etries used.
+2589
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Coupled-cluster singles and doubles
+ 06 November 2026 07:48:44
+
+nent. For (Be)` also, the CCSD total energies often converge
+more rapidly ~within 131025 hartree of oligomer values!
+than do the HF total energies or CCSD correlation energies.
+Figure 5 plots the unit cell correlation energy contributions
+computed
+at
+the
+CCSD/STO-3G,
+CCSD/6-31G,
+and
+CCSD/6-31G* levels as a function of distance Luau. Again,
+we have not observed signiﬁcant dependence of the decay
+behavior on the basis set, and the contribution becomes less
+than 1026 hartree at approximately Luau515 Å.
+Table V compiles the total and correlation energies of
+linear (FH)` calculated by MBPT~2!, MBPT~3!, CCSD, etc.,
+with the STO-3G, 6-31G, and 6-31G* ~Cartesian! basis sets.
+Figure 6 illustrates the convergence of the total CCSD ener-
+gies of oligomers (FH)n toward the limiting value of an in-
+ﬁnite chain. The CCSD energy of (FH)n divided by n ap-
+proaches the CCSD energy per unit cell (FH)` as 1/n, which
+can be explained by the terminal effects of the oligomers.
+The convergence can be accelerated by taking the energy
+difference between (FH)n and (FH)n21 and canceling the
+terminal effects; the energy difference approaches the limit-
+ing value according to the 1/n2 asymptotic behavior. The
+CCSD energy per unit cell of (FH)` agrees identically with
+the values extrapolated from the CCSD energies of oligo-
+mers by these procedures, which attests to the reliability of
+CO-based CC/MBPT calculations of extended systems. It
+should be noted that, to achieve the identical agreement for a
+polymer with a polar unit cell, we must incorporate the long-
+range dipole–dipole-type interactions in the Fock matrix el-
+ements and total energies via the multipole expansion
+technique.36 The rate of convergence of CC/MBPT correla-
+FIG. 5. Absolute contributions to the correlation energies from the unit cells
+of (Be)` plotted as a function of distance Luau. Obtained at the CCSD level
+with the STO-3G, 6-31G, and 6-31G* basis sets. See Table IV for the
+geometry used.
+TABLE IV. Variation of MBPT~2!, MBPT~3!, and CCSD energies per unit
+cell ~in hartree! of (Be)` with the Namur cutoff parameters (S and L) and
+the number of wave vector sampling points (K). The geometrical param-
+eters are rBe–Be53.0 Å.
+S
+L
+K
+E(2)
+E(3)
+ECCSD
+STO-3G
+4
+4
+8
+20.024 74
+20.012 73
+20.048 30
+6
+6
+12
+20.024 75
+20.012 57
+20.047 95
+8
+8
+16
+20.024 75
+20.012 53
+20.047 90
+10
+10
+20
+20.024 75
+20.012 52
+20.047 89
+12
+12
+24
+20.024 75
+20.012 52
+20.047 89
+14
+14
+28
+20.024 75
+20.012 52
+20.047 89
+E(Be11)–E(Be10)a
+20.024 75
+20.047 88
+6-31G
+4
+4
+8
+20.026 97
+20.011 12
+20.045 04
+6
+6
+12
+20.027 09
+20.010 88
+20.044 62
+8
+8
+16
+20.027 14
+20.010 79
+20.044 49
+10
+10
+20
+20.027 16
+20.010 76
+20.044 46
+12
+12
+24
+20.027 17
+20.010 75
+20.044 45
+E(Be11)–E(Be10)a
+20.027 14
+20.044 43
+6-31G*
+4
+4
+8
+20.031 55
+20.010 05
+20.047 12
+6
+6
+12
+20.031 74
+20.009 84
+20.046 77
+8
+8
+16
+20.031 81
+20.009 76
+20.046 65
+10
+10
+20
+20.031 84
+20.009 73
+20.046 62
+E(Be11)–E(Be10)a
+20.031 83
+20.046 59
+aEnergy difference between the two oligomers. The HF and CCSD total
+energies ~in hartree! from CO calculation (S5L5K/2510) and the corre-
+sponding energy differences of two oligomers ~in parentheses! are
+214.353 39 (214.353 39) at HF/STO-3G, 214.401 28 (214.401 27) at
+CCSD/STO-3G, 214.564 26 (214.564 27) at HF/6-31G, 214.608 71
+(214.608 71) at CCSD/6-31G, 214.564 78 (214.564 80) at HF/6-31G*,
+214.611 40 (214.611 40) at CCSD/6-31G*.
+TABLE V. Energy per unit cell ~in hartree! of hydrogen ﬂuoride polymer
+(FH)` calculated with the parameters: S57, L57, and K514. The geo-
+metrical parameters are rF–H52.0 bohr and rH¯F55.0 bohr.
+Theory
+E
+Ecorr.
+MBPT~2!/STO-3G
+298.587 21
+20.024 03a
+MBPT~3!/STO-3G
+298.595 77
+20.032 60
+LCCD/STO-3G
+298.601 58
+20.038 40
+ACCD/STO-3G
+298.600 72
+20.037 54
+CCD/STO-3G
+298.600 53
+20.037 36
+LCCSD/STO-3G
+298.602 14
+20.038 96
+QCISD/STO-3G
+298.601 01
+20.037 83
+CCSD/STO-3G
+298.601 03
+20.037 86b
+MBPT~2!/6-31G
+2100.110 51
+20.134 25
+MBPT~3!/6-31G
+2100.108 37
+20.132 10
+LCCD/6-31G
+2100.112 06
+20.135 80
+ACCD/6-31G
+2100.109 75
+20.133 48
+CCD/6-31G
+2100.112 16
+20.135 89
+LCCSD/6-31G
+2100.113 45
+20.137 19
+QCISD/6-31G
+2100.113 45
+20.137 19
+CCSD/6-31G
+2100.113 21
+20.136 94
+MBPT(2)/6-31G*
+2100.176 22
+20.185 97
+MBPT(3)/6-31G*
+2100.177 20
+20.186 95
+LCCD/6-31G*
+2100.181 23
+20.190 97
+ACCD/6-31G*
+2100.177 18
+20.186 93
+CCD/6-31G*
+2100.179 51
+20.189 25
+LCCSD/6-31G*
+2100.182 75
+20.192 49
+QCISD/6-31G*
+2100.180 92
+20.190 66
+CCSD/6-31G*
+2100.180 54
+20.190 29
+aEnergy difference between (FH)9 and (FH)8 is 20.024 03 hartree.
+bEnergy difference between (FH)9 and (FH)8 is 20.037 86 hartree.
+2590
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Hirata et al.
+ 06 November 2026 07:48:44
+
+tion energies of extended systems is believed to be 1/L5 and
+be greater than 1/n or 1/n2 convergence of oligomer extrapo-
+lation.
+The large basis set dependence of CC/MBPT energies of
+(FH)` is approximately proportional to that of the FH mono-
+mer, although the former is slightly less than the latter, which
+may be due to the fact that a unit cell of (FH)` can use the
+basis functions centered in neighbor cells. However, the va-
+lence basis sets such as those employed here are tailored to
+describe atomic orbitals efﬁciently, and are unlikely to cause
+qualitative difference in basis set convergence when used for
+an extended system. Therefore, it may be reasonable to ex-
+trapolate the complete basis set limit of an extended system
+on the basis of the basis set dependence of a related ﬁnite
+system. In Fig. 7, we plot the largest absolute values of t2
+amplitudes of (FH)` obtained with the STO-3G, 6-31G, and
+6-31G* basis set, to address whether and how the basis set
+size can alter the spatial spread of electron correlation. For
+this particular example, the basis set size does not signiﬁ-
+cantly change the decay rate of the t2 amplitudes, and, in
+fact, the use of a larger basis set results in a slightly more
+compact spatial proﬁle of electron correlation. However, the
+possibility that the negligible basis set dependence in Figs. 5
+and 7 is due to the localized nature of chemical bonds in
+(Be)` and (FH)` cannot be ruled out from these results. It is
+certainly necessary to include interactions from a greater
+number of neighbor cells for a more strongly interacting sys-
+tem.
+Table V also indicates that MBPT~2! and MBPT~3! have
+different basis set dependence than CC models; the former
+methods with the 6-31G and 6-31G* basis sets give compa-
+rable energies as the latter, but this is not the case with the
+STO-3G basis set. The difference between MBPT and CC is
+also dependent on the electronic structure.7 Therefore, to
+achieve highly accurate results, we must resort to some vari-
+ants of the CC family. The operation cost of QCISD amounts
+to 90% of that of the most complete model studied here,
+CCSD, so there seems little justiﬁcation to use QCISD for
+extended systems. The cost of CCD calculation is also com-
+parable to that of CCSD, but considering the large spatial
+spread of t1 amplitudes, CCD may be preferred over CCSD
+for some extended system applications. The linearized ap-
+proximations ~LCCD and LCCSD! and ACCD approxi-
+mately halves the cost of CCD or CCSD, and are reasonable
+options when accuracy higher than that of MBPT~2! is
+sought. ACCD ~also referred to as approximate coupled-pair
+theory or ACP! has been shown to provide good results in
+some quasi-degenerate and strongly correlated systems, such
+as the H4 model11 or polyenes,71 and, therefore, may be use-
+ful in studying small band gap semiconductors. Recently,
+however,
+some
+limitations
+of
+the
+method
+have
+been
+reported.72,73
+IV. CONCLUSION
+We have reported the formalisms and computer imple-
+mentations of size-extensive, highly accurate models of elec-
+tronic structure of polymers that are CCSD, LCCSD,
+QCISD, CCD, LCCD, ACCD, MBPT~2!, and MBPT~3!. We
+have demonstrated that the convergence of the correlation
+energies obtained from these methods with respect to the
+truncation radii of lattice sums reﬂects the electronic struc-
+ture, such as the degree of p-electron conjugation. This can
+be seen clearly as the different rate of decay of t2 and t1
+amplitudes in the AO basis as a function of unit cells be-
+tween nonconjugated and conjugated polymers. Both t2 and
+t1 amplitudes of nonconjugated polyethylene decay notice-
+ably faster than those of conjugated polyacetylene and
+polyyne. The rate of convergence of t1 amplitudes is particu-
+larly slow for conjugated polymers, which may be ascribed
+FIG. 6. Convergence of energy per FH unit of (FH)n oligomers. The circles
+are the plot of energy difference of (FH)n and (FH)n21 , the squares are the
+plot of energy of (FH)n divided by n, and the cross is the plot of energy per
+unit cell of (FH)` . Obtained at the CCSD/STO-3G level. See Table V for
+the geometry used.
+FIG. 7. The largest absolute values of the t2 amplitudes of (FH)` in the AO
+basis as a function of L. Obtained at the CCSD level with the STO-3G,
+6-31G, and 6-31G* basis sets. See Table V for the geometry used.
+2591
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Coupled-cluster singles and doubles
+ 06 November 2026 07:48:44
+
+to the far reaching effects of electron correlation mediated by
+orbital rotation. Nevertheless, the correlation energy contri-
+butions from unit cells exhibit rapid, monotonic decay and
+the total correlation energies can be converged to within
+1025 hartree by taking into account the interactions from the
+eighth to tenth nearest neighbor unit cells.
+The convergence of the total correlation energies can be
+achieved, despite the fact that the intermediate quantities that
+enter the energy expression, such as CO-based integrals and
+CO-based t amplitudes, are often far from their respective
+converged limits. This leads to the undesirable dependence
+of the calculated correlation energies on the different forms
+of equations that are equivalent to each other by permutation
+symmetries in the limits of S→` and L→`. We believe that
+such artifacts can be removed by working entirely in the AO
+basis, because such spatially local basis functions are well
+suited for the concept of distance-based screening of inte-
+grals, etc., although the screening is implicit in any kind of
+extended system calculations. The topics of AO-based CC/
+MBPT for extended systems will be covered by our forth-
+coming report.38
+ACKNOWLEDGMENTS
+Professor Martin Head-Gordon ~University of Califor-
+nia, Berkeley! is thanked for an insightful discussion about
+the spatial spread of electron correlation. This work was sup-
+ported by the U.S. Department of Energy, Ofﬁce of Science,
+Ofﬁce of Basic Energy Science, under Contract No. DE-
+AC06-76RLO 1830 with Battelle Memorial Institute.
+1F. Coester, Nucl. Phys. 7, 421 ~1958!; F. Coester and H. Ku¨mmel, ibid. 17,
+477 ~1960!.
+2J. Cˇ ı´zˇek, J. Chem. Phys. 45, 4256 ~1966!.
+3J. Paldus, J. Cˇ ı´zˇek, and I. Shavitt, Phys. Rev. A 5, 50 ~1972!.
+4R. J. Bartlett and J. F. Stanton, in Reviews in Computational Chemistry,
+Vol. 5, edited by K. B. Lipkowitz and D. B. Boyd ~VCH, New York,
+1994!, p. 65.
+5R. J. Bartlett, in Modern Electronic Structure Theory, Part II, edited by
+D. R. Yarkony ~World Scientiﬁc, Singapore, 1995!, p. 1047.
+6G. D. Purvis III and R. J. Bartlett, J. Chem. Phys. 76, 1910 ~1982!.
+7S. Hirata, I. Grabowski, M. Tobita, and R. J. Bartlett, Chem. Phys. Lett.
+345, 475 ~2001!.
+8J. A. Pople, M. Head-Gordon, and K. Raghavachari, J. Chem. Phys. 87,
+5968 ~1987!.
+9R. J. Bartlett and G. D. Purvis, Int. J. Quantum Chem. 14, 561 ~1978!.
+10J. A. Pople, R. Krishnan, H. B. Schlegel, and J. S. Binkley, Int. J. Quan-
+tum Chem. 14, 545 ~1978!.
+11K. Jankowski and J. Paldus, Int. J. Quantum Chem. 18, 1243 ~1980!.
+12R. A. Chiles and C. E. Dykstra, Chem. Phys. Lett. 80, 69 ~1981!.
+13R. J. Bartlett, Annu. Rev. Phys. Chem. 32, 359 ~1981!.
+14R. J. Bartlett, in Chemistry for the 21st Century, edited by E. Keinan and
+I. Schechter ~Wiley-VCH, Weinheim, 2000!.
+15J.-Q. Sun and R. J. Bartlett, in Topics in Current Chemistry, Vol. 203
+~Springer-Verlag, Berlin, 1999!, p. 121.
+16W. Fo¨rner, R. Knab, J. Cˇ ı´zˇek, and J. Ladik, J. Chem. Phys. 106, 10248
+~1997!.
+17M. Yu, S. Kalvoda, and M. Dolg, Chem. Phys. 224, 121 ~1997!.
+18P. Reinhardt, Theor. Chem. Acc. 104, 426 ~2000!.
+19S. Suhai, Chem. Phys. Lett. 96, 619 ~1983!.
+20S. Suhai, Phys. Rev. B 27, 3506 ~1983!.
+21S. Suhai, J. Chem. Phys. 101, 9766 ~1994!.
+22S. Suhai, Phys. Rev. B 50, 14791 ~1994!.
+23S. Suhai, Phys. Rev. B 51, 16553 ~1995!.
+24A. B. Kunz, Phys. Rev. B 6, 606 ~1972!.
+25C.-M. Liegener, J. Chem. Phys. 88, 6999 ~1988!.
+26Y.-J. Ye, W. Fo¨rner, and J. Ladik, Chem. Phys. 178, 1 ~1993!.
+27J.-Q. Sun and R. J. Bartlett, J. Chem. Phys. 104, 8553 ~1996!.
+28J.-Q. Sun and R. J. Bartlett, Phys. Rev. Lett. 80, 349 ~1998!.
+29S. Hirata and S. Iwata, J. Chem. Phys. 109, 4147 ~1998!.
+30S. Hirata and R. J. Bartlett, J. Chem. Phys. 112, 7339 ~2000!.
+31P. Y. Ayala, K. N. Kudin, and G. E. Scuseria, J. Chem. Phys. 115, 9698
+~2001!.
+32G. Del Re, J. Ladik, and G. Biczo´, Phys. Rev. 155, 997 ~1967!.
+33J. M. Andre´, J. Chem. Phys. 50, 1536 ~1969!.
+34M. Kerte´sz, Adv. Quantum Chem. 15, 161 ~1982!.
+35J. J. Ladik, Quantum Theory of Polymers as Solids ~Plenum, New York,
+1988!.
+36J. Delhalle, L. Piela, J.-L. Bre´das, and J.-M. Andre´, Phys. Rev. B 22, 6254
+~1980!.
+37G. E. Scuseria and P. Y. Ayala, J. Chem. Phys. 111, 8330 ~1999!.
+38M. Tobita, R. Podeszwa, S. Hirata, and R. J. Bartlett ~unpublished!.
+39G. E. Scuseria, C. L. Janssen, and H. F. Schaefer III, J. Chem. Phys. 89,
+7382 ~1988!.
+40S. Hirata, M. Tobita, R. Podeszwa, M. Tasumi, H. Torii, S. Iwata, M.
+Head-Gordon, and R. J. Bartlett, POLYMER, Version 1.0 ~2003!.
+41D. Jacquemin, J. G. Fripiat, and B. Champagne, Int. J. Quantum Chem.
+89, 452 ~2002!.
+42H. Teramae, Theor. Chim. Acta 94, 311 ~1996!.
+43B. Champagne, J. G. Fripiat, and J.-M. Andre´, J. Chem. Phys. 96, 8330
+~1992!.
+44B. Champagne, D. H. Mosley, J. G. Fripiat, and J.-M. Andre´, Int. J. Quan-
+tum Chem. 46, 1 ~1993!.
+45B. Champagne, J.-M. Andre´, and Y. O¨ hrn, Int. J. Quantum Chem. 57, 811
+~1996!.
+46K. N. Kudin and G. E. Scuseria, J. Chem. Phys. 113, 7779 ~2000!.
+47P. Otto, Phys. Rev. B 45, 10876 ~1992!.
+48P. Otto, F. L. Gu, and J. Ladik, J. Chem. Phys. 110, 2717 ~1999!.
+49B. Kirtman, F. L. Gu, and D. M. Bishop, J. Chem. Phys. 113, 1294 ~2000!.
+50D. M. Bishop, F. L. Gu, and B. Kirtman, J. Chem. Phys. 114, 7633 ~2001!.
+51F. L. Gu, D. M. Bishop, and B. Kirtman, J. Chem. Phys. 115, 10548
+~2001!.
+52H. Teramae, T. Yamabe, C. Satoko, and A. Imamura, Chem. Phys. Lett.
+101, 149 ~1983!.
+53H. Teramae, T. Yamabe, and A. Imamura, J. Chem. Phys. 81, 3564 ~1984!.
+54S. Hirata and S. Iwata, J. Chem. Phys. 107, 10075 ~1997!.
+55D. Jacquemin, J.-M. Andre´, and B. Champagne, J. Chem. Phys. 111, 5306
+~1999!.
+56D. Jacquemin, J.-M. Andre´, and B. Champagne, J. Chem. Phys. 111, 5324
+~1999!.
+57D. Jacquemin and B. Champagne, Int. J. Quantum Chem. 80, 863 ~2000!.
+58K. N. Kudin and G. E. Scuseria, Phys. Rev. B 61, 16440 ~2000!.
+59K. N. Kudin, G. E. Scuseria, and H. B. Schlegel, J. Chem. Phys. 114, 2919
+~2001!.
+60B. Civalleri, P. D’Arco, R. Orlando, V. R. Saunders, and R. Dovesi, Chem.
+Phys. Lett. 348, 131 ~2001!.
+61M. Tobita, S. Hirata, and R. J. Bartlett, J. Chem. Phys. 118, 5776 ~2003!.
+62S. Hirata and S. Iwata, THEOCHEM 451, 121 ~1998!.
+63J.-Q. Sun and R. J. Bartlett, J. Chem. Phys. 109, 4209 ~1998!.
+64D. Jacquemin, J.-M. Andre´, and B. Champagne, J. Chem. Phys. 118, 373
+~2003!.
+65S. Suhai, Phys. Rev. B 29, 4570 ~1984!.
+66S. Suhai, J. Chem. Phys. 85, 611 ~1986!.
+67M. Vracˇko, B. Champagne, D. H. Mosley, and J.-M. Andre´, J. Chem.
+Phys. 102, 6831 ~1995!.
+68S. Hirata, M. Head-Gordon, and R. J. Bartlett, J. Chem. Phys. 111, 10774
+~1999!.
+69J. D. Cloizeaux, Phys. Rev. 135, A685 ~1964!.
+70In Ref. 7, the 1/r4 asymptotic decay rate of unit cell correlation contribu-
+tion (1/L3 convergence of total correlation energy per unit cell! was de-
+duced from the 1/r and 1/r3 decay of two-electron integrals and t ampli-
+tudes. This conclusion must be revised, because the two-electron integrals
+that enter the correlation energy expressions are of the vakabkb
+ikijk j type, which,
+like t amplitudes, decay as a dipole–dipole interaction or 1/r3.
+71J. Paldus, M. Takahashi, and R. W. H. Cho, Phys. Rev. B 30, 4267 ~1984!.
+72R. Podeszwa, S. A. Kucharski, and L. Z. Stolarczyk, J. Chem. Phys. 116,
+480 ~2002!.
+73R. Podeszwa, Chem. Phys. Lett. 365, 211 ~2002!.
+2592
+J. Chem. Phys., Vol. 120, No. 6, 8 February 2004
+Hirata et al.
+ 06 November 2026 07:48:44

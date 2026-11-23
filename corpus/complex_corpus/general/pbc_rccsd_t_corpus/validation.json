@@ -1,0 +1,67 @@
+{
+  "pyscf": "2.14.0",
+  "dimensions": {
+    "o": 2,
+    "v": 3,
+    "naux": 0,
+    "nk": 1
+  },
+  "synthetic_dimensions": {
+    "o": 2,
+    "v": 3,
+    "naux": 0,
+    "nk": 1
+  },
+  "paper": "Ye & Berkelbach, JCTC 20, 8948 (2024), DOI 10.1021/acs.jctc.4c00869",
+  "paper_pdf": "papers/2407.11258.pdf",
+  "eri_convention": "chemists direct (pq|rs); BLOCK[K1,K2,K3][i1,i2,i3,i4] = (i1@K1 i2@K2 | i3@K3 i4@K4), K4 = kconserv[K1,K3,K2]; antisymmetrization at the use site",
+  "synthetic_complex_kccsd_t": -0.00031119676472358303,
+  "synthetic_complex_route": [
+    -0.000311196764723583,
+    2.022333905022804e-05
+  ],
+  "synthetic_complex_absdiff": 5.421010862427522e-20,
+  "synthetic_real_kccsd_t": -6.310640283211398e-06,
+  "synthetic_real_route": [
+    -6.310640283211396e-06,
+    0.0
+  ],
+  "synthetic_real_absdiff": 2.541098841762901e-21,
+  "physical_gamma_kccsd_t": -9.63129459083145e-06,
+  "physical_gamma_route": [
+    -9.63129455070254e-06,
+    0.0
+  ],
+  "physical_gamma_absdiff": 4.0128909242309434e-14,
+  "physical_dimensions": {
+    "o": 2,
+    "v": 2,
+    "nk": 1
+  },
+  "multi_k_kccsd_t": -7.680726285591663e-06,
+  "multi_k_route": [
+    -7.680726365175365e-06,
+    3.922089728004818e-22
+  ],
+  "multi_k_energy_absdiff": 7.958370223134885e-14,
+  "multi_k_term_maxdiff": {
+    "e": 0.0,
+    "d": 2.989203120922976e-09,
+    "m": 7.468468746110561e-09
+  },
+  "multi_k_m_term_relabeling": [
+    [
+      2,
+      1,
+      0
+    ]
+  ],
+  "multi_k_sectors": 32,
+  "multi_k_dimensions": {
+    "o": 2,
+    "v": 2,
+    "nk": 2
+  },
+  "scope": "Eqs. (16),(S1)-(S3) in the canonical limit against PySCF kccsd_t_rhf_slow: Gamma-mesh energies (synthetic complex and real, physical He2) and, on a 2-point mesh with converged KRCCSD amplitudes, every printed binary at every momentum-conserving k-sextuple plus the dense Eq. (16) energy",
+  "passed": true
+}

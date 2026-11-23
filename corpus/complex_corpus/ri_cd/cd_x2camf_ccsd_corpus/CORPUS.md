@@ -1,0 +1,118 @@
+# X2CAMF-CCSD complex binary contraction corpus
+
+## Scope and provenance
+
+49 binaries implement the CD/AO X2CAMF-CCSD equations of Zhang et al.,
+DOI `10.1021/acs.jctc.3c01236`, Eqs. (5)–(12) and Table 2.  The Eq. (5)–(6) setup (the CD of the AO two-electron integrals and the
+AO-to-MO transform) is not a CCSD amplitude/intermediate binary and is not
+counted here; the AO-to-MO case table is shared from
+`../cd_ri_ao2mo_corpus/cases.csv`.  The paper
+source is `../../out/complex_paper_survey/2309.08934-source/achemso-demo.tex`. The bare
+binary, not an optimized integral transformation or GEMM schedule, is the benchmark
+unit.
+
+The printed `1/2*tau*<mn||ef>` in W_mnij is intentional. It belongs to the paper's
+bare-ladder plus AO-correction route and differs from the conventional dressed-Wvvvv
+route. Replacing it by `1/4` without adding the missing quartic ladder term is wrong.
+
+The W_mbej amplitude pieces `1/2 t_jn^fb<mn||ef>` and `t_j^f t_n^b<mn||ef>` are
+printed as one parenthesized sum in Table 2, so they are one contraction
+(`wmbej.tau`); the expanded equation is recorded in `also_equations`. The o^3v^3
+block therefore has three contractions, not four.
+
+The AO-ladder binaries and their projection rows are also invoked by the right EOM-EE
+sigma of `../cd_x2camf_eom_ccsd_corpus/`, because both call the same
+`_common/x2camf_paper.py:ao_ladder`. The EOM corpus delegates those rows to this file
+instead of re-listing them, so this file is their single owner.
+
+## Indices
+
+- `i,j,k,l,m,n`: occupied complex spinors, extent `o`.
+- `a,b,c,d,e,f`: virtual complex spinors, extent `v`.
+- `u,v,r,s`: scalar AOs, extent `ao` in the AO rows (`ao.*`, `t2.ao_*`); each
+  row's `index_domains` is authoritative.
+- `P,Q`: Cholesky vectors, extent `naux`.
+
+Extent relation (spinor family, spec §3): `o + v = 2*ao` — the occupied and
+virtual spinors span a spinor-AO space of twice the scalar-AO count; the
+synthetic fixture builds exactly `nmo = 2*nao` (`_common/x2camf_paper.py`),
+and the `dimensions` in `validation.json` are the spinor counts (`naux` is a
+Cholesky rank, not a fitted auxiliary basis).
+
+MO coefficients are AO by general-spinor matrices. Bra transformations conjugate the
+coefficient; the AO amplitude transformations do not conjugate the virtual coefficients.
+All tensors are `c64`. Permutations and conjugations are transforms outside the binary.
+
+## Scaling and ordering
+
+MACs are products of distinct extents, including every output and summed index. Sorting
+uses total degree, occupied exponent, auxiliary exponent, and AO exponent. The exact
+`macs` expression is authoritative; no timing results are asserted.
+
+| Seq | Case | Stage | Source | Bare binary | Pair extents | Exact MACs | Ref. MACs | Coeff. |
+|---:|---|---|---|---|---|---|---:|---:|
+| 1 | `ao.ladder` | ao_intermediate | Z2023(9) | `uvsr,ijsr->ijuv` | — | `ao^4*o^2` | `38416` | +1 |
+| 2 | `t2.ring_t1t1` | amplitude | Z2023(8) | `imae,mbje->iajb` | — | `o^3*v^3` | `64000` | +1 |
+| 3 | `t2.ring_t2` | amplitude | Z2023(8) | `imae,mbej->ijab` | — | `o^3*v^3` | `64000` | +1 |
+| 4 | `wmbej.tau` | intermediate | Z2023(Table2) | `jnfb,mnef->mbej` | — | `o^3*v^3` | `64000` | -1 |
+| 5 | `t2.oooo` | amplitude | Z2023(8) | `mnab,mnij->ijab` | — | `o^4*v^2` | `25600` | +1/2 |
+| 6 | `wmnij.tau` | intermediate | Z2023(Table2) | `ijef,mnef->mnij` | — | `o^4*v^2` | `25600` | +1/2 |
+| 7 | `ao.eri_direct` | ao_intermediate | Z2023(5) | `Pus,Pvr->uvsr` | — | `ao^4*naux` | `170471` | +1 |
+| 8 | `ao.eri_exchange` | ao_intermediate | Z2023(5) | `Pur,Pvs->uvsr` | — | `ao^4*naux` | `170471` | +1 |
+| 9 | `t1.cd_inner` | amplitude | Z2023(7) | `imef,Pme->ifP` | — | `o^2*v^2*naux` | `113600` | +1 |
+| 10 | `t2.tprime` | amplitude | Z2023(8) | `iaP,Pbj->iajb` | — | `o^2*v^2*naux` | `113600` | +1 |
+| 11 | `wmbej.cd_outer_b` | intermediate | Z2023(Table2) | `jbP,Pme->mbej` | — | `o^2*v^2*naux` | `113600` | +1 |
+| 12 | `wmbej.cd_outer_m` | intermediate | Z2023(Table2) | `jmP,Pbe->mbej` | — | `o^2*v^2*naux` | `113600` | -1 |
+| 13 | `ao.virtual_transform_f` | ao_intermediate | Z2023(9) | `ijsf,rf->ijsr` | — | `ao^2*o^2*v` | `7840` | +1 |
+| 14 | `t2.ao_project_a` | amplitude | Z2023(8) | `ijuv,ua->ijva` | — | `ao^2*o^2*v` | `7840` | +1/2 |
+| 15 | `ao.virtual_transform_e` | ao_intermediate | Z2023(9) | `ijef,se->ijsf` | — | `ao*o^2*v^2` | `11200` | +1 |
+| 16 | `t2.ao_project_b` | amplitude | Z2023(8) | `ijva,vb->ijab` | — | `ao*o^2*v^2` | `11200` | +1 |
+| 17 | `fae.tau_oovv` | intermediate | Z2023(Table2) | `mnaf,mnef->ae` | — | `o^2*v^3` | `16000` | -1/2 |
+| 18 | `t2.fvv` | amplitude | Z2023(8) | `be,ijae->ijab` | — | `o^2*v^3` | `16000` | +1 |
+| 19 | `t2.ao_occ` | amplitude | Z2023(8) | `ijuv,um->ijvm` | — | `ao^2*o^3` | `3136` | +1/2 |
+| 20 | `t2.ao_mb` | amplitude | Z2023(8) | `ijvm,vb->ijmb` | — | `ao*o^3*v` | `4480` | +1 |
+| 21 | `fmi.tau_oovv` | intermediate | Z2023(Table2) | `inef,mnef->mi` | — | `o^3*v^2` | `6400` | +1/2 |
+| 22 | `t1.ooov` | amplitude | Z2023(7) | `mnae,nmei->ia` | — | `o^3*v^2` | `6400` | -1/2 |
+| 23 | `t2.ao_last` | amplitude | Z2023(8) | `ma,ijmb->ijba` | — | `o^3*v^2` | `6400` | -1 |
+| 24 | `t2.foo` | amplitude | Z2023(8) | `mj,imab->ijab` | — | `o^3*v^2` | `6400` | -1 |
+| 25 | `t2.last_bare` | amplitude | Z2023(8) | `ma,ijmb->ijab` | — | `o^3*v^2` | `6400` | -1 |
+| 26 | `wmbej.t1_oo` | intermediate | Z2023(Table2) | `nb,mnej->mbej` | — | `o^3*v^2` | `6400` | -1 |
+| 27 | `wmnij.t1` | intermediate | Z2023(Table2) | `je,mnie->mnij` | — | `o^4*v` | `2560` | +1 |
+| 28 | `fae.cd_outer_v` | intermediate | Z2023(Table2) | `fP,Pae->ae` | — | `v^3*naux` | `71000` | +1 |
+| 29 | `fae.cd_inner_o` | intermediate | Z2023(Table2) | `mf,Paf->amP` | — | `o*v^2*naux` | `28400` | +1 |
+| 30 | `fae.cd_outer_o` | intermediate | Z2023(Table2) | `amP,Pme->ae` | — | `o*v^2*naux` | `28400` | -1 |
+| 31 | `t1.cd_outer` | amplitude | Z2023(7) | `ifP,Paf->ia` | — | `o*v^2*naux` | `28400` | -1 |
+| 32 | `t2.tprime_inner` | amplitude | Z2023(8) | `ie,Pae->iaP` | — | `o*v^2*naux` | `28400` | +1 |
+| 33 | `wmbej.cd_inner_b` | intermediate | Z2023(Table2) | `jf,Pbf->jbP` | — | `o*v^2*naux` | `28400` | +1 |
+| 34 | `wmbej.cd_inner_m` | intermediate | Z2023(Table2) | `jf,Pmf->jmP` | — | `o^2*v*naux` | `11360` | +1 |
+| 35 | `energy.tau_oovv` | energy | Z2023(12) | `ijab,ijab->` | — | `o^2*v^2` | `1600` | +1/4 |
+| 36 | `fme.t1_oovv` | intermediate | Z2023(Table2) | `nf,mnef->me` | — | `o^2*v^2` | `1600` | +1 |
+| 37 | `t1.fov` | amplitude | Z2023(7) | `imae,me->ia` | — | `o^2*v^2` | `1600` | +1 |
+| 38 | `t1.ovov` | amplitude | Z2023(7) | `nf,naif->ia` | — | `o^2*v^2` | `1600` | -1 |
+| 39 | `t2.ring_t1t1_outer` | amplitude | Z2023(8) | `ie,ma->imae` | — | `o^2*v^2` | `1600` | +1 |
+| 40 | `tau.outer` | intermediate | Z2023(Table2) | `ia,jb->ijab` | — | `o^2*v^2` | `1600` | +1 |
+| 41 | `fmi.t1_ooov` | intermediate | Z2023(Table2) | `ne,mnie->mi` | — | `o^3*v` | `640` | +1 |
+| 42 | `fae.cd_inner_v` | intermediate | Z2023(Table2) | `mf,Pmf->fP` | — | `o*v*naux` | `2840` | +1 |
+| 43 | `fae.fme` | intermediate | Z2023(Table2) | `me,ma->ae` | — | `o*v^2` | `400` | -1/2 |
+| 44 | `t1.fvv` | amplitude | Z2023(7) | `ie,ae->ia` | — | `o*v^2` | `400` | +1 |
+| 45 | `t2.fvv_dress` | amplitude | Z2023(8) | `mb,me->be` | — | `o*v^2` | `400` | -1/2 |
+| 46 | `fmi.fme` | intermediate | Z2023(Table2) | `me,ie->mi` | — | `o^2*v` | `160` | -1/2 |
+| 47 | `t1.foo` | amplitude | Z2023(7) | `ma,mi->ia` | — | `o^2*v` | `160` | -1 |
+| 48 | `t2.foo_dress` | amplitude | Z2023(8) | `je,me->mj` | — | `o^2*v` | `160` | +1/2 |
+| 49 | `energy.t1_fov` | energy | Z2023(12) | `ia,ia->` | — | `o*v` | `40` | +1 |
+
+## Numerical verification
+
+The synthetic check transforms a real-AO Cholesky tensor by a general complex unitary
+spinor basis and compares the full CD/AO residual and energy with general-spinor PySCF.
+
+- T1/T2 residual errors: 1.551584e-17, 2.860979e-17.
+- CCSD energy real-part error: 1.843144e-18 hartree.
+- DIRAC reconstructed electronic-SCF error: 5.218567e-24 hartree.
+- DIRAC X2C+AMFI CCSD correlation-energy error: 7.455756e-12 hartree.
+- DIRAC active source spinors (1-based): [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 6, 20, 7, 21].
+- Passed: `True`.
+
+The DIRAC run is `_common/dirac_reference/x2camf_h2o.out`; it uses `.X2C`, which includes
+AMFI by default. The active set contains ten occupied spinors and four virtual spinors,
+reordered from Kramers-partner blocks rather than taking the first fourteen file indices.

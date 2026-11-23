@@ -1,0 +1,51 @@
+{
+  "pyscf": "2.14.0",
+  "system": "H2O/cc-pVDZ with cc-pVDZ-JKFIT",
+  "scope": "analytic-gradient contractions; the factorized Y/Z contractions are Eqs. (34)/(35), not Eq. (19); energy contractions in ../ri_rhf_corpus",
+  "dimensions": {
+    "nao": 24,
+    "nocc": 5,
+    "naux": 116
+  },
+  "gradient_maxdiff": 4.684745676645079e-15,
+  "paper_gradient": [
+    [
+      -1.5898990953724045e-16,
+      5.328364920360565e-15,
+      3.005862755161973
+    ],
+    [
+      -3.2174263854612915e-16,
+      2.063228823398271,
+      -1.5029313775809867
+    ],
+    [
+      4.807325480834117e-16,
+      -2.063228823398272,
+      -1.502931377580985
+    ]
+  ],
+  "pyscf_gradient": [
+    [
+      -4.8437355861823196e-15,
+      1.6623608964754195e-15,
+      3.0058627551619734
+    ],
+    [
+      -3.8277800710882897e-16,
+      2.0632288233982665,
+      -1.5029313775809883
+    ],
+    [
+      4.622492709064792e-16,
+      -2.06322882339827,
+      -1.5029313775809892
+    ]
+  ],
+  "gradient_status": "verified_with_documented_source_normalization_correction",
+  "source_normalization": "Contractions from Eqs. (34)/(35); exchange normalization derived from Eqs. (19)/(29) with D=2CC; see CORPUS.md for the inconsistency in printed Eqs. (30), (34), and (35).",
+  "source_note": "Eq. (19) is the general gradient expression and does not print the C*X*C or X*X contractions; those are Eqs. (34) and (35).",
+  "packing": "No packed indices; all rows are full-index contractions. The triangular A_L is implementation sparsity only.",
+  "gradient_checks_passed": true,
+  "passed": true
+}

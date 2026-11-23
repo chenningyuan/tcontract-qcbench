@@ -1,0 +1,24 @@
+{
+  "pyscf": "2.14.0",
+  "system": "diamond/GTH-DZVP/GTH-PADE, two off-Gamma k points, Weigend auxiliary basis",
+  "dimensions": {
+    "o": 4,
+    "v": 22,
+    "ao": 26,
+    "naux": 98
+  },
+  "df_factor_maxdiff": 2.0020240360226252e-14,
+  "response_maxdiff": 0.0,
+  "coulomb_kernel_maxdiff": 0.0,
+  "screened_kernel_maxdiff": 8.187913471148677e-16,
+  "sigma_maxdiff": 4.440892098500626e-15,
+  "eigenvalue_maxdiff": 0.0,
+  "tda_eigenvalues_first3": [
+    0.05252438845311514,
+    0.11943878826771598,
+    0.1713201431915086
+  ],
+  "independent_package": null,
+  "scope": "static RI-BSE response, screened kernels, and TDA spectrum",
+  "passed": true
+}

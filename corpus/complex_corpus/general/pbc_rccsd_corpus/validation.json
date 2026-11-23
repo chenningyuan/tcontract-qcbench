@@ -1,0 +1,22 @@
+{
+  "pyscf": "2.14.0",
+  "system": "synthetic closed-shell momentum-conserving full-integral tensors",
+  "tensor_normalization": "Hirata K scalings: ERIs and T2 ~ K^-1, T1 and Fock ~ K^0",
+  "unit_weight_t1_update_maxdiff": 6.133173666733497e-19,
+  "unit_weight_t2_update_maxdiff": 1.2509268882771005e-17,
+  "unit_weight_ccsd_energy_real_absdiff": 0.0,
+  "kpoint_t1_update_maxdiff": 6.133173666733497e-19,
+  "kpoint_t2_update_maxdiff": 1.5515838457795457e-17,
+  "kpoint_ccsd_energy_real_absdiff": 8.673617379884035e-19,
+  "ccsd_energy_absdiff": 0.0004783795567258426,
+  "dimensions": {
+    "o": 4,
+    "v": 6,
+    "naux": 0,
+    "nk": 2
+  },
+  "integral_route": "direct full-integral evaluation without an RI/DF approximation",
+  "scope": "spin-restricted non-RI periodic CCSD residual and correlation energy",
+  "literature_source": "HPTB2004 Eqs. (23), (32), and (35)-(45)",
+  "passed": true
+}

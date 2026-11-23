@@ -1,0 +1,55 @@
+{
+  "pyscf": "2.14.0",
+  "paper": "Salter, Trucks, Bartlett, JCP 90, 1752 (1989), DOI 10.1063/1.456069",
+  "system": "H2O/cc-pVDZ, conventional four-index RHF reference",
+  "scope": "Salter Tables III/IV and Eqs. (21), (25), (26), (33), (34); Tables I/II densities are inputs",
+  "ri_required": false,
+  "rhf_required": false,
+  "dimensions": {
+    "nao": 24,
+    "nmo": 24,
+    "o": 5,
+    "v": 19
+  },
+  "pyscf_ccsd_converged": true,
+  "pyscf_lambda_converged": true,
+  "ccsd_slow_gradient_maxdiff": 1.1796119636642288e-16,
+  "eq33_dvo_maxdiff": 5.1961336744628384e-08,
+  "eq34_blockwise_dot_maxdiff": 2.7755575615628914e-17,
+  "paper_gradient": [
+    [
+      -5.774426667107033e-18,
+      -1.7268412693878712e-16,
+      -0.02697697005818432
+    ],
+    [
+      -9.360019076646497e-18,
+      -0.01283335523551582,
+      0.013488485029092126
+    ],
+    [
+      1.5134445743751423e-17,
+      0.012833355235515834,
+      0.013488485029092313
+    ]
+  ],
+  "ccsd_slow_gradient": [
+    [
+      -5.7744266671055296e-18,
+      -1.3982090988057933e-16,
+      -0.026976970058184203
+    ],
+    [
+      -9.360019076647212e-18,
+      -0.012833355235515782,
+      0.013488485029092116
+    ],
+    [
+      1.5134445743751768e-17,
+      0.012833355235515778,
+      0.0134884850290923
+    ]
+  ],
+  "rdm_inputs": "ccsd_slow._gamma1/_gamma2 intermediates (Tables I/II outputs, pyscf construction)",
+  "passed": true
+}

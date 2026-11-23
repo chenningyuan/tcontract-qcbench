@@ -1,0 +1,136 @@
+# Periodic k-point spin-restricted non-RI CCSD binary contraction corpus
+
+## Scope and provenance
+
+40 complex binary cases implement closed-shell, spin-restricted periodic
+CCSD with direct full two-electron integrals. This is a **non-RI corpus**: no
+density-fitting or resolution-of-the-identity auxiliary tensors are used. The
+reference is a restricted HF determinant with complex Bloch spatial orbitals,
+not a spin-orbital or spin-unrestricted formulation. IP/EA, EOM, Lambda, response,
+and spin-orbital CCSD terms are outside this corpus.
+
+The sole literature source is **HPTB2004**: So Hirata, Rafal Podeszwa, Motoi
+Tobita, and Rodney J. Bartlett, *Coupled-cluster singles and doubles for extended
+systems*, J. Chem. Phys. 120, 2581–2592 (2004), DOI `10.1063/1.1637577`.
+The archived publisher PDF is `papers/2581_1_online.pdf`. The paper explicitly
+uses a restricted HF determinant for an infinitely extended one-dimensional
+periodic closed-shell system (Sec. II.A), spatial Bloch orbitals, and direct
+integrals. Every `source` field refers to this paper and its equation numbers.
+
+## Equation map
+
+- **Eq. (23):** biorthogonal two-electron integrals, `w=2v-v_exchange`.
+- **Eq. (32):** CCSD correlation energy, including the direct and exchange terms.
+- **Eq. (35):** T1 amplitude equation and its conditional T1–T1 insertions.
+- **Eq. (36):** T2 amplitude equation and the unpermuted virtual ladder.
+- **Eqs. (37)–(39):** F (`kappa`) intermediates.
+- **Eqs. (40)–(41):** L (`lambda`) intermediates.
+- **Eqs. (42)–(45):** W (`chi`) intermediates.
+
+Three combinations are kept as one binary contraction each, because the
+paper's own algebra defines them as a single vertex:
+
+- **Eq. (23) `w = 2v - v_exchange`.** The direct and exchange pieces of the
+  energy, `L_ki`, and the native T1 v-term are one contraction with the
+  combined `w` vertex (`energy.w`, `lki.w`, `t1.w`).
+- **`tau = t2 + t1t1`** (the combination used in Eqs. (32), (37), (38), (42)).
+  The `t2` and `t1t1` pieces of `F_ki`, `F_ac`, and `W_klij` are one
+  contraction with the `tau` vertex (`fki.tau`, `fac.tau`, `woooo.tau`).
+- **Eq. (36) `2 chi - chi`.** The T2 term is printed already grouped, so it is
+  one contraction (`t2.wvoov_wvovo`).
+
+Two further pairs are collected because the second printed term is exactly a
+transpose of the first: `woooo.t1` (the `(k<->l, i<->j)` transpose) and
+`wvvvv.t1` (the `(a<->b, c<->d)` transpose). The expanded equations are
+recorded in `also_equations`, so the coverage check still matches the literal
+`rccsd_paper.py` route (the tau rows' two pieces share one equation string, so
+their alias repeats it). Note that the complex periodic ERIs retain only
+`v^{ij}_{ab} = v^{ji}_{ba}`; the paper explicitly drops the fourfold
+permutation symmetry, so `W_akci` is **not** the `i<->c` transpose of
+`W_akic` and the t2 `chi_ic`/`chi_ci` terms are not interchangeable.
+
+The `source` column identifies the mathematical equation. `paper_term` records
+the printed term, while `equation` and `coefficient` describe the executable
+binary lowering. Index relabeling, conjugation, pair swaps, and the triangular
+`transpose(1,0,3,2)` storage of W_oooo and W_vvvv are external transforms, not
+claims that the paper prints identical einsum strings. The unpermuted virtual
+ladder in Eq. (36) is intentional: it must not receive an extra `P(ia,jb)`.
+
+The CSV retains `ao` and `naux` exponent columns for schema compatibility;
+both are zero. Extent relation (spatial family, spec §3): `ao = o + v` per
+unit cell — no row carries `ao`/`naux` letters, so the relation exists only
+for extent resolution. Momentum tuples are call metadata, not tensor indices. ERIs and T2
+use the paper's `K^-1` scaling; T1 and Fock terms use `K^0`. Energy coefficients
+contain the final `1/Nk`, while other coefficients follow the paper's printed
+intermediate and residual equations.
+
+## Scaling and ordering
+
+MACs are products of distinct per-cell spatial-orbital extents. Momentum
+multiplicities and normalization factors do not add tensor extents. Cases are
+sorted by degree, occupied exponent, auxiliary exponent, and AO exponent. Exact
+`macs` expressions are authoritative; no timing benchmark was run.
+
+| Seq | Case | Stage | Source | Bare binary | Pair extents | Exact MACs | Ref. MACs | Coeff. |
+|---:|---|---|---|---|---|---|---:|---:|
+| 1 | `t2.vvvv` | T2 | HPTB2004(36) | `abcd,ijcd->ijab` | — | `o^2*v^4` | `20736` | +1 |
+| 2 | `t2.wvoov_exchange` | T2 | HPTB2004(36) | `akic,kjbc->ijab` | — | `o^3*v^3` | `13824` | -1 |
+| 3 | `t2.wvoov_wvovo` | T2 | HPTB2004(36) | `akic,kjcb->ijab` | — | `o^3*v^3` | `13824` | +1 |
+| 4 | `t2.wvovo_exchange` | T2 | HPTB2004(36) | `bkci,kjac->ijab` | — | `o^3*v^3` | `13824` | -1 |
+| 5 | `wvoov.exchange` | intermediate | HPTB2004(44) | `klcd,ilad->akic` | — | `o^3*v^3` | `13824` | +1/2 |
+| 6 | `wvoov.tau` | intermediate | HPTB2004(44) | `klcd,liad->akic` | — | `o^3*v^3` | `13824` | -1/2 |
+| 7 | `wvovo.tau` | intermediate | HPTB2004(45) | `lkcd,liad->akci` | — | `o^3*v^3` | `13824` | -1/2 |
+| 8 | `t2.oooo` | T2 | HPTB2004(36) | `klij,klab->ijab` | — | `o^4*v^2` | `9216` | +1/2 |
+| 9 | `woooo.tau` | intermediate | HPTB2004(42) | `klcd,ijcd->klij` | — | `o^4*v^2` | `9216` | +1 |
+| 10 | `wvvvv.t1` | intermediate | HPTB2004(43) | `akcd,kb->abcd` | — | `o*v^4` | `5184` | -1 |
+| 11 | `fac.tau` | intermediate | HPTB2004(38) | `klcd,klad->ac` | — | `o^2*v^3` | `3456` | -1 |
+| 12 | `t1.svovv` | T1 | HPTB2004(35) | `akcd,ikcd->ia` | — | `o^2*v^3` | `3456` | +1 |
+| 13 | `t2.lvv` | T2 | HPTB2004(36) | `ac,ijcb->ijab` | — | `o^2*v^3` | `3456` | +1 |
+| 14 | `t2.virtual` | T2 | HPTB2004(36) | `abic,jc->ijab` | — | `o^2*v^3` | `3456` | +1 |
+| 15 | `t2.virtual_dress` | T2 | HPTB2004(36) | `kbic,ka->abic` | — | `o^2*v^3` | `3456` | -1 |
+| 16 | `wvoov.t1_virtual` | intermediate | HPTB2004(44) | `akdc,id->akic` | — | `o^2*v^3` | `3456` | +1 |
+| 17 | `wvovo.t1_virtual` | intermediate | HPTB2004(45) | `akcd,id->akci` | — | `o^2*v^3` | `3456` | +1 |
+| 18 | `fki.tau` | intermediate | HPTB2004(37) | `klcd,ilcd->ki` | — | `o^3*v^2` | `2304` | +1 |
+| 19 | `t1.sooov` | T1 | HPTB2004(35) | `klic,klac->ia` | — | `o^3*v^2` | `2304` | -1 |
+| 20 | `t2.loo` | T2 | HPTB2004(36) | `ki,kjab->ijab` | — | `o^3*v^2` | `2304` | -1 |
+| 21 | `t2.occupied` | T2 | HPTB2004(36) | `akij,kb->ijab` | — | `o^3*v^2` | `2304` | -1 |
+| 22 | `t2.occupied_dress` | T2 | HPTB2004(36) | `akic,jc->akij` | — | `o^3*v^2` | `2304` | +1 |
+| 23 | `wvoov.t1_occupied` | intermediate | HPTB2004(44) | `lkic,la->akic` | — | `o^3*v^2` | `2304` | -1 |
+| 24 | `wvovo.t1_occupied` | intermediate | HPTB2004(45) | `klic,la->akci` | — | `o^3*v^2` | `2304` | -1 |
+| 25 | `woooo.t1` | intermediate | HPTB2004(42) | `klic,jc->klij` | — | `o^4*v` | `1536` | +1 |
+| 26 | `lac.vovv` | intermediate | HPTB2004(41) | `akcd,kd->ac` | — | `o*v^3` | `864` | +1 |
+| 27 | `energy.w` | energy | HPTB2004(32) | `ijab,ijab->` | — | `o^2*v^2` | `576` | +1/Nk |
+| 28 | `fkc.t1` | intermediate | HPTB2004(39) | `klcd,ld->kc` | — | `o^2*v^2` | `576` | +1 |
+| 29 | `t1.fock_t1t1` | T1 | HPTB2004(35) | `kc,ikac->ia` | — | `o^2*v^2` | `576` | -2 |
+| 30 | `t1.fov_theta` | T1 | HPTB2004(35) | `kc,kica->ia` | — | `o^2*v^2` | `576` | +1 |
+| 31 | `t1.outer_so` | intermediate | HPTB2004(35) | `ka,lc->klac` | — | `o^2*v^2` | `576` | +1 |
+| 32 | `t1.outer_sv` | intermediate | HPTB2004(35) | `ic,kd->ikcd` | — | `o^2*v^2` | `576` | +1 |
+| 33 | `t1.w` | T1 | HPTB2004(35) | `akic,kc->ia` | — | `o^2*v^2` | `576` | +1 |
+| 34 | `tau.t1_outer` | intermediate | HPTB2004(32,35,36,42,44,45) | `ia,jb->ijab` | — | `o^2*v^2` | `576` | +1 |
+| 35 | `lki.w` | intermediate | HPTB2004(40) | `klic,lc->ki` | — | `o^3*v` | `384` | +1 |
+| 36 | `lac.fock_t1` | intermediate | HPTB2004(41) | `kc,ka->ac` | — | `o*v^2` | `144` | -1 |
+| 37 | `t1.fvv` | T1 | HPTB2004(35) | `ac,ic->ia` | — | `o*v^2` | `144` | +1 |
+| 38 | `lki.fock_t1` | intermediate | HPTB2004(40) | `kc,ic->ki` | — | `o^2*v` | `96` | +1 |
+| 39 | `t1.foo` | T1 | HPTB2004(35) | `ki,ka->ia` | — | `o^2*v` | `96` | -1 |
+| 40 | `energy.t1_fov` | energy | HPTB2004(32) | `ia,ia->` | — | `o*v` | `24` | +2/Nk |
+
+## Numerical verification
+
+The verifier uses deterministic, momentum-conserving complex closed-shell
+full-integral tensors with `o=2` occupied and `v=3` virtual spatial orbitals per
+k point. It compares the native T1 and T2 routines with PySCF 2.14.0
+`kccsd_rhf.update_amps` at `Nk=1` and `Nk=2`, including off-diagonal momentum
+blocks. It also compares the real correlation energy with `kccsd_rhf.energy`.
+
+- Unit-weight T1/T2 update errors: 6.133174e-19, 1.250927e-17.
+- Unit-weight real-energy error: 0.000000e+00 hartree.
+- Two-k-point T1/T2 update errors: 6.133174e-19, 1.551584e-17.
+- Two-k-point real-energy error: 8.673617e-19 hartree.
+- Dimensions (`o`, `v`, `naux`, `Nk`): 4, 6, 0, 2.
+- Passed: `True` (energy criteria use the real part).
+
+`build_corpus.py` checks exact literal-einsum coverage for the native T1 binary
+implementation, T2 residual, F/L/W intermediates, and energy; the expanded
+pieces of the collected rows are entered through `also_equations`. The native
+T1 reference includes the paper's conditional outer-product insertions and
+serves as an independent check of the lowered equations.

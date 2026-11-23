@@ -1,0 +1,47 @@
+{
+  "pyscf": "2.14.0",
+  "system": "diamond/GTH-DZVP/GTH-PADE, two off-Gamma k points, Weigend auxiliary basis",
+  "dimensions": {
+    "o": 4,
+    "v": 22,
+    "ao": 26,
+    "naux": 98
+  },
+  "nk": 2,
+  "nw": 12,
+  "df_factor_maxdiff": 2.0020240360226252e-14,
+  "response_maxdiff": 2.7755879468118486e-16,
+  "response_normalization": "paper 2/Nk; PySCF get_rho_response 4/Nk; compare 2*Pi_paper",
+  "sigma_exchange_maxdiff": 7.092872168850963e-16,
+  "sigma_correlation_maxdiff": 2.126363438126899e-17,
+  "sigma_correlation_norm": 0.8654623217804935,
+  "reference_sigma_correlation_norm": 0.8654623217804936,
+  "sigma_static_norm": 0.24560627716845002,
+  "reference_static_norm": 0.24560627716845004,
+  "sigma_correlation_maxdiff_by_k": [
+    1.5515838457795457e-17,
+    2.126363438126899e-17
+  ],
+  "sigma_correlation_maxdiff_by_frequency": [
+    1.3877787807814457e-17,
+    1.3878449536528033e-17,
+    1.3877787807814457e-17,
+    6.992893892674703e-18,
+    1.3904866443919908e-17,
+    1.0408340855860843e-17,
+    2.083474391183281e-17,
+    1.4719616800160393e-17,
+    1.411962612463446e-17,
+    2.126363438126899e-17,
+    1.4304896245381992e-17,
+    7.961322465290408e-18,
+    2.1711131584506077e-18
+  ],
+  "screened_left_maxdiff": 1.804862860440849e-16,
+  "screened_tensor_maxdiff": 0.0,
+  "captured_matmul_maxdiff": 0.0,
+  "green_function_maxdiff": 0.0,
+  "reference_mutation_maxdiff": 0.0,
+  "finite_size_corrections": false,
+  "passed": true
+}

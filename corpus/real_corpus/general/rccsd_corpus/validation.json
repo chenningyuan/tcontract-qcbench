@@ -1,0 +1,29 @@
+{
+  "pyscf": "2.14.0",
+  "paper": "Scuseria, Janssen, and Schaefer, JCP 89, 7382 (1988)",
+  "doi": "10.1063/1.455269",
+  "system": "H2O/cc-pVDZ with conventional four-index MO ERIs",
+  "dimensions": {
+    "o": 5,
+    "v": 19
+  },
+  "literal_vs_pyscf_t1": 6.604959634781693e-16,
+  "literal_vs_pyscf_t2": 9.71445146547012e-16,
+  "literal_vs_pyscf_energy": 2.7755575615628914e-17,
+  "optimized_vs_literal_t1": 0.0,
+  "optimized_vs_literal_t2": 9.159339953157541e-16,
+  "optimized_vs_literal_energy": 0.0,
+  "root_vs_literal_t2": 9.159339953157541e-16,
+  "b_tau_sa_vs_direct": 9.26342336171615e-16,
+  "grouped_jk_vs_literal": 8.239936510889834e-18,
+  "ring_k_transpose": 0.0,
+  "packed_S_vs_full_root": 6.938893903907228e-18,
+  "packed_A_vs_full_root": 5.204170427930421e-18,
+  "packed_btau_vs_direct_root": 4.163336342344337e-17,
+  "converged_energy_absdiff": 8.326672684688674e-17,
+  "converged_residual_t1_maxdiff": 8.677106803261017e-08,
+  "converged_residual_t2_maxdiff": 9.459579352472103e-10,
+  "ri_required": false,
+  "scope": "SJS 1988 Table I (t1 + h), Table II (t2 + a,b,g,j,k), Eqs. (23)-(26), packed S/A b*tau of Eqs. (27)-(33), and the root-determined assembly",
+  "passed": true
+}

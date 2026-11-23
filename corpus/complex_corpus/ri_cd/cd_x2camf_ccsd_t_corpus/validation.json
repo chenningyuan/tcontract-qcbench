@@ -1,0 +1,58 @@
+{
+  "pyscf": "2.14.0",
+  "dirac": "26.1",
+  "dimensions": {
+    "o": 4,
+    "v": 10,
+    "ao": 7,
+    "naux": 71
+  },
+  "synthetic_dimensions": {
+    "o": 4,
+    "v": 10,
+    "ao": 7,
+    "naux": 71
+  },
+  "dirac_dimensions": {
+    "o": 10,
+    "v": 4
+  },
+  "synthetic_connected_maxdiff": 7.849990611840334e-18,
+  "synthetic_disconnected_maxdiff": 0.0,
+  "synthetic_cd_full_absdiff": 5.463198353652111e-20,
+  "synthetic_cd_pyscf_absdiff": 1.6487360875156883e-19,
+  "synthetic_full_pyscf_absdiff": 2.1779126191287486e-19,
+  "dirac_source_indices_1based": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    15,
+    16,
+    17,
+    18,
+    19,
+    6,
+    20,
+    7,
+    21
+  ],
+  "dirac_integral_symmetry_conflicts": 0,
+  "dirac_mp2_absdiff": 2.0252614689464377e-13,
+  "dirac_ccsd_absdiff": 7.45575628145756e-12,
+  "dirac_ccsd_converged": true,
+  "dirac_triples_route": [
+    -1.624195728714231e-05,
+    -4.6992690643048555e-31
+  ],
+  "dirac_triples_pyscf": [
+    -1.6241957287142313e-05,
+    -1.3115582921277076e-31
+  ],
+  "dirac_triples_target": -1.6241957510487737e-05,
+  "dirac_triples_absdiff": 2.2334542730344763e-13,
+  "dirac_reference": "_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o",
+  "scope": "Eq. (14) CD chains and integral reconstructions, Eq. (13) energy with the Watts-Gauss-Bartlett antisymmetrization; DIRAC target is the printed 4th+5th order (T) sum",
+  "passed": true
+}
