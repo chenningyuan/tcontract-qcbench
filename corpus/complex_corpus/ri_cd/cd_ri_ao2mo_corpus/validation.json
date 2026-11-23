@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "checked_by": "pbc_r_ri_bse_corpus/verify_paper_route.py",
+  "dimensions": {
+    "o": 4,
+    "v": 22,
+    "ao": 26,
+    "naux": 98
+  },
+  "dimensions_source": "the BSE verifier system; ao = nmo = o+v per k point (extent-relation family: spatial)",
+  "df_factor_maxdiff": 2.0020240360226252e-14,
+  "scope": "shared Eq. (43)/Z2023(5,6) AO-to-MO setup; no separate numerical verifier"
+}

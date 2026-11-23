@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+import json
+import sys
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent
+COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common')
+              if p.is_dir())
+sys.path.insert(0, str(COMMON))
+from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+
+
+def build():
+    v = json.loads((BASE / 'validation.json').read_text())
+    assert v['passed']
+    reference = reference_dims(v)
+    c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'}},
+               extents=('ao', 'o', 'v', 'naux'), reference=reference)
+    antisym = ('Apply the P^abc_ijk permutation of Eq. (S3); each operand '
+               'carries crystal momenta with conservation (Gamma-centered '
+               'single-k mesh); divide by sqrt(-Delta^abc_ijk) of Eq. (S1)')
+    c.add('T.connected.virtual', 'connected', 'YB2024(S2)',
+          'sum_d V_bdai t_kcjd', 'bdai,kcjd->ijkabc', coefficient='+1',
+          transform=antisym + '; V_pqrs read as the interleaved '
+                               'antisymmetrized ERI <pr||qs>; t2 reordered '
+                               'to the (occupied, virtual, occupied, '
+                               'virtual) subscript layout',
+          source_detail='virtual-side term of Eq. (S2); the summed virtual '
+                        'd carries the momentum of the t2 block')
+    c.add('T.connected.occupied', 'connected', 'YB2024(S2)',
+          'sum_l V_ckjl t_ialb', 'ckjl,ialb->ijkabc', coefficient='-1',
+          transform=antisym + '; same V reading; the occupied summation '
+                               'index l carries the t2 block momentum',
+          source_detail='occupied-side term of Eq. (S2)')
+    c.add('T.disconnected', 'disconnected', 'YB2024(S2)',
+          'V_aibj t_kc', 'aibj,kc->ijkabc', coefficient='+1/2',
+          transform=antisym + '; contributes only from momentum-conserving '
+                               'single excitations (kk = kc at general meshes)',
+          source_detail='disconnected term of Eq. (S2)')
+    c.add('T.energy.pw_rw', 'energy', 'YB2024(16,S1)',
+          'E_(T) = -(1/3) sum (4w + w^bca + w^cab)(v^abc - v^cba)',
+          'ijkabc,ijkabc->', coefficient='-1/3',
+          transform='A = 4w^abc + w^bca + w^cab, B = conj(v^abc - v^cba) '
+                    'over the P-symmetrized, denominator-divided '
+                    'intermediates of Eqs. (S1)-(S3); complex conjugation '
+                    'applied to the V-side operand; per-cell 1/Nk '
+                    'normalization (unity at the verified Gamma mesh)')
+    equations = literal_equations(BASE / 'verify_paper_route.py',
+                                  functions=('paper_route',))
+    assert_exact_coverage(c.cases, equations)
+    assert all(case['source'].startswith('YB2024(') for case in c.cases)
+    c.write_csv(BASE / 'cases.csv')
+    return c
+
+
+def main():
+    c = build()
+    v = json.loads((BASE / 'validation.json').read_text())
+    assert v['passed']
+    text = f'''# Periodic k-point spin-restricted CCSD(T) binary contraction corpus
+
+## Scope and provenance
+
+{len(c.cases)} complex binaries implement the perturbative-triples (T) correction of
+periodic closed-shell spin-restricted coupled cluster, transcribed from
+**YB2024**: Hong-Zhou Ye and Timothy C. Berkelbach, *Periodic Local
+Coupled-Cluster Theory for Insulators and Metals*, J. Chem. Theory Comput.
+**20**, 8948-8959 (2024), DOI `10.1021/acs.jctc.4c00869`, arXiv
+`2407.11258`.  The archived arXiv PDF (main text plus the supplement with
+Eqs. (S1)-(S3)) is `papers/2407.11258.pdf`.  The four rows are the canonical
+limit of the paper's LNO formulation (full orbital domains, where the
+LNO-CCSD(T) correlation energy converges to the canonical CCSD(T) result):
+the two connected terms and the disconnected term of the W/V intermediates of
+Eq. (S2), and the Eq. (16) energy contraction.  The W/V form follows Nagy and
+Kallay, J. Chem. Phys. 146, 214106 (2017), cited by the paper.  This corpus
+contains only the (T) part; the periodic CCSD amplitudes are the sibling
+`../pbc_rccsd_corpus/` (Hirata et al. 2004).
+
+Term tokens follow the cross-corpus (T) vocabulary of the real
+`rccsd_t_corpus` (`T.connected.*`, `T.disconnected`, `T.energy.*`).
+
+## Two-particle integrals: convention
+
+The two-electron integrals are the periodic (Bloch) MO integrals in
+**chemists notation, direct**: `(p k_p q k_q | r k_r s k_s)`, with momentum
+conservation `k_p + k_r = k_q + k_s` (mod reciprocal lattice); this is
+Eq. (23) of McClain, Sun, Chan and Berkelbach, J. Chem. Phys. 147, 164106
+(2017), and it is exactly how the reference implementation stores its
+blocks (`pyscf/pbc/cc/kccsd_rhf.py`):
+
+```
+BLOCK[K1,K2,K3][i1,i2,i3,i4] = (i1@K1 i2@K2 | i3@K3 i4@K4),
+K4 = kconserv[K1,K3,K2]
+```
+
+so the block axes are `(p, r, q, s)` of the integral and no antisymmetrization
+is stored.  The antisymmetrization of Eq. (S2) is applied **at the use site**
+(`.conj()` plus a transpose), exactly as `P^abc_ijk` requires; the printed
+`V_pqrs` subscripts therefore sit on block axes `(1,3,2,4)`.
+
+## Eq. (S1)-(S3), (16): derived readings
+
+- **Denominator.**  Eq. (S1) divides by `sqrt(-D)` in the paper's local
+  (fragment) formulation, where `D` is a positive-definite gap.  The
+  canonical (supercell) form has the signed difference
+  `D = f_ii+f_jj+f_kk-f_aa-f_bb-f_cc`, so the contraction divides by `D`
+  itself, which is what the reference implementation does.  Both readings are
+  exercised by the verifier (the local `sqrt` form on the Gamma mesh, the
+  canonical `D` form on the many-k mesh).
+- **Permutation.**  `P^abc_ijk` (Eq. S3) is the six *simultaneous*
+  permutations.  At `Nk > 1` the k-labels must move with the orbital labels;
+  the reference achieves this by re-evaluating `W` in the permuted k-sector,
+  and the verifier checks the printed binaries against those sectors.
+- **Complex conjugation** of the V-side operand is a transform outside the
+  binary (`dtype` is `c64`).
+
+## Indices
+
+- `i,j,k,l,m,n`: occupied spatial Bloch orbitals, extent `o`.
+- `a,b,c,d,e,f`: virtual spatial Bloch orbitals, extent `v`.
+- No auxiliary or AO letters occur (direct integrals, non-RI).
+
+The CSV retains `ao` and `naux` exponent columns for family compatibility;
+both are zero.  Extent relation (spatial family, spec §3): `ao = o + v` per
+unit cell - no row carries `ao`/`naux` letters, so the relation exists only
+for extent resolution.  Momentum tuples are call metadata, not tensor
+indices.  Stage vocabulary: `connected`, `disconnected`, `energy`.
+
+## Scaling and ordering
+
+MACs are products of distinct per-cell spatial-orbital extents; momentum
+multiplicities and normalization factors do not add tensor extents.  Cases
+are sorted by degree, occupied exponent, auxiliary exponent, and AO
+exponent.  Exact `macs` expressions are authoritative; no timing benchmark
+was run.
+
+{c.markdown_table()}
+
+## Numerical verification
+
+Four arms, all against PySCF {v['pyscf']} `kccsd_t_rhf_slow` (an independent
+module, never used to select the binaries):
+
+- Synthetic complex fixture, Gamma mesh (Hermitian, momentum-conserving,
+  `o={v['dimensions']['o']}`, `v={v['dimensions']['v']}`): Eq. (16) route
+  error {v['synthetic_complex_absdiff']:.6e} hartree.
+- Synthetic real fixture, Gamma mesh: error {v['synthetic_real_absdiff']:.6e} hartree.
+- Physical He2/gth-dzv Gamma-point cell, converged KRCCSD amplitudes:
+  route {v['physical_gamma_route'][0]:+.9e} vs reference {v['physical_gamma_kccsd_t']:+.9e},
+  error {v['physical_gamma_absdiff']:.6e} hartree.
+- Physical He2/gth-dzv on a **2-point mesh**, converged KRCCSD amplitudes
+  (`nk=2`, {v['multi_k_sectors']} momentum-conserving k-sextuples):
+  - Eq. (16) energy: route {v['multi_k_route'][0]:+.9e} vs reference
+    {v['multi_k_kccsd_t']:+.9e}, error {v['multi_k_energy_absdiff']:.6e} hartree;
+  - printed binaries, term by term, worst error over all sextuples:
+    e {v['multi_k_term_maxdiff']['e']:.6e}, d {v['multi_k_term_maxdiff']['d']:.6e},
+    m {v['multi_k_term_maxdiff']['m']:.6e}.  The e leg reads the same block on
+    both sides and is exact; d and m relate blocks evaluated in different
+    k-triples, so their agreement is bounded by the reference data's own
+    cross-block consistency, not by the contraction.  The m leg agrees under
+    the simultaneous relabeling {v['multi_k_m_term_relabeling']}.
+- Passed: `{v['passed']}`.
+
+`build_corpus.py` checks exact literal-einsum coverage of the verifier's
+printed binaries; the k-block relabelings that put the reference's
+chemists-direct blocks onto the paper's subscript slots are documented in
+the verifier source.
+
+## Reproduce (Slurm)
+
+```
+sbatch --wait --job-name=pbc_rccsd_t --partition=pyscf --mem=8G --cpus-per-task=1 \
+  --wrap="env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
+  OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  /home/smalloperator/miniconda3/envs/chem-bench/bin/python verify_paper_route.py"
+
+sbatch --wait --job-name=pbc_rccsd_t_build --partition=pyscf --mem=4G --cpus-per-task=1 \
+  --wrap="env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
+  /home/smalloperator/miniconda3/envs/chem-bench/bin/python build_corpus.py"
+```
+
+`--mem` is required: partition `pyscf` sets `DefMemPerCPU=1024`, so a
+submission without `--mem` is granted one gigabyte per allocated CPU and the
+verifier is killed by the OOM reaper (`slurmstepd: Detected 1 oom_kill
+event`), which looks like a verification failure but is a memory limit.
+'''
+    (BASE / 'CORPUS.md').write_text(text)
+    print(f'Wrote {len(c.cases)} periodic spin-restricted CCSD(T) cases')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,48 @@
+{
+  "pyscf": "2.14.0",
+  "paper": "P. A. Pieniazek, Electronic Structure and Spectroscopy of Radicals in the Gas and Condensed Phases, PhD dissertation, University of Southern California (2008), Tables C.1-C.3",
+  "paper_pdf": "papers/pieniazek_thesis.pdf",
+  "related_article": "Pieniazek, Bradforth, and Krylov, JCP 129, 074104 (2008), DOI 10.1063/1.2969107 (context only; does not print Tables C.1-C.3)",
+  "related_doi": "10.1063/1.2969107",
+  "system": "H2O/cc-pVDZ with the existing DF tensor fixture; conventional EOM-IP equations; Table C.2 intermediates built explicitly",
+  "dimensions": {
+    "o_spatial": 5,
+    "v_spatial": 19,
+    "o_spin_orbital": 10,
+    "v_spin_orbital": 38,
+    "naux": 84
+  },
+  "corpus_cases": 11,
+  "retained_binary_ri_required": false,
+  "verification_fixture_uses_df": true,
+  "sigma1_maxdiff": 4.440892098500626e-16,
+  "sigma2_maxdiff": 8.881784197001252e-16,
+  "singles_only_sigma1_maxdiff": 4.440892098500626e-16,
+  "singles_only_sigma2_maxdiff": 0.0,
+  "doubles_only_sigma1_maxdiff": 0.0,
+  "doubles_only_sigma2_maxdiff": 8.881784197001252e-16,
+  "paper_route": "Pieniazek thesis Tables C.1-C.3: right sigma with R3=0.  The R-independent Table C.2 intermediates F_ij, F_ia, F_ab, I1, I2, I4 are built explicitly from t1, t2 and the ERIs; I6 and T4 are built from Table C.2/C.3.",
+  "paper_intermediate_mapping": {
+    "F_ij": "F_ij = Foo_ji",
+    "F_ia": "F_ia = Fov",
+    "F_ab": "F_ab = Fvv",
+    "I1": "I1_iajb (Table C.2) = -W_mbej[j,b,a,i]; the corpus case uses I1_jbka = -W_kabj",
+    "I2": "I2_ijka (Table C.2) = -W_kaij",
+    "I4": "I4_ijkl (Table C.2) = (1/2) W_klij"
+  },
+  "r2_convention": "Paper R2 occupied-pair order is reversed relative to PySCF; input and sigma2 output are permuted outside the binaries.",
+  "source_conventions": {
+    "I1": "Table C.1 prints -P_ij sum r I1.  The Table C.2 I1 is the negative of PySCF W_mbej (I1_jbka = -W_kabj), so the -P_ij sign is used unchanged.",
+    "I2": "Table C.1 prints +sum_k r_k I2_ijka.  The Table C.2 I2 is the negative of PySCF W_kaij, so the + sign is used unchanged.",
+    "I4": "Table C.1 prints +sum_kl I4_ijkl r_kl^a with no external 1/2.  The 1/2 belongs inside the Table C.2 I4 definition.",
+    "T4": "Table C.3 prints -1/2 sum_klb r_kl^b <kl||ab>; the validated standard/PySCF sign with this index order is +1/2.",
+    "sigma2_wovvo": "The printed -P_ij is used as printed with the Table C.2 I1; no sign correction is applied."
+  },
+  "source_sign_discrepancies": {
+    "T4": "Table C.3 prints a leading minus in T4.  That sign is the negative of the standard EOM-IP-CCSD T4 and of PySCF ipccsd_matvec.  The corpus uses +1/2 so that the T4 intermediate and the sigma2.t4 case stay mutually consistent.  The analogous E2013 Table III T(4) intermediate is printed with a plus.  The source discrepancy is recorded here and in CORPUS.md."
+  },
+  "ecc_scalar_shift_omitted": "The -E_CC r_i and -E_CC r_ij^a terms in Table C.1 are scalar shifts, not two-input contractions.  The verifier compares Hbar R (the same quantity as PySCF matvec) and the case list contains only the binary contractions.",
+  "non_ip_terms_excluded": "R3 (3h2p) blocks H_ST/H_DT/H_TS/H_TD/H_TT and sigma3, the left-vector/density/xi equations of Tables C.4-C.7, and all EA/EE equations.  Only the R3=0 right-sigma EOM-IP-CCSD terms are retained.",
+  "scope": "Eleven canonical conventional-ERI EOM-IP-CCSD binaries: I6, T4, sigma1 and sigma2.  No R3/CC(2,3) term and no RI contraction is retained; the existing DF tensor fixture is only a numerical convenience.",
+  "passed": true
+}

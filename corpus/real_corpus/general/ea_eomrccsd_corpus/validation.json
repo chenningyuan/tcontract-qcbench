@@ -1,0 +1,27 @@
+{
+  "pyscf": "2.14.0",
+  "papers": [
+    "Nooijen and Bartlett, JCP 102, 3629 (1995), Eqs. (37)-(38), DOI 10.1063/1.468592"
+  ],
+  "system": "H2O/cc-pVDZ conventional four-index ERIs; closed-shell spatial EOM-EA route from Nooijen-Bartlett",
+  "dimensions": {
+    "o_spatial": 5,
+    "v_spatial": 19
+  },
+  "corpus_cases": 13,
+  "retained_binary_ri_required": false,
+  "verification_fixture_uses_df": false,
+  "source_conventions": {
+    "U": "U_ac, U_l^d, U_lj are the effective one-body matrix elements (PySCF Lvv/Fov/Loo); U_l^d is the occupied-virtual block printed as U_ld in Eq. (37).",
+    "W": "W_alcd, W_abcj, W_lbdj, W_alcj, W_bljc, W_abcd, W_klcd are effective two-body matrix elements; the parenthesized direct/exchange combinations are summed before the contraction.",
+    "T3": "T3_k = sum_lcd (2 W_klcd - W_kldc) s_l^cd; sigma2 subtracts sum_k T3_k t_kj^ab."
+  },
+  "scope": "Thirteen canonical non-DF EOM-EA binaries from Nooijen-Bartlett Eqs. (37)-(38): closed-shell spatial sigma1/sigma2 and the T3 response intermediate. No RI/DF factor, auxiliary index, or DF tensor is used.",
+  "sigma1_maxdiff": 5.551115123125783e-17,
+  "sigma2_maxdiff": 4.440892098500626e-16,
+  "singles_only_sigma1_maxdiff": 0.0,
+  "singles_only_sigma2_maxdiff": 0.0,
+  "doubles_only_sigma1_maxdiff": 0.0,
+  "doubles_only_sigma2_maxdiff": 4.440892098500626e-16,
+  "passed": true
+}

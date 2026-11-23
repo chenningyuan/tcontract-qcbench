@@ -1,0 +1,18 @@
+{
+  "pyscf": "2.14.0",
+  "system": "H2O/cc-pVDZ with cc-pVDZ-JKFIT",
+  "scope": "energy contractions; analytic-gradient contractions in ../ri_rhf_gradient_corpus",
+  "dimensions": {
+    "nao": 24,
+    "nocc": 5,
+    "naux": 116
+  },
+  "coulomb_maxdiff": 1.4210854715202004e-14,
+  "exchange_maxdiff": 4.440892098500626e-15,
+  "electronic_energy_maxdiff": 1.5631940186722204e-13,
+  "two_electron_maxdiff": 3.552713678800501e-14,
+  "energy_status": "verified_with_documented_source_normalization_correction",
+  "source_normalization": "Derivative of main Eqs. (19) and (29) with D=2CC; see CORPUS.md for the inconsistency in printed Eq. (30).",
+  "energy_checks_passed": true,
+  "passed": true
+}

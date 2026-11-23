@@ -1,0 +1,21 @@
+{
+  "pyscf": "2.14.0",
+  "system": "diamond/GTH-DZVP/GTH-PADE, two off-Gamma k points, Weigend auxiliary basis",
+  "dimensions": {
+    "ao": 26,
+    "o": 4,
+    "naux": 98,
+    "nk": 2
+  },
+  "max_abs_imag_mo_coeff": 2.4261431815068026,
+  "max_abs_imag_df_factor": 0.18491755560117742,
+  "density_maxdiff": 2.220482458363472e-16,
+  "coulomb_maxdiff": 2.697074902499343e-13,
+  "exchange_maxdiff": 3.7163466448173715e-12,
+  "electronic_energy_absdiff": 1.9966250910493817e-12,
+  "total_energy_absdiff": 1.9966250910493817e-12,
+  "two_electron_energy_absdiff": 1.9970691771079438e-12,
+  "scf_total_energy_difference_with_finite_size_correction": 0.682304362180151,
+  "source_scope": "Direct-k-space GDF-HF; no local-RI schedule, no XC quadrature",
+  "passed": true
+}

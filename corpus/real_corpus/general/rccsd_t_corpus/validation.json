@@ -1,0 +1,49 @@
+{
+  "pyscf": "2.14.0",
+  "paper": "Scuseria, JCP 94, 442 (1991), DOI 10.1063/1.460359",
+  "paper_pdf": "papers/scuseria1991.pdf",
+  "paper_pdf_sha256": "8fa9852fe7654dbef0e3604448af4e670fe97426a71a7ddefff3294fe181ee3b",
+  "paper_route": "Scuseria1991 Eqs. (1)-(6), closed-shell RHF CCSD(T)",
+  "printed_equations": "Scuseria1991 Eqs. (1)-(6)",
+  "eq1_root_order": "[ia] >= [jb] >= [kc], correcting the printed Eq. (1) as documented in PySCF",
+  "eq1_printed_diagonal_rule": "The paper prints a=b or b=c with an additional factor of three",
+  "eq1_corrected_root_weights": "1/6 when all compound roots are equal; 1/2 for one repeated compound pair; otherwise 1",
+  "system": "H2O/cc-pVDZ, conventional four-index ERIs, canonical closed-shell RHF",
+  "retained_binary_ri_required": false,
+  "verification_fixture_uses_df": false,
+  "scope": "Four literal binary contractions from Scuseria Eqs. (1)-(3) plus the packed compound-root Eq. (1) energy reduction; no DF/RI construction",
+  "dimensions": {
+    "o": 5,
+    "v": 19
+  },
+  "random_amplitudes": {
+    "paper_et": -1.2672797940480158,
+    "pyscf_slow_et": -1.2672797940479983,
+    "pyscf_fast_et": -1.267279794048013,
+    "paper_vs_slow_absdiff": 1.7541523789077473e-14,
+    "paper_vs_fast_absdiff": 2.886579864025407e-15,
+    "slow_vs_fast_absdiff": 1.4654943925052066e-14
+  },
+  "converged": {
+    "pyscf_ccsd_converged": true,
+    "pyscf_ccsd_iterations": 40,
+    "paper_et": -0.0030587074048924047,
+    "pyscf_slow_et": -0.0030587074048923813,
+    "pyscf_fast_et": -0.003058707404892405,
+    "paper_vs_slow_absdiff": 2.3418766925686896e-17,
+    "paper_vs_fast_absdiff": 4.336808689942018e-19,
+    "slow_vs_fast_absdiff": 2.3852447794681098e-17,
+    "paper_total_energy": -0.21638613421769282,
+    "pyscf_total_energy": -0.21638613421769282,
+    "total_energy_absdiff": 4.336808689942018e-19
+  },
+  "corrected_root_energy": {
+    "root_count": 147440,
+    "root_count_converged": 147440,
+    "random_vs_full_absdiff": 1.5543122344752192e-15,
+    "converged_vs_full_absdiff": 2.168404344971009e-18,
+    "root_order": "[ia] >= [jb] >= [kc]"
+  },
+  "numerical_reference": "pyscf.cc.ccsd_t_slow and pyscf.cc.ccsd_t; not used to select contractions",
+  "passed": true
+}

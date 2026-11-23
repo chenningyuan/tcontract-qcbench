@@ -1,0 +1,19 @@
+{
+  "pyscf": "2.14.0",
+  "system": "H2O/cc-pVDZ with a general complex Hermitian spinor response matrix",
+  "dimensions": {
+    "nao": 24,
+    "nso": 48
+  },
+  "ghf_coulomb_maxdiff": 7.105427357601002e-15,
+  "ghf_coulomb_offdiagonal_maxabs": 0.0,
+  "ghf_exchange_maxdiff": 5.497566137053743e-15,
+  "ghf_response_maxdiff": 6.311693569372732e-15,
+  "gks_coulomb_maxdiff": 6.217248937900877e-15,
+  "gks_exchange_maxdiff": 7.105644194726877e-15,
+  "gks_hybrid_hf_part_maxdiff": 6.217734641502095e-15,
+  "density_convention": "Coulomb uses Re(P_aa+P_bb); exchange evaluates full complex aa, bb, ab, and ba blocks independently.",
+  "scope": "DEFK2021 Eqs. (15a)-(15b) at general perturbation order N; direct AO J/K response only, with no DF factorization, orbital transforms, response solver, derivative integrals, or XC kernel.",
+  "full_gks_verified": false,
+  "passed": true
+}
