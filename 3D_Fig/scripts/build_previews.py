@@ -88,15 +88,19 @@ def overlaps(a, b):
     return a[0] < b[0] + b[2] and a[0] + a[2] > b[0] and a[1] < b[1] + b[3] and a[1] + a[3] > b[1]
 
 
-def build_svg(methods):
+def build_svg(data):
+    methods = data["methods"]
+    method_count = data.get("methodCount", len(methods))
+    case_count = data.get("caseCount", sum(int(m["cases"]) for m in methods))
+    region_count = data.get("occupiedCellCount", len({(m["x"], m["y"], m["z"]) for m in methods}))
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="atlas-title atlas-description">',
-        '<title id="atlas-title">Tensor4All three-dimensional method atlas</title>',
-        '<desc id="atlas-description">Twenty method corpora arranged by relativity, periodicity, and ERI factorization. Blue shapes use real f64 orbitals; orange shapes use complex c64 orbitals. Diamonds represent non-factored ERIs and circles represent factored ERIs. Method names include restricted r, periodic k, and factorization route labels.</desc>',
+        '<title id="atlas-title">tcontract-rs three-dimensional method atlas</title>',
+        f'<desc id="atlas-description">{len(methods)} method corpora arranged by relativity, periodicity, and ERI factorization. Blue shapes use real f64 orbitals; orange shapes use complex c64 orbitals. Diamonds represent non-factored ERIs and circles represent factored ERIs. Method names include restricted r, periodic k, and factorization route labels.</desc>',
         '<rect width="1200" height="760" fill="#ffffff" />',
         '<style>.heading{font:700 25px system-ui,sans-serif;fill:#15221c;letter-spacing:-.4px}.subheading{font:12px ui-monospace,monospace;fill:#53665d;letter-spacing:1.5px}.axis-label{font:12px ui-monospace,monospace;fill:#3f5148}.axis-title{font:600 11px ui-monospace,monospace;fill:#08775a;letter-spacing:1px}.method-label{font:12px system-ui,sans-serif;fill:#25352d}.legend{font:12px system-ui,sans-serif;fill:#3f554a}</style>',
-        '<text x="36" y="43" class="heading">Tensor4All · 3D method atlas</text>',
-        '<text x="36" y="67" class="subheading">20 METHODS · 340 CASES · 6 OCCUPIED REGIONS</text>',
+        '<text x="36" y="43" class="heading">tcontract-rs · 3D method atlas</text>',
+        f'<text x="36" y="67" class="subheading">{method_count} METHODS · {case_count} CASES · {region_count} OCCUPIED REGIONS</text>',
         '<circle cx="790" cy="39" r="6" fill="#2563eb"/><text x="803" y="44" class="legend">Real orbitals (f64)</text>',
         '<circle cx="930" cy="39" r="6" fill="#d97706"/><text x="943" y="44" class="legend">Complex orbitals (c64)</text>',
         '<path d="M1090 33 L1096 39 L1090 45 L1084 39 Z" fill="none" stroke="#15221c" stroke-width="1.8"/><text x="1103" y="44" class="legend">Non-factored</text>',
@@ -174,7 +178,7 @@ def build_svg(methods):
 def main():
     data = load_data()
     standalone = build_standalone()
-    svg = build_svg(data["methods"])
+    svg = build_svg(data)
     print(f"Wrote self-contained viewer: {standalone.name}")
     print(f"Wrote vector preview: {svg.relative_to(ROOT)}")
 
