@@ -14,9 +14,10 @@ benchmark, `qcbench/corpus.rs` in the `tcontract-rs` harness
 copies from each row exactly: the case id (`name = <group>/<case_id>`), the
 three index strings (`c`, `a`, `b` — i.e. the `equation` split), and the
 letter→domain map (`doms` — i.e. `index_domains`), with extents resolved from
-the domain names. The suite's selection rule (per corpus, all binaries of the
-two most expensive formal-scaling rungs) is likewise reproducible from
-`cases.csv` alone: it reads the `sequence` order and the `macs` monomials. So
+the domain names. Which rows are timed is decided by
+[`selection_rules.md`](selection_rules.md); that rule is likewise reproducible
+from `cases.csv` and the reference extents it declares: it reads each row's
+`equation`, `index_domains` and, on a packed row, `pair_extents`. So
 a wrong or drifting `cases.csv` becomes a wrong benchmark, silently.
 
 **Reference material.**
@@ -249,9 +250,9 @@ A monomial `1` (all letters `component` or no scaling letters) is legal.
   asc, then `naux_exponent` desc, then `ao_exponent` desc, then `case_id`
   asc. (Equivalent to the plan's wording "degree desc → o asc → naux desc →
   v desc → case_id" for the pure-o/v corpora; any corpus-specific extension
-  is stated in that corpus's `CORPUS.md`.) The
-  harness's top-two-rung selection consumes this order: the first two
-  distinct `macs` monomials of the sequence are the selected rungs.
+  is stated in that corpus's `CORPUS.md`.) The selection rule
+  ([`selection_rules.md`](selection_rules.md) §3.5) uses this order only to
+  break ties between rows of equal cost; no row is selected by its rung.
 - `cases.csv` is **always written by `build_corpus.py`**, after
   `verify_paper_route.py` has passed (verify first, build second). The build
   script's AST coverage check must still pass: every literal einsum in the

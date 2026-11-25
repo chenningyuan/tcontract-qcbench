@@ -88,7 +88,8 @@ BASE_DOMAINS = {"o", "v", "ao", "naux", "nso", "component"}
 COLUMNS = [
     "record", "suite", "corpus", "case_id", "equation", "index_domains",
     "selected", "entry_reason", "represented_by", "pair", "owner",
-    "work_share", "footprint_share", "macs", "footprint", "peak", "intensity",
+    "work_share", "footprint_share",
+    "macs", "m", "n", "k", "batch", "a", "b", "c", "footprint", "peak", "intensity",
     "class", "family", "tier",
 ]
 SUITE_ORDER = {"f64": 0, "c64": 1}
@@ -155,12 +156,17 @@ def cost_row(row, base, bytes_per_element):
                        else "K" if in_a and in_b else "M" if in_a else "N")
     elements = lambda T: math.prod(ext[label] for label in dict.fromkeys(T)) if T else 1
     macs = math.prod(ext[label] for label in labels)
+    side = {R: [label for label in labels if role[label] == R] for R in ("M", "N", "K", "B", "S")}
+    extent = lambda R: math.prod(ext[label] for label in side[R])
+    m, n, k, batch = extent("M"), extent("N"), extent("K"), extent("B")
     a, b, c = (elements(T) * bytes_per_element for T in (A, B, C))
+    if not side["S"]:                                         # every label is on exactly one side
+        assert macs == m * n * k * batch, row["case_id"]
     footprint = a + b + c
     return {
-        "macs": macs, "footprint": footprint, "peak": a + b + 2 * c, "intensity": macs / footprint,
-        "role": role, "ext": ext, "doms": doms,
-        "side": {R: [label for label in labels if role[label] == R] for R in ("M", "N", "K", "B", "S")},
+        "macs": macs, "m": m, "n": n, "k": k, "batch": batch, "a": a, "b": b, "c": c,
+        "footprint": footprint, "peak": footprint + c, "intensity": macs / footprint,
+        "role": role, "ext": ext, "doms": doms, "side": side,
     }
 
 
@@ -360,7 +366,9 @@ def table_lines(pool, recorded):
             "selected": "yes" if row["selected"] else "no", "entry_reason": row["entry_reason"],
             "represented_by": row["represented_by"], "pair": row["pair"], "owner": row["owner"],
             "work_share": f"{100 * row['work_share']:.4f}", "footprint_share": f"{100 * row['footprint_share']:.4f}",
-            "macs": cost["macs"], "footprint": cost["footprint"], "peak": cost["peak"],
+            "macs": cost["macs"], "m": cost["m"], "n": cost["n"], "k": cost["k"], "batch": cost["batch"],
+            "a": cost["a"], "b": cost["b"], "c": cost["c"],
+            "footprint": cost["footprint"], "peak": cost["peak"],
             "intensity": f"{cost['intensity']:.4f}",
             "class": row["class"], "family": row["family"], "tier": row["tier"],
         })

@@ -15,6 +15,8 @@ QCbench and ZQCbench measure `tcontract` against TBLIS on dense binary contracti
 
 Each corpus carries `CORPUS.md`, `cases.csv` and `validation.json`; most also carry the build and verification scripts and the paper they were transcribed from. The case format is [`cases_csv_format.md`](corpus/cases_csv_format.md), the checking procedure is [`corpus_check_runbook.md`](corpus/corpus_check_runbook.md), and the index is [`corpus_index.csv`](corpus/corpus_index.csv).
 
+Which rows are benchmarked is decided by [`selection_rules.md`](corpus/selection_rules.md), which also declares the reference systems that fix every shape. [`corpus/selection/selection.csv`](corpus/selection/selection.csv) lists each of the 346 rows with its cost, whether it is selected and why; `build_selection.py` beside it builds the table.
+
 ### Method atlas
 
 The three-dimensional map of the same 21 corpora, using three coordinates:
@@ -27,19 +29,19 @@ The image is an SVG, so it remains sharp at any zoom. Use [`3D_Fig/method-atlas.
 
 [![Three-dimensional atlas of the selected tcontract-rs benchmark methods](3D_Fig/assets/method-atlas.svg?v=2)](3D_Fig/method-atlas.html)
 
-**21 method corpora · 346 benchmark cases · 7 occupied regions**
+**21 method corpora · 346 transcribed cases · 7 occupied regions**
 
 Each point represents one method corpus; bubble area is proportional to its number of cases. The source is [`3D_Fig/data/corpus-index.csv`](3D_Fig/data/corpus-index.csv). The viewer also provides a complete method table as a text alternative.
 
 ## 2 · Bench blueprint
 
-[![Bench blueprint. One reference system fixes the shapes; qcbench and zqcbench share one case set; L1 carries real operands, L2 the declared fills, and the real-versus-fill gate licenses a comparison at the measured shape only; correctness precedes timing; the knobs sit beside the flow; every row records what was asked and what ran; the output separates the publish level from the author level.](plan/bench_blueprint.svg)](plan/bench_blueprint.png)
+[![Bench blueprint. Declared reference systems fix the shapes; one selection rule serves both suites; L1 carries real operands, L2 the declared fills, and the real-versus-fill gate licenses a comparison at the measured shape only; correctness precedes timing; the knobs sit beside the flow; every row records what was asked and what ran; the output separates the publish level from the author level.](plan/bench_blueprint.svg)](plan/bench_blueprint.png)
 
 The blueprint is the target structure of the final benchmark, not the current state:
 
-- **One reference system** fixes `o`, `v`, `nao`, `naux`, `nso` and the k selection. The shapes are outputs of that system, never solved from a memory cap.
-- **One case set** serves both suites and both layers. A few cases are paired across the suites, and those pairs are the only `f64` / `c64` comparison.
-- **L1** carries real operands from one pinned QC run, shipped as a hash-checked bundle with its manifest. **L2** carries a seeded fill and solver-chosen shapes, ships nothing, and runs on the probes.
+- **Declared reference systems** fix `o`, `v`, `nao`, `naux`, `nso` and the k selection. The shapes are outputs of those systems, never solved from a memory cap.
+- **One selection rule** serves both suites, and L2 adds no case to L1. A few cases are paired across the suites; a real-versus-complex comparison is one case run in both dtypes at one shape.
+- **L1** carries real operands from pinned QC runs, shipped as a hash-checked bundle with its manifest. **L2** carries a seeded fill and solver-chosen shapes, ships nothing, and runs on the probes.
 - **Real vs. fill** is measured at the reference shape. It licenses a comparison between the layers at that shape only; elsewhere the pair is `unverified`.
 - **Correctness precedes timing.** Every row records what was asked, what ran and all its samples. The output separates the **publish level** (full corpus, 1T and 4T) from the **author level** (more points per knob, on the probes, with the total cost bounded).
 
@@ -53,7 +55,7 @@ The revision plan is a list of targets, one page each under [`plan/`](plan/READM
 
 | | Targets |
 |---|---|
-| **Topic 1** · Section 1 · Corpus | [1.1 Method list and case set are final](plan/1.1-method-list-and-case-set.md) · [1.2 Corpus wording and notation follow the conventions](plan/1.2-corpus-conventions.md) · [1.3 Reference systems fix the L1 shapes](plan/1.3-reference-system.md) · [1.4 Paper routes produce the L1 data files](plan/1.4-paper-route-data.md) · [1.5 The L2 condition set and the random generator are defined](plan/1.5-l2-condition-set.md) · [1.6 Extremely heavy cases are separated (optional)](plan/1.6-heavy-cases.md) |
+| **Topic 1** · Section 1 · Corpus | [1.1 Method list and case set are final](plan/1.1-method-list-and-case-set.md) · [1.2 Corpus wording and notation follow the conventions](plan/1.2-corpus-conventions.md) · [1.3 Reference systems fix the L1 shapes](plan/1.3-reference-system.md) · [1.4 Paper routes produce the L1 data files](plan/1.4-paper-route-data.md) · [1.5 The L2 condition set and the random generator are defined](plan/1.5-l2-condition-set.md) · [1.6 Extremely heavy cases are separated](plan/1.6-heavy-cases.md) |
 | **Topic 1** · Section 2 · Harness | [2.1 Generic harness implements all knobs](plan/2.1-all-knobs.md) · [2.2 The selected corpus is integrated and accepted](plan/2.2-corpus-integration.md) |
 | **Topic 1** · Section 3 · Test & publish | [3.1 The suites are re-recorded with the updated harness](plan/3.1-re-record.md) · [3.2 The control tests confirm the knobs deliver what is needed](plan/3.2-control-tests.md) · [3.3 The revised benchmark is officially published](plan/3.3-official-publish.md) |
 | **Topic 2** · in parallel | [Test conditions cost less at unchanged reliability](plan/topic-2-cheaper-tests.md) |

@@ -218,9 +218,12 @@ delegated certificate's dims; x2c and ghf_gks already record theirs) leave
 `pbc_r_ri_mp2_corpus` to `redundant/`, which itself passed 0/0 at the pass)
 — on par with the real `rccsd_corpus` reference. No
 waivers are in force. One harness-readiness caveat stands (§6):
-`complex_jk_response_corpus` has a single distinct `macs` rung (`ao^4`,
-2 rows), so a top-two-rung selection degenerates to one rung there; the
-future complex plan's selection rule must state how that is handled.
+`cd_x2camf_ccsd_corpus` row `fae.cd_outer_v` is written `fP,Pae->ae`, so
+its label `f` occurs in one operand only; the executability pass does not
+catch it, the selection rule never selects that row, and it goes back to
+the transcription. The earlier caveat is closed —
+[`selection_rules.md`](selection_rules.md) selects by cost, not by rung,
+so a corpus with a single `macs` rung needs no clause of its own.
 
 ## 5. Step 4 — cross-file consistency (checklist)
 
@@ -265,17 +268,22 @@ Per corpus, confirm by reading (these are not lintable):
 
 ## 6. Step 5 — harness-readiness, then sign off
 
-- [ ] Selection is reproducible from the CSV alone: print the sequence's
-      first two distinct `macs` monomials per corpus — those are the rungs a
-      future complex-benchmark harness would select; confirm they are
-      well-defined (no ambiguous ties the `CORPUS.md` tie-breaks don't
-      settle).
+- [ ] Selection is reproducible from the CSV alone: from the repository
+      root, `python3 corpus/selection/build_selection.py --check` reports
+      `selection.csv` up to date once this corpus's rows are in
+      `corpus_index.csv` (the builder reads each row's equation and index
+      domains at the reference extents of
+      [`selection_rules.md`](selection_rules.md); after the rows change, run
+      it without `--check` to rebuild the table). Every row the corpus has
+      selected names its entry reason.
 - [ ] Every row is transcribable: two operands, single-char labels, every
       domain resolvable to an extent formula (the lint's executability pass
       is exactly this).
-- [ ] Footprint sanity for the two head rungs: element counts of A+B+C at a
-      candidate extent set stay inside whatever cell budget the future
-      complex plan declares (that plan, not this check, fixes the extents).
+- [ ] Footprint sanity for every row: in `corpus/selection/selection.csv`
+      the row's `footprint` and `peak` (A+B+C and A+B+2C at the reference
+      extents of [`selection_rules.md`](selection_rules.md)) follow from its
+      equation and index domains, and its tier follows the 48 GiB line of
+      §3.7 there. A tier-2 row is reported with its peak, not failed.
 
 **Sign-off** = one summary row per corpus:
 
