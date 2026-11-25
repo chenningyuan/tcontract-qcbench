@@ -4,12 +4,12 @@ Data and build tooling for the tcontract-rs corpus method atlas — the
 three-dimensional map of the selected benchmark methods (relativity ×
 periodicity × ERI factorization).
 
-This repository holds the three directories that were split out of
-`tcontract-qcbench`:
+Everything the atlas needs lives in this folder. The one file mirrored from
+elsewhere is the corpus index, kept identical to the repository's copy:
 
 | Path | Contents |
 |---|---|
-| `data/corpus-index.csv` | source table, copied from `../out/corpus_index.csv` of the bench workspace |
+| `data/corpus-index.csv` | source table; identical to [`../corpus/corpus_index.csv`](../corpus/corpus_index.csv) |
 | `data/methods.js` | generated viewer payload (`window.CORPUS_DATA`) |
 | `assets/method-atlas.svg` | generated vector preview, rendered by the site README |
 | `scripts/build_data.py` | CSV to `methods.js` |
@@ -40,4 +40,4 @@ tcontract-qcbench/
     ├── data/  scripts/  assets/
 ```
 
-Neither script touches the network or writes outside these two trees.
+Neither script touches the network or writes outside `3D_Fig/`.

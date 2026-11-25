@@ -3,6 +3,12 @@
 **Status:** normative for choosing which binary contractions of the pool in this
 directory are timed. It replaces the top-two-formal-rung rule.
 
+**Reading the paths.** File paths are relative to the repository root, and the
+corpora are the ones under `corpus/resource/`. Where a reproduction note names
+a `tmp/…` directory or an absolute `/home/…` script, that is provenance from
+the author's bench workspace; those artifacts are not shipped with this
+repository.
+
 **Why it exists.** The rung rule picked rows by their asymptotic monomial. At the
 shapes a real system has, that misranks: in `rccsd_corpus` the two selected rungs
 hold 11 / 23 / 27 % of the corpus's MACs at v/o = 3 / 10 / 20, and in
@@ -275,7 +281,7 @@ rank from 1145 to 2508.
 
 The reference is the two-carbon fcc primitive diamond cell, not the older
 two-atom simple-cubic fixture in
-`complex_corpus/ri_cd/_common/periodic_reference.py`.
+`corpus/resource/complex_corpus/ri_cd/_common/periodic_reference.py`.
 
 | Quantity | Value | Source |
 |---|---|---|

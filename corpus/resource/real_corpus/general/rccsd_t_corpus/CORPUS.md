@@ -100,12 +100,12 @@ sbatch --wait --job-name=scuseria_t --partition=pyscf \
   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
   VECLIB_MAXIMUM_THREADS=1 \
   /home/smalloperator/miniconda3/envs/chem-bench/bin/python \
-  /home/smalloperator/work/ten4all_bench_job/out/real_corpus/general/rccsd_t_corpus/verify_paper_route.py && \
+  /home/smalloperator/work/ten4all_bench_job/work_space/tcontract-qcbench/corpus/resource/real_corpus/general/rccsd_t_corpus/verify_paper_route.py && \
   env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
   VECLIB_MAXIMUM_THREADS=1 \
   /home/smalloperator/miniconda3/envs/chem-bench/bin/python \
-  /home/smalloperator/work/ten4all_bench_job/out/real_corpus/general/rccsd_t_corpus/build_corpus.py"
+  /home/smalloperator/work/ten4all_bench_job/work_space/tcontract-qcbench/corpus/resource/real_corpus/general/rccsd_t_corpus/build_corpus.py"
 ```
 
 `build_corpus.py` AST-parses the verified paper function and requires exact coverage of its four literal einsums, and separately declares the packed `P,P->` row. It also checks the supplied Scuseria PDF hash, corrected-root metadata, non-DF validation status, and absence of auxiliary indices. No performance benchmark was run.

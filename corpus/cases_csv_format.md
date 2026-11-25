@@ -1,13 +1,16 @@
 # `cases.csv` format — the corpus file the benchmark harness is built from
 
 **Status:** normative spec for every binary-contraction corpus under
-`out/real_corpus/` and `out/complex_corpus/`. It is handed to the corpus
-builder/rechecker together with [`corpus_check_runbook.md`](corpus_check_runbook.md),
-which says how to verify a corpus against it.
+`corpus/resource/real_corpus/` and `corpus/resource/complex_corpus/`. It is
+handed to the corpus builder/rechecker together with
+[`corpus_check_runbook.md`](corpus_check_runbook.md), which says how to verify
+a corpus against it. File paths in this file are written relative to the
+repository root; bare fragments such as `<group>/<corpus>/…`, `_common/…` and
+`papers/…` name the layout inside a corpus directory.
 
 **Why this file exists.** `cases.csv` is not documentation — it is the direct
 input from which the benchmark harness is transcribed. In the real-orbital
-benchmark, `work_space/tcontract-rs/benchmarks/benchmarks/qcbench/corpus.rs`
+benchmark, `qcbench/corpus.rs` in the `tcontract-rs` harness
 copies from each row exactly: the case id (`name = <group>/<case_id>`), the
 three index strings (`c`, `a`, `b` — i.e. the `equation` split), and the
 letter→domain map (`doms` — i.e. `index_domains`), with extents resolved from
@@ -16,7 +19,8 @@ two most expensive formal-scaling rungs) is likewise reproducible from
 `cases.csv` alone: it reads the `sequence` order and the `macs` monomials. So
 a wrong or drifting `cases.csv` becomes a wrong benchmark, silently.
 
-**Reference material.** `out/real_corpus/general/rccsd_corpus/` is the one
+**Reference material.**
+`corpus/resource/real_corpus/general/rccsd_corpus/` is the one
 corpus that already satisfies this spec exactly (its `cases.csv` passes the
 runbook lint with zero findings, including strict header mode). Other real
 corpora deviate in small ways (§9) — those deviations are history to be aware
@@ -256,12 +260,12 @@ A monomial `1` (all letters `component` or no scaling letters) is legal.
   extras. Hand-edits to the CSV are forbidden — they drift out of coverage
   on the next rebuild.
 - One shared builder module per corpus group, in that group's `_common/`
-  (`real_corpus/general/_common/binary_case.py`,
-  `real_corpus/ri_df/_common/binary_case.py`,
-  `complex_corpus/general/_common/binary_case.py`,
-  `complex_corpus/ri_cd/_common/binary_case.py`) so every corpus of the
-  group has literally the same schema and derivation code. `_common/` also
-  holds the group's shared fixtures and paper modules, never a
+  (`corpus/resource/real_corpus/general/_common/binary_case.py`,
+  `corpus/resource/real_corpus/ri_df/_common/binary_case.py`,
+  `corpus/resource/complex_corpus/general/_common/binary_case.py`,
+  `corpus/resource/complex_corpus/ri_cd/_common/binary_case.py`) so every
+  corpus of the group has literally the same schema and derivation code.
+  `_common/` also holds the group's shared fixtures and paper modules, never a
   single-corpus module. The complex groups' modules are the canonical
   rccsd-grade port (packed-domain support, `source_detail`,
   `macs_exact`/`macs_ref`, reference extents, plus the `nso` affine map and
@@ -402,7 +406,7 @@ The CSV itself is dtype-blind (§1.4); complexness shows up only as:
 
 Everything else in this file applies verbatim.
 
-## 9. Known deviations in `out/real_corpus/` (history; do not copy)
+## 9. Known deviations in `corpus/resource/real_corpus/` (history; do not copy)
 
 - **Header drift.** Only `rccsd_corpus` carries the full canonical schema.
   `ip_eomrccsd`, `ea_eomrccsd`, `df_tdhf`, `ri_jk_response`, `ri_rhf`,

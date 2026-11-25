@@ -8,10 +8,10 @@ QCbench and ZQCbench measure `tcontract` against TBLIS on dense binary contracti
 
 ### The transcribed cases
 
-[`corpus/`](corpus/) holds the cases in two groups:
+[`corpus/resource/`](corpus/resource/) holds the cases in two groups:
 
-- [`corpus/real_corpus/`](corpus/real_corpus/) — 9 corpora for `qcbench` (`f64`, real orbitals), under `general/` and `ri_df/`;
-- [`corpus/complex_corpus/`](corpus/complex_corpus/) — 12 corpora for `zqcbench` (`c64`, Kramers spinors), under `general/` and `ri_cd/`.
+- [`corpus/resource/real_corpus/`](corpus/resource/real_corpus/) — 9 corpora for `qcbench` (`f64`, real orbitals), under `general/` and `ri_df/`;
+- [`corpus/resource/complex_corpus/`](corpus/resource/complex_corpus/) — 12 corpora for `zqcbench` (`c64`, Kramers spinors), under `general/` and `ri_cd/`.
 
 Each corpus carries `CORPUS.md`, `cases.csv` and `validation.json`; most also carry the build and verification scripts and the paper they were transcribed from. The case format is [`cases_csv_format.md`](corpus/cases_csv_format.md), the checking procedure is [`corpus_check_runbook.md`](corpus/corpus_check_runbook.md), and the index is [`corpus_index.csv`](corpus/corpus_index.csv).
 
