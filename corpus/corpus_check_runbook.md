@@ -1,12 +1,16 @@
 # Corpus check runbook — verify, rebuild, lint, sign off
 
 **Status:** the operative procedure for checking a binary-contraction corpus
-directory (`out/real_corpus/**`, `out/complex_corpus/**`), written for the
-recheck of the existing complex corpus. The builder reads this together with
-the format spec [`cases_csv_format.md`](cases_csv_format.md); the spec says
-what a good `cases.csv` is, this file says how to prove a corpus is good.
-Order matters: Steps 1–5 (§2–§6) run in order per corpus, and no corpus is
-signed off with a step skipped.
+directory (`corpus/resource/real_corpus/**`,
+`corpus/resource/complex_corpus/**`), written for the recheck of the existing
+complex corpus. The builder reads this together with the format spec
+[`cases_csv_format.md`](cases_csv_format.md); the spec says what a good
+`cases.csv` is, this file says how to prove a corpus is good. Order matters:
+Steps 1–5 (§2–§6) run in order per corpus, and no corpus is signed off with a
+step skipped. File paths in this file are written relative to the repository
+root — bare fragments such as `<group>/<corpus>/…`, `_common/…` and `papers/…`
+name the layout inside a corpus directory — and every command is run from the
+repository root unless it `cd`s.
 
 **Principle.** A corpus is checked by three independent bars, all machine-run
 where possible:
@@ -28,7 +32,7 @@ proven otherwise.
 
 ## 0. Scope and inventory
 
-The recheck's material is `out/complex_corpus/`:
+The recheck's material is `corpus/resource/complex_corpus/`:
 
 | Corpus | Group | Rows | Paper (source keys) | Numerical reference |
 |---|---|---:|---|---|
@@ -56,8 +60,8 @@ The retired `redundant/` corpora and the superseded
 `_common/_skipped_x2camf_ccsd_t_corpus` are not part of this tree: nothing
 selects, cites, or rebuilds from them.
 
-The same runbook applies to `out/real_corpus/` spot-checks; there the
-expected lint result is the §4 baseline (0 findings except the documented
+The same runbook applies to `corpus/resource/real_corpus/` spot-checks; there
+the expected lint result is the §4 baseline (0 findings except the documented
 deviations of spec §9).
 
 ## 1. Environment
@@ -68,7 +72,7 @@ One env for all steps (recreate once on a fresh host):
 conda create -y -n chem-bench -c conda-forge --override-channels \
   python=3.11 pyscf pandas pyyaml
 conda run -n chem-bench pip install matplotlib
-PY=/home/smalloperator/miniconda3/envs/chem-bench/bin/python
+PY=$(conda run -n chem-bench python -c 'import sys; print(sys.executable)')
 ```
 
 Rules: **`PYTHONPATH` must be unset** for every corpus script (`env -u
@@ -90,10 +94,10 @@ a minute and fits in the default.
 
 ## 2. Step 1 — numerical verification (`verify_paper_route.py`)
 
-Per corpus, from its directory:
+Per corpus, from its directory (run from the repository root):
 
 ```sh
-cd "$JOB/out/complex_corpus/<group>/<corpus>"
+cd corpus/resource/complex_corpus/<group>/<corpus>
 env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   "$PY" verify_paper_route.py
 ```
@@ -152,30 +156,30 @@ env -u PYTHONPATH "$PY" build_corpus.py
   means row list and verified route have drifted — fix the builder's case
   list (or the verifier), never the CSV by hand.
 - Every corpus group shares one module in its `_common/`
-  (`real_corpus/{general,ri_df}/_common/`,
-  `complex_corpus/{general,ri_cd}/_common/`). As part of this
+  (`corpus/resource/real_corpus/{general,ri_df}/_common/`,
+  `corpus/resource/complex_corpus/{general,ri_cd}/_common/`). As part of this
   recheck, upgrade each complex module to the canonical (packed-aware,
   `source_detail`/`macs_exact`/`macs_ref`-emitting) variant — port of
-  `out/real_corpus/general/rccsd_corpus/binary_case.py` — keeping the
+  `corpus/resource/real_corpus/general/_common/binary_case.py` — keeping the
   complex extents tuples (e.g. `('ao','o','v','naux')` where used; the `g`
-  domain is forbidden, spec §3) and
-passing the verification `dimensions` in as reference extents. Then rerun
-**all** in-scope builds so the whole corpus family lands on one schema at
-once (ten corpora after the 2026-11-15 `pbc_r_ri_mp2_corpus` retirement to
-`redundant/`; the pass itself rebuilt all eleven then in scope). Where a
-`CORPUS.md` is generated (the `somf` pattern), regenerate;
-  hand-maintained prose sections stay hand-maintained.
+  domain is forbidden, spec §3) and passing the verification `dimensions` in
+  as reference extents. Then rerun **all** in-scope builds so the whole corpus
+  family lands on one schema at once (ten corpora after the 2026-11-15
+  `pbc_r_ri_mp2_corpus` retirement to `redundant/`; the pass itself rebuilt
+  all eleven then in scope). Where a `CORPUS.md` is generated (the `somf`
+  pattern), regenerate; hand-maintained prose sections stay hand-maintained.
 - Recommended hardening while touching builders (the real corpus already
   does this in five corpora): have `build_corpus.py` refuse to run unless
   `validation.json` exists and says `passed: true`.
 
 ## 4. Step 3 — schema lint (default + strict header)
 
-Save the script from §7 (it needs only NumPy, no PySCF) and run per corpus:
+Save the script from §7 (it needs only NumPy, no PySCF) as
+`corpus/lint_corpus.py`, then run per corpus:
 
 ```sh
-python3 lint_corpus.py "$JOB/out/complex_corpus/<group>/<corpus>"            # invariants
-python3 lint_corpus.py "$JOB/out/complex_corpus/<group>/<corpus>" --check-header  # + canonical schema
+python3 corpus/lint_corpus.py corpus/resource/complex_corpus/<group>/<corpus>            # invariants
+python3 corpus/lint_corpus.py corpus/resource/complex_corpus/<group>/<corpus> --check-header  # + canonical schema
 ```
 
 It checks, row by row: two-operand executable equation; index/shape/domain

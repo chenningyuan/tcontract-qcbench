@@ -186,7 +186,7 @@ Reproduce with:
 ```bash
 env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   /home/smalloperator/miniconda3/envs/chem-bench/bin/python \
-  /home/smalloperator/work/ten4all_bench_job/out/real_corpus/general/ccsd_gradient_corpus/verify_paper_route.py
+  /home/smalloperator/work/ten4all_bench_job/work_space/tcontract-qcbench/corpus/resource/real_corpus/general/ccsd_gradient_corpus/verify_paper_route.py
 ```
 
 `build_corpus.py` checks the case census and reads `validation.json`.
