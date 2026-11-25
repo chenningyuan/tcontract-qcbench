@@ -1,7 +1,15 @@
 # Selection rules for the QC benchmark corpus
 
-**Status:** normative for choosing which binary contractions of the pool in this
-directory are timed. It replaces the top-two-formal-rung rule.
+**Status:** normative for two decisions: which reference systems fix the shapes
+of the pool (§2, §4), and which binary contractions of the pool under
+`corpus/resource/` are selected into `corpus/selection/` (§3). It replaces the
+top-two-formal-rung rule.
+
+**Scope.** §3 decides selection and nothing else. Its inputs are the pool's
+`cases.csv` files and the reference extents. No timing, no recorded result and
+no memory budget decides whether a row is selected. How the selected rows are
+run — sizes, layouts, threads, engine routes — and how they are reported belong
+to the revision plan under `plan/`, not to this file.
 
 **Reading the paths.** File paths are relative to the repository root, and the
 corpora are the ones under `corpus/resource/`. Where a reproduction note names
@@ -15,7 +23,8 @@ hold 11 / 23 / 27 % of the corpus's MACs at v/o = 3 / 10 / 20, and in
 `cd_x2camf_ccsd_corpus` the top two rungs hold 74 / 58 / 31 %. It also selects
 structural copies (9 of 35 complex rows are one GEMM shape in different index
 orders) and never sees a row that is too large to run. The rules below select by
-measured weight, execution class and feasibility instead. See
+cost at the reference shape and by execution class instead; memory only labels a
+selected row with its tier. See
 [corpus_check_runbook.md](corpus_check_runbook.md) for how a corpus is verified,
 and [cases_csv_format.md](cases_csv_format.md) for the row format.
 
@@ -23,26 +32,45 @@ and [cases_csv_format.md](cases_csv_format.md) for the row format.
 
 ## 1. Terms
 
+- **Pool** — every row of every `cases.csv` under `corpus/resource/`: 346 rows
+  in 21 corpora, as listed in [`corpus_index.csv`](corpus_index.csv). A **row**
+  is one binary contraction. A row whose equation has an index in one operand
+  only is not one, because that index is summed inside the operand: it keeps its
+  line in the table and is never selected.
+- **Suite** — `qcbench` (`f64`, 8 B per element) or `zqcbench` (`c64`, 16 B).
+- **Method** — one corpus of the pool: one method on one implementation route.
+  Shares are taken within a method.
 - **Reference system** — the molecule or crystal, orbital basis and auxiliary
   basis declared in §2. Its extents fix every row's shape.
-- **Cost table** — one line per pool row at a reference shape: the GEMM sides
-  `m, n, k`, batch extent, MACs, peak memory, arithmetic intensity and, after the
-  smoke pass, baseline wall time.
-- **Family** — one contraction up to index order: same GEMM problem and the same
-  role and extent type for every index of every tensor. Members differ only in
-  the order in which they write those indices.
+- **`A`, `B`, `C`** — the bytes of the row's two operands and of its output at
+  the reference shape: the tensor's element count times the suite's bytes per
+  element.
+- **Footprint** — `A + B + C`: the bytes the contraction reads and writes once.
+- **Peak** — `A + B + 2C`: what a checked run holds at once. The second `C` is
+  the comparison copy kept for cross-repository checking. Peak is the tier
+  quantity (§3.7).
+- **Cost table** — one line per pool row at the reference shape: the GEMM sides
+  `m, n, k`, batch extent, MACs, `A`, `B`, `C`, footprint, peak, arithmetic
+  intensity, execution class and family. Every entry is computed from the row's
+  equation and the extents; none is measured.
+- **Family** — one contraction up to index order, within one suite and one
+  reference system: same GEMM problem and the same role and extent type for
+  every index of every tensor. Members differ only in the order in which they
+  write those indices.
 - **Execution class** — what decides how an engine runs a row:
   1. how many indices fuse into each GEMM side, and whether a batch index exists;
-  2. which of the three tensors need three or more contiguous blocks;
+  2. which of the three tensors need three or more contiguous blocks, a block
+     being a run of indices of one GEMM side in the order the tensor writes them;
   3. the shape kind — ordinary GEMM, matrix–vector, outer product, dot product,
      batched;
   4. packed extents, and the dtype.
-- **Fusable** — each GEMM side's indices are contiguous in every operand. This is
-  tcontract's own test for its copy-free GEMM route
-  (`crates/tcontract/src/strategy/faer.rs:134` in tcontract-rs); rows failing it
-  take the packed driver.
-- **Weight** — a row's share of its method's baseline time at the reference
-  shape.
+- **Pair** — two pool rows, one per suite, with the same contraction signature
+  (§3.3).
+- **Weight** — a row's share of its method's cost at the reference shape. Two
+  are kept: the **work share** (MACs) and the **footprint share** (§3.2).
+- **Entry reason** — the step of §3 that takes a row: `paired`, `dominant` or
+  `signature`.
+- **Tier** — 1 or 2, by peak alone (§3.7).
 
 ## 2. Reference systems
 
@@ -109,24 +137,179 @@ Per-row auxiliary extents come from the reference system's own run: a DF row use
 the fit-basis size, a CD row the rank the decomposition reached at the declared
 threshold. The two numbers are recorded separately.
 
-## 3. Rules, in the order they are applied
+## 3. Selection rules
 
-Rules 1–6 decide **which rows enter**. Rules 7–11 decide **how the entered rows
-are run and reported**.
+The selection is a function of the pool and the reference extents: applied to
+the same `cases.csv` files and the same §2 table, it returns the same rows.
+Steps 1–2 compute what the other steps read. Steps 3–6 decide which rows enter,
+in this order; a row that several of them take is selected once, with every
+reason recorded. Step 7 labels the rows that entered, and step 8 writes the
+result.
 
-| # | Rule | Statement |
-|---|---|---|
-| 1 | Cost table | For every pool row at the reference shape, write the GEMM sides, MACs, peak memory and intensity into the cost table. `degree`, the `macs` monomial, `sequence` and the formal rung describe a row; they never select one. |
-| 2 | Weight is measured time | Run a smoke pass of the baseline over the whole feasible pool. A row's weight is its share of its method's baseline time. MAC share may not stand in for it: in the previous campaign's measured cells, 9 of 72 real and 21 of 105 complex cells had a MAC share below a third of their time share. |
-| 3 | Dominant rows | Per method, take rows in descending weight while each holds at least 1 % of the method's weight and the running total is below 90 %. |
-| 4 | Signature rows | An execution class with no dominant row takes the highest-weight pool row of that class. A class whose only rows are over budget is not a declared hole: it is measured at tier 2 under rule 7, and §4.6 lists which classes those are. |
-| 5 | Sentinels | After each official recording, pin the worst and the best cell per dtype, route and intensity bin. A sentinel stays until its cause is fixed and for one release after. |
-| 6 | One row per family | Among the rows taken so far, keep only the highest-weight member of each family. The dropped members become the levels of the layout knob on the kept row. |
-| 7 | Tiers after selection | Only after rules 1–6 have run, read peak memory from the cost table. Peak is `A + B + 2C` (the second C is the comparison copy kept for cross-repository checking) and the tier-1 budget is 48 GiB. A row over budget keeps its place, gets a tier label and its own budget. Time is never a criterion. **A class that exists only in tier 2 is measured at tier 2**, because otherwise the benchmark would silently drop an execution regime it cannot express at 48 GiB (§4.6). |
-| 8 | Knobs, not more rows | Size is the work ladder, which also lifts a tiny signature row above call-overhead size. Layout is the family variants from rule 6. Threads are the thread ladder. A fusable row is measured on both engine routes and every row records its route. In c64 tcontract sends every fusable row with `m·n·k > 131072` to its packed driver (`FaerLimit::c64`), so the route comparison needs a harness arm that lifts the limit. |
-| 9 | Pairs and floors | A real/complex pair is one family measured in both suites; pairs are the only real-versus-complex rows. Each family also gets a plain GEMM of the same `(m, n, k)` as a companion row, which gives each engine's packing overhead. Companion rows are synthetic, not corpus rows. |
-| 10 | Report | Every row records its entry reason (dominant, signature or sentinel), its weight, its tier and its route. The headline is a per-method weighted geometric mean of the speedup; a per-case median answers a different question. |
-| 11 | One script, one lint | A script builds the cost table and the case table from `cases.csv` and the reference declaration. The lint fails on two selected rows of one family, an uncovered class with no recorded hole, or an over-budget row without a tier label. |
+**What never decides.** Timing does not: no smoke test, baseline time or
+recorded result selects a row. `degree`, the `macs` monomial, `sequence` and the
+formal rung describe a row and never select one. Peak memory never removes a
+row; step 7 only labels it.
+
+### 3.1 Step 1 — Cost table
+
+For every pool row, at the reference shape of its suite, compute one line of the
+cost table. Every entry follows from the row's `equation`, its `index_domains`
+and the extents of §4.
+
+| Quantity | How it is obtained |
+|---|---|
+| GEMM sides `m`, `n`, `k` | The labels in `A` and `C` but not `B` give one side, those in `B` and `C` but not `A` the other, and those in both operands but not in `C` give `k`. Each is the product of the extents of its labels. |
+| Batch extent | The product of the extents of the labels that occur in `A`, `B` and `C` alike |
+| MACs | The product of the extents of every distinct label of `equation`, one factor per label |
+| `A`, `B`, `C` | For each tensor, the product of the extents of its labels times 8 B (`qcbench`) or 16 B (`zqcbench`) |
+| Footprint, peak | `A + B + C`, and `A + B + 2C` |
+| Arithmetic intensity | MACs divided by footprint, in MACs per byte |
+| Execution class, family | §1 |
+
+An extent is the label's domain at the reference shape: a packed pair domain by
+its formula, so `vroot` is `v(v − 1)/2`; `nso` as §2 gives it, which for the
+X2CAMF corpora is not twice `ao`; `component` as 3. `component` counts in the
+MACs here, although the `macs` column of `cases.csv` leaves it out, because the
+contraction performs that arithmetic. A periodic row is costed per call; the
+number of calls is call metadata (§4.4), recorded beside the cost when it is
+known and not part of a share.
+
+### 3.2 Step 2 — Weights
+
+Within each method, every pool row gets two shares of the method's cost:
+
+- **work share** — the row's MACs divided by the method's total MACs;
+- **footprint share** — the row's footprint divided by the method's total
+  footprint.
+
+Both are kept because they rank rows differently. In the previous campaign's
+measured cells, 9 of 72 real and 21 of 105 complex cells had a MAC share below a
+third of their time share: arithmetic alone underrates them. The footprint share
+finds the rows that are large in bytes, so between them the two shares rank a row
+by either kind of cost, and neither needs a timing. Baseline wall time is not a
+weight. It may be added to the cost table after a recording as a recorded
+property, and it serves one purpose: to audit these rules at the next revision.
+
+### 3.3 Step 3 — Paired rows
+
+A **pair** is two pool rows, one in each suite, with the same contraction
+signature: for every index the same domain, in the same position in `A`, `B` and
+`C`. (`nso` and `ao` are the same domain for this test.) Both rows of a declared
+pair are selected, whatever their shares. Pairs are the only rows across which a
+real-versus-complex comparison is made.
+
+A shared signature makes a row a candidate, not a pair. A candidate is declared
+a pair only when
+
+- both rows transcribe the **same published equation**; or
+- both rows carry the **same equation of the same method from different papers**,
+  once the pair has a canonical owner and their normalizations have been checked
+  against each other.
+
+Two rows that share only a **generic shape of three indices or fewer** are not a
+pair. The canonical owner is the method the source equation belongs to, and the
+other row refers to it. The declared pairs, with owner and source, are listed in
+the selection table.
+
+### 3.4 Step 4 — Dominant rows
+
+A row is **dominant** when it carries a measurable part of its method's cost.
+Per method, walk the rows twice, once by descending work share and once by
+descending footprint share, rows of equal share ordered as in step 5. On each
+walk, take a row when
+
+- its share is at least **2 %** of the method's total, and
+- the shares already taken on that walk add up to less than **80 %**,
+
+and stop at the first row that fails either test. No walk therefore takes a row
+below 2 % or more rows than make up 80 % of the method. A row can be dominant on
+one walk and not on the other; it is selected once. The two limits are constants
+of this rule, and changing them is a revision of it. They replaced 1 % / 90 % on
+2026-11-26: at the §2 reference shapes, the old limits leave 122 of the pool's
+346 rows after step 5 and these leave 90, before pairs and signature rows.
+
+Shares are taken within a method, so a method with few rows may have all of them
+dominant. That is the outcome of the rule, not backfill.
+
+### 3.5 Step 5 — One row per family
+
+Among the rows taken so far, keep one member of each family and drop the others.
+The kept member is the one with the highest work share; at equal share the higher
+footprint share wins, then the lower `sequence`, then the corpus that comes
+first in `corpus_index.csv`, then `case_id`. A dropped member is not selected:
+it names the kept member as the row that represents it and stays available as a
+layout variant of it, not as a corpus row. One kind of row is never dropped
+here: a row of a declared pair.
+
+A family lies within one suite and one reference system (§1). The same structure
+at another shape is another contraction and is measured on its own.
+
+### 3.6 Step 6 — Signature rows
+
+An execution class that no selected row has takes one more row from the pool,
+with the classes visited in order of their label: the row of that class with the
+highest work share whose family has no selected row, with the tie-breaks of step
+5. The row is a **signature** row. Peak memory is not read: a class whose only
+rows are over 48 GiB still takes its row, with tier label 2 (§4.6 lists those
+classes).
+
+This step runs after step 5, so that a class is never the reason for a second row
+of one family. If every pool row of the class is a layout variant of a kept row,
+no row is added: the class is recorded in the selection table with the kept row
+that carries it. A class made only of rows the pool does not select (§1) asks
+for nothing and is not recorded.
+
+### 3.7 Step 7 — Tier label
+
+Read peak from the cost table and label every selected row:
+
+| Tier | Peak (`A + B + 2C`) |
+|---|---|
+| **1** | below **48 GiB** |
+| **2** | 48 GiB and above |
+
+There are two tiers. The label is the only effect memory has on a row: a tier-2
+row keeps its place in the selection, and its own peak is its memory
+requirement. Time is never read. §4.5 gives the tier split of the pool, §4.6 the
+execution classes that live only in tier 2, and §5 what dominates each row above
+the line.
+
+### 3.8 Step 8 — Selection table
+
+The result is one table for the whole pool, `corpus/selection/selection.csv`.
+The rows themselves stay in `corpus/resource/`, and the table refers to each by
+corpus and `case_id`. It carries the cost table and the selection side by side,
+so no second table is kept. Every pool row has a line, selected or not:
+
+| Column | Content |
+|---|---|
+| `record` | `row` for a pool row, `class` for a class record |
+| `suite`, `corpus`, `case_id` | Where the row comes from |
+| `equation`, `index_domains` | The contraction, as the row writes it |
+| `selected` | `yes` or `no` |
+| `entry_reason` | Every step that took the row: `paired`, `dominant`, `signature`. Empty on a row that is not selected. |
+| `represented_by` | For a row that is not selected while another member of its family is: that member |
+| `pair`, `owner` | The pair's id and canonical owner, on the rows of a pair |
+| `work_share`, `footprint_share` | Step 2, in percent of the method's total |
+| `macs`, `footprint`, `peak` | Step 1. The two sizes are in bytes. |
+| `intensity` | MACs per byte of footprint |
+| `class`, `family` | §1 |
+| `tier` | Step 7, on selected rows |
+
+A class left without a row by step 6 is recorded in the same table as a `class`
+line: its label, and under `represented_by` the kept row that carries it.
+
+### 3.9 What a correct selection satisfies
+
+- Every selected row has at least one entry reason, and every row with an entry
+  reason is selected.
+- No two selected rows belong to one family, except rows of a declared pair.
+- Every pool row that duplicates a selected row names the row that represents it.
+- Every execution class of the pool that holds a binary contraction has a
+  selected row or a recorded reason.
+- Every selected row has a tier label that agrees with its peak.
+- Running the rule again on the same pool and extents changes nothing.
 
 ## 4. Obtained extents
 
@@ -316,15 +499,15 @@ output: `diamond_333_direct-20261124T072529Z.log`. The KRHF/GDF SCF
 SCF took 12.98 s on 16 threads; process wall time was 1:18.98 and peak RSS was
 3.970 GiB. At these extents a dense c64 `v⁴` tensor is 0.1267 GiB, an `o³v³`
 tensor is 0.1502 GiB, and the full-`Nk²` GDF-factor upper bound is 6.139 GiB.
-These are operand sizes, not the `A + B + 2C` tier quantity of rule 7.
+These are operand sizes, not the `A + B + 2C` tier quantity of §3.7.
 
 ### 4.5 Tier composition
 
-Peak is `A + B + 2C` at a 48 GiB budget, over the full pool at the §2 reference
-shapes. Counts are taken before rules 3–6 thin the pool, so they are an upper
-bound on the final case table's tier split.
+Peak is `A + B + 2C`, over the full pool at the §2 reference shapes, against the
+48 GiB line of §3.7. Counts are taken before §3 thins the pool, so they are an
+upper bound on the tier-2 rows of the selection table.
 
-| Suite | Reference | Pool rows | Tier 1 | Over 48 GiB |
+| Suite | Reference | Pool rows | Tier 1, below 48 GiB | Tier 2, 48 GiB and above |
 |---|---|---|---|---|
 | Real | cc-pVTZ, `o=25 v=120 ao=145 naux=418` | 176 | 172 | **4** |
 | Two-component molecular | X2CAMF: `dyall.v3z`, `o=50 v=546 nso=596 ao=324`, CD rank 1544; PySCF corpora: cc-pVTZ-DK | 101 | 87 | **14** |
@@ -408,17 +591,17 @@ What these classes are, physically and for the engine:
 - **The high-fusion `M`/`N` cases** interleave many indices into one GEMM side,
   which is exactly where the packed driver's gather path is exercised.
 
-These are the shapes a stratified benchmark most needs: the low-intensity and
-degenerate-GEMM corners are where the two libraries differ most. **Tier 2 is
-therefore a required part of the measurement, not an optional appendix.** Rule 7
-says so: a class that exists only in tier 2 is measured at that tier's budget,
-and its results are reported with the tier label.
+These are the low-intensity and degenerate-GEMM corners, where the two libraries
+differ most. The selection does not choose between the tiers: §3 keeps every row
+its steps take, and a row of one of these classes enters with the tier label its
+peak gives it.
 
-## 5. Tier budgets
+## 5. The two tiers
 
-Tier 1 is 48 GiB (§3 rule 7). The rows above it are not a single population:
-they split by which operand dominates, and that decides whether a row can be
-measured at the reference shape at all.
+Tier 1 is below 48 GiB of peak and tier 2 is everything above (§3.7). The rows
+above the line are not a single population: they split by which operand
+dominates, and that says whether anything but the shape could bring them under
+the line.
 
 ### 5.1 What dominates each row above tier 1
 
@@ -445,7 +628,7 @@ Splitting `A + B + 2C` into its terms (f64 uses 8 B/element, c64 16):
 | Two-component | `sigma1.i7` | 132.4 | 121.3 | 11.1 | 0.0 | **A** |
 | Two-component | `response.t2` | 121.3 | 0.0 | 121.3 | 0.0 | **B** |
 
-Two facts follow, and they set the budget.
+Two facts follow.
 
 **The `2C` rows are budget-limited by a decision, not by physics.** Twelve of the
 eighteen peaks are the comparison copy of the output; `A` and `B` are small. If
@@ -458,28 +641,18 @@ rows by itself — it is the `ijkabc`, `jkabP` and `uvsr` tensors that do.
 `T.energy.w_v` and `response.t2` hold a whole amplitude tensor as an operand.
 There is no comparison-copy lever; the tensor itself is that large.
 
-### 5.2 The budget ladder
+### 5.2 Rows in each tier
 
-| Tier | Budget (`A + B + 2C`) | Rows at the reference shape | Host requirement |
-|---|---|---|---|
-| **1** | **48 GiB** | 328: 172 real + 87 two-component molecular + 69 periodic | weekly test machine, 64 GiB RAM |
-| **2** | **1 TiB** | 11: the 4 real `rccsd_t` rows (67–403 GiB) and 7 molecular rows (121–333 GiB) | 1.5 TiB RAM node |
-| **3** | **measured on a work-ladder point** | 7 molecular rows, all `cd_x2camf_ccsd_t` (34 312–623 518 GiB) | no single node |
+| Tier | Peak (`A + B + 2C`) | Pool rows at the reference shape |
+|---|---|---|
+| **1** | **below 48 GiB** | 328: 172 real + 87 two-component molecular + 69 periodic |
+| **2** | **48 GiB and above** | 18: the 4 real `rccsd_t` rows (67–403 GiB) and 14 molecular rows (121–623 518 GiB) |
 
-The seven tier-3 rows keep their *structure* — the fusion pattern, the `K = 1`
-degeneracy, the dot-product reduction — and are measured at the largest size
-whose peak fits the tier-2 budget, 1 TiB. Rule 8 provides the mechanism; the
-tier label records the realised extents. Two reductions reach that point:
-
-| Rows | Peak at the reference shape | `o` reduced only | `o` and `v` reduced together |
-|---|---|---|---|
-| `T.connected.cd_direct_outer`, `cd_exchange_outer` | 623 518 GiB | `o` 5, `v` 546 → 778 GiB | `o` 16, `v` 175 → 835 GiB |
-| `T.connected.occupied`, `T.disconnected.t1_ovov`, `T.energy.w_v` | 606 371–606 383 GiB | `o` 5, `v` 546 → 606 GiB | `o` 17, `v` 186 → 942 GiB |
-| `T.connected.cd_direct_inner`, `cd_exchange_inner` | 34 312 GiB | `o` 8, `v` 546 → 885 GiB | `o` 20, `v` 218 → 876 GiB |
-
-The second column keeps `v/o` at the reference value of 10.9; the first leaves
-`v/o` between 68 and 109. The second is the proposed default because it keeps
-the shape of the real system; the choice is open (§6).
+Tier 2 has no upper bound in this rule. Its rows span 67 GiB to 623 518 GiB at
+the reference shape, and each row's own peak is its memory requirement. A
+tier-2 row is never reduced to a smaller shape to fit a host: it keeps the
+reference shape of §2, and where it can run is a question for the plan's target
+1.6, not for the selection.
 
 ### 5.3 Periodic suite
 
@@ -498,22 +671,48 @@ compute time. The suite should measure exactly that, call overhead included.
 
 ## 6. Open items
 
+- **The selection table is built and is not final.** `corpus/selection/selection.csv`
+  (2026-11-26) selects 122 of the 346 pool rows with no pair declared: 65 real
+  (46 dominant, 19 signature) and 57 complex (44 dominant, 13 signature). 15 of
+  them are tier 2, and five execution classes are recorded without a row. The
+  paper routes of the plan's 1.4 may still change the pool.
+- **One pool row is not a plain binary contraction.**
+  `cd_x2camf_ccsd/fae.cd_outer_v` is written `fP,Pae->ae`: `f` occurs in the
+  first operand only, so the row sums `f` inside that operand before it
+  contracts over `P`. Its `macs` (`v^3*naux`) counts `f` as if it were
+  contracted. The row is listed with `S1` in its class and is never selected. It
+  goes back to the transcription (plan 1.1).
+- **Little is shared between the suites, and that is accepted.** Inside the
+  pool, 15 structures are shared, with 31 case-level candidates, and the
+  selection keeps three of them on both sides:
+
+  | Contraction | qcbench row | zqcbench row |
+  |---|---|---|
+  | `iuP,ivP->uv` | `ri_rhf/exchange.matrix` | `complex_ri_ghf_gks/exchange.matrix` |
+  | `uvQ,uv->Q` | `df_tdhf/response.coulomb.aux` | `complex_ri_ghf_gks/coulomb.aux_density` |
+  | `PQ,Q->P` | `df_tdhf/response.coulomb.metric` | `complex_ri_ghf_gks/coulomb.metric` |
+
+  The last two are generic shapes of three indices or fewer. In the first the
+  complex extents are doubled (`o` 50 and `nso` 290 against `o` 25 and `ao` 145).
+  The one candidate that transcribes the same published equation on both sides,
+  `ip_eomrccsd/I6.t1_oovv` with `cd_x2camf_eom_ccsd/i6.t1_oovv`, is kept on the
+  real side only. Small sharing is accepted (decision of 2026-11-26), so nothing
+  requires widening the pool for pairing; the RI-EOM-CCSD corpora that hold the
+  other same-equation candidates of the shared-binaries survey (benchmark
+  workspace, `docs/qcbench_shared_binaries_survey.md`, 2026-11-23) are not under
+  `corpus/resource/`.
+- **Where tier-2 rows run.** Tier 2 has no upper bound (§5.2), and its seven
+  largest rows, all `cd_x2camf_ccsd_t`, need 34 312–623 518 GiB. Their host is
+  the plan's target 1.6.
 - **Periodic loop representation.** The periodic rows stay at the diamond
   reference. What is not decided is how the harness expresses the k loop: the
   number of calls per recording and the slicing offsets into the stored tensors
-  are execution metadata and need a place in the cost table.
-- **Tier-3 realised extents are not chosen.** §5.2 gives the two candidate
-  reductions and proposes `o` and `v` reduced together. The pick has to be
-  recorded before the first tier-3 recording.
+  are execution metadata and need a place in the cost table. Until the number of
+  calls is recorded, the shares of a periodic method rank its rows per call.
 - **Headroom above the largest tier-1 row.** `cd_x2camf_ccsd/t2.ring_t1t1`
   needs 44.42 GiB of the 48 GiB budget and 16 further molecular rows lie between
-  24 and 48 GiB. The smoke pass has to confirm that the harness's own overhead
-  fits beside them on the 64 GiB machine.
-- **Weight measurement:** rules 2, 3, 4 and 6 need the smoke pass. The tier
-  composition in §4.5 and §5 uses peak memory only and does not depend on
-  weights; the *selection* does.
-- **Route comparison arm:** the harness cannot currently lift `FaerLimit::c64`
-  (no knob sets `faer_limit`), which rule 8 needs.
+  24 and 48 GiB. The harness's own overhead has to fit beside them on the
+  64 GiB machine; that is checked when the rows are recorded.
 - **Rank convention.** `naux = 1544` is DIRAC's count in its 324-function
   Cartesian space. If the X2CAMF corpora are ever re-based on a
   spherical-harmonic implementation, the pair is (`ao` 298, rank 1181); no row
