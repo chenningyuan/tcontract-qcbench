@@ -196,8 +196,7 @@ property, and it serves one purpose: to audit these rules at the next revision.
 A **pair** is two pool rows, one in each suite, with the same contraction
 signature: for every index the same domain, in the same position in `A`, `B` and
 `C`. (`nso` and `ao` are the same domain for this test.) Both rows of a declared
-pair are selected, whatever their shares. Pairs are the only rows across which a
-real-versus-complex comparison is made.
+pair are selected, whatever their shares.
 
 A shared signature makes a row a candidate, not a pair. A candidate is declared
 a pair only when
@@ -292,7 +291,8 @@ so no second table is kept. Every pool row has a line, selected or not:
 | `represented_by` | For a row that is not selected while another member of its family is: that member |
 | `pair`, `owner` | The pair's id and canonical owner, on the rows of a pair |
 | `work_share`, `footprint_share` | Step 2, in percent of the method's total |
-| `macs`, `footprint`, `peak` | Step 1. The two sizes are in bytes. |
+| `macs`, `m`, `n`, `k`, `batch` | Step 1: the MACs, the two GEMM sides, the contracted side and the batch extent, in elements |
+| `a`, `b`, `c`, `footprint`, `peak` | Step 1, in bytes |
 | `intensity` | MACs per byte of footprint |
 | `class`, `family` | §1 |
 | `tier` | Step 7, on selected rows |

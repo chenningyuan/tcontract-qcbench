@@ -3668,10 +3668,10 @@ z
    </g>
    <g id="patch_32">
     <path d="M 700.490469 80.568
-L 902.792688 80.568
-Q 909.992688 80.568 909.992688 73.368
-L 909.992688 34.56
-Q 909.992688 27.36 902.792688 27.36
+L 910.762188 80.568
+Q 917.962188 80.568 917.962188 73.368
+L 917.962188 34.56
+Q 917.962188 27.36 910.762188 27.36
 L 700.490469 27.36
 Q 693.290469 27.36 693.290469 34.56
 L 693.290469 73.368
@@ -6653,55 +6653,57 @@ z
     </g>
    </g>
    <g id="text_20">
-    <!-- rules reorganized; open to paper-route feedback -->
+    <!-- selection table built; open to paper-route feedback -->
     <g style="fill: #6b7280" transform="translate(727.539062 70.024) scale(0.088 -0.088)">
      <defs>
-      <path id="Carlito-Italic-75" d="M 225 0
-L 594 3059
-L 866 3059
-Q 956 3059 1004 3014
-Q 1053 2969 1047 2875
-L 1000 2184
-Q 1125 2447 1269 2639
-Q 1413 2831 1572 2940
-Q 1731 3050 1903 3075
-Q 2075 3100 2250 3028
-L 2153 2500
-Q 1744 2659 1434 2387
-Q 1125 2116 928 1397
-L 763 0
-L 225 0
-z
-" transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-86" d="M 1088 3056
-L 856 1113
-Q 813 756 906 584
-Q 1000 413 1247 413
-Q 1394 413 1547 488
-Q 1700 563 1844 702
-Q 1988 841 2111 1037
-Q 2234 1234 2322 1478
-L 2509 3056
-L 3056 3056
-L 2688 0
-L 2416 0
-Q 2206 0 2222 197
-L 2263 756
-Q 2013 359 1697 157
-Q 1381 -44 1047 -44
-Q 847 -44 694 34
-Q 541 113 445 259
-Q 350 406 314 622
-Q 278 838 313 1113
-L 541 3056
-L 1088 3056
-z
-" transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-473" d="M 275 0
-L 809 4444
-L 1350 4444
-L 813 0
-L 275 0
+      <path id="Carlito-Italic-76" d="M 2294 2563
+Q 2269 2528 2244 2511
+Q 2219 2494 2178 2494
+Q 2134 2494 2082 2528
+Q 2031 2563 1954 2602
+Q 1878 2641 1770 2675
+Q 1663 2709 1506 2709
+Q 1359 2709 1239 2671
+Q 1119 2634 1033 2568
+Q 947 2503 898 2415
+Q 850 2328 850 2231
+Q 850 2125 908 2045
+Q 966 1966 1062 1900
+Q 1159 1834 1281 1779
+Q 1403 1725 1531 1670
+Q 1659 1616 1781 1555
+Q 1903 1494 2000 1417
+Q 2097 1341 2155 1242
+Q 2213 1144 2213 1013
+Q 2213 803 2125 611
+Q 2038 419 1877 273
+Q 1716 128 1484 40
+Q 1253 -47 969 -47
+Q 659 -47 423 56
+Q 188 159 38 325
+L 169 531
+Q 222 616 313 616
+Q 363 616 414 572
+Q 466 528 544 476
+Q 622 425 739 383
+Q 856 341 1038 341
+Q 1197 341 1325 384
+Q 1453 428 1542 503
+Q 1631 578 1678 676
+Q 1725 775 1725 888
+Q 1725 1044 1625 1141
+Q 1525 1238 1373 1308
+Q 1222 1378 1045 1440
+Q 869 1503 717 1586
+Q 566 1669 466 1792
+Q 366 1916 366 2109
+Q 366 2300 447 2479
+Q 528 2659 679 2796
+Q 831 2934 1048 3017
+Q 1266 3100 1534 3100
+Q 1828 3100 2048 3009
+Q 2269 2919 2428 2759
+L 2294 2563
 z
 " transform="scale(0.015625)"/>
       <path id="Carlito-Italic-3b" d="M 2881 2384
@@ -6755,57 +6757,107 @@ Q 2213 2644 2114 2675
 Q 2016 2706 1875 2706
 z
 " transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-76" d="M 2294 2563
-Q 2269 2528 2244 2511
-Q 2219 2494 2178 2494
-Q 2134 2494 2082 2528
-Q 2031 2563 1954 2602
-Q 1878 2641 1770 2675
-Q 1663 2709 1506 2709
-Q 1359 2709 1239 2671
-Q 1119 2634 1033 2568
-Q 947 2503 898 2415
-Q 850 2328 850 2231
-Q 850 2125 908 2045
-Q 966 1966 1062 1900
-Q 1159 1834 1281 1779
-Q 1403 1725 1531 1670
-Q 1659 1616 1781 1555
-Q 1903 1494 2000 1417
-Q 2097 1341 2155 1242
-Q 2213 1144 2213 1013
-Q 2213 803 2125 611
-Q 2038 419 1877 273
-Q 1716 128 1484 40
-Q 1253 -47 969 -47
-Q 659 -47 423 56
-Q 188 159 38 325
-L 169 531
-Q 222 616 313 616
-Q 363 616 414 572
-Q 466 528 544 476
-Q 622 425 739 383
-Q 856 341 1038 341
-Q 1197 341 1325 384
-Q 1453 428 1542 503
-Q 1631 578 1678 676
-Q 1725 775 1725 888
-Q 1725 1044 1625 1141
-Q 1525 1238 1373 1308
-Q 1222 1378 1045 1440
-Q 869 1503 717 1586
-Q 566 1669 466 1792
-Q 366 1916 366 2109
-Q 366 2300 447 2479
-Q 528 2659 679 2796
-Q 831 2934 1048 3017
-Q 1266 3100 1534 3100
-Q 1828 3100 2048 3009
-Q 2269 2919 2428 2759
-L 2294 2563
+      <path id="Carlito-Italic-473" d="M 275 0
+L 809 4444
+L 1350 4444
+L 813 0
+L 275 0
 z
 " transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-2" transform="scale(0.015625)"/>
+      <path id="Carlito-Italic-31" d="M 2519 550
+Q 2359 375 2215 261
+Q 2072 147 1926 80
+Q 1781 13 1626 -15
+Q 1472 -44 1291 -44
+Q 1022 -44 815 48
+Q 609 141 468 306
+Q 328 472 254 703
+Q 181 934 181 1213
+Q 181 1581 298 1922
+Q 416 2263 627 2525
+Q 838 2788 1130 2944
+Q 1422 3100 1772 3100
+Q 2081 3100 2289 2992
+Q 2497 2884 2656 2678
+L 2484 2472
+Q 2466 2447 2437 2431
+Q 2409 2416 2378 2416
+Q 2334 2416 2292 2453
+Q 2250 2491 2184 2537
+Q 2119 2584 2017 2621
+Q 1916 2659 1759 2659
+Q 1547 2659 1361 2548
+Q 1175 2438 1034 2242
+Q 894 2047 812 1781
+Q 731 1516 731 1209
+Q 731 1022 775 870
+Q 819 719 903 611
+Q 988 503 1114 445
+Q 1241 388 1406 388
+Q 1613 388 1752 447
+Q 1891 506 1986 578
+Q 2081 650 2148 709
+Q 2216 769 2278 769
+Q 2338 769 2381 716
+L 2519 550
+L 2519 550
+z
+" transform="scale(0.015625)"/>
+      <path id="Carlito-Italic-8a1" d="M 341 0
+L 341 0
+z
+M 3372 2994
+L 3325 2609
+L 3006 0
+L 2472 0
+L 2794 2609
+L 1316 2609
+L 1091 766
+Q 1066 569 1141 476
+Q 1216 384 1353 384
+Q 1431 384 1492 407
+Q 1553 431 1597 457
+Q 1641 484 1672 507
+Q 1703 531 1728 531
+Q 1753 531 1767 518
+Q 1781 506 1797 481
+L 1922 228
+Q 1772 97 1575 25
+Q 1378 -47 1178 -47
+Q 838 -47 673 153
+Q 509 353 553 731
+L 784 2609
+L 441 2609
+Q 397 2609 369 2640
+Q 341 2672 347 2728
+L 372 2938
+L 850 2997
+L 1094 3947
+Q 1106 3991 1140 4019
+Q 1175 4047 1225 4047
+L 1494 4047
+L 1363 2994
+L 3372 2994
+z
+M 3616 4078
+Q 3616 3994 3580 3919
+Q 3544 3844 3486 3787
+Q 3428 3731 3351 3698
+Q 3275 3666 3194 3666
+Q 3125 3666 3067 3692
+Q 3009 3719 2967 3764
+Q 2925 3809 2900 3870
+Q 2875 3931 2875 4000
+Q 2875 4084 2909 4161
+Q 2944 4238 3001 4295
+Q 3059 4353 3132 4387
+Q 3206 4422 3287 4422
+Q 3356 4422 3417 4394
+Q 3478 4366 3522 4319
+Q 3566 4272 3591 4209
+Q 3616 4147 3616 4078
+z
+" transform="scale(0.015625)"/>
       <path id="Carlito-Italic-6f" d="M 1459 384
 Q 1703 384 1900 503
 Q 2097 622 2236 819
@@ -6839,82 +6891,68 @@ Q 2375 253 2070 104
 Q 1766 -44 1413 -44
 z
 " transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-5d" d="M 2722 2209
-Q 2722 2059 2686 1940
-Q 2650 1822 2595 1719
-Q 2541 1616 2477 1527
-Q 2413 1438 2356 1348
-Q 2300 1259 2262 1165
-Q 2225 1072 2225 963
-Q 2225 878 2256 804
-Q 2288 731 2338 659
-Q 2388 588 2444 514
-Q 2500 441 2550 359
-Q 2600 278 2633 183
-Q 2666 88 2666 -28
-Q 2666 -241 2562 -434
-Q 2459 -628 2264 -775
-Q 2069 -922 1791 -1009
-Q 1513 -1097 1166 -1097
-Q 888 -1097 658 -1042
-Q 428 -988 265 -888
-Q 103 -788 12 -647
-Q -78 -506 -78 -338
-Q -78 -144 6 4
-Q 91 153 236 261
-Q 381 369 575 436
-Q 769 503 989 536
-Q 1209 569 1442 569
-Q 1675 569 1900 538
-Q 1869 594 1850 656
-Q 1831 719 1831 791
-Q 1831 881 1859 982
-Q 1888 1084 1959 1203
-Q 1834 1125 1686 1083
-Q 1538 1041 1347 1041
-Q 1159 1041 995 1098
-Q 831 1156 711 1268
-Q 591 1381 520 1550
-Q 450 1719 450 1944
-Q 450 2163 533 2370
-Q 616 2578 777 2740
-Q 938 2903 1175 3001
-Q 1413 3100 1722 3100
-Q 2069 3100 2328 2947
-L 3216 2947
-L 3194 2766
-Q 3188 2713 3158 2673
-Q 3128 2634 3072 2625
-L 2659 2553
-Q 2722 2400 2722 2209
+      <path id="Carlito-Italic-6d" d="M 225 0
+L 591 3059
+L 863 3059
+Q 953 3059 1001 3014
+Q 1050 2969 1044 2875
+L 1003 2275
+Q 1253 2684 1573 2892
+Q 1894 3100 2231 3100
+Q 2431 3100 2584 3023
+Q 2738 2947 2833 2800
+Q 2928 2653 2964 2437
+Q 3000 2222 2966 1947
+L 2738 0
+L 2191 0
+L 2419 1947
+Q 2466 2306 2373 2476
+Q 2281 2647 2031 2647
+Q 1881 2647 1725 2569
+Q 1569 2491 1423 2345
+Q 1278 2200 1153 1997
+Q 1028 1794 944 1541
+L 772 0
+L 225 0
 z
-M 1494 1381
-Q 1669 1381 1805 1451
-Q 1941 1522 2033 1634
-Q 2125 1747 2173 1890
-Q 2222 2034 2222 2181
-Q 2222 2447 2076 2586
-Q 1931 2725 1669 2725
-Q 1494 2725 1358 2659
-Q 1222 2594 1131 2484
-Q 1041 2375 994 2233
-Q 947 2091 947 1941
-Q 947 1669 1092 1525
-Q 1238 1381 1494 1381
-z
-M 2166 -69
-Q 2166 9 2148 73
-Q 2131 138 2106 197
-Q 1672 263 1358 247
-Q 1044 231 839 159
-Q 634 88 537 -25
-Q 441 -138 441 -269
-Q 441 -484 641 -598
-Q 841 -713 1206 -713
-Q 1422 -713 1600 -661
-Q 1778 -609 1903 -521
-Q 2028 -434 2097 -317
-Q 2166 -200 2166 -69
+" transform="scale(0.015625)"/>
+      <path id="Carlito-Italic-2" transform="scale(0.015625)"/>
+      <path id="Carlito-Italic-7c" d="M 503 600
+Q 503 619 504 651
+Q 506 684 511 740
+Q 516 797 523 880
+Q 531 963 547 1081
+L 734 2600
+L 381 2600
+Q 338 2600 309 2631
+Q 281 2663 288 2722
+L 313 2941
+L 800 3006
+L 1031 3944
+Q 1047 3991 1078 4019
+Q 1109 4047 1159 4047
+L 1450 4047
+L 1322 3000
+L 2153 3000
+L 2106 2600
+L 1272 2600
+L 1088 1109
+Q 1072 988 1062 911
+Q 1053 834 1048 790
+Q 1044 747 1042 726
+Q 1041 706 1041 697
+Q 1041 547 1116 473
+Q 1191 400 1322 400
+Q 1406 400 1467 422
+Q 1528 444 1575 472
+Q 1622 500 1653 522
+Q 1684 544 1706 544
+Q 1750 544 1772 491
+L 1891 228
+Q 1741 97 1547 25
+Q 1353 -47 1156 -47
+Q 853 -47 678 115
+Q 503 278 503 600
 z
 " transform="scale(0.015625)"/>
       <path id="Carlito-Italic-2d" d="M 2650 0
@@ -6955,29 +6993,67 @@ Q 700 1456 700 1147
 Q 700 413 1228 413
 z
 " transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-6d" d="M 225 0
-L 591 3059
-L 863 3059
-Q 953 3059 1001 3014
-Q 1050 2969 1044 2875
-L 1003 2275
-Q 1253 2684 1573 2892
-Q 1894 3100 2231 3100
-Q 2431 3100 2584 3023
-Q 2738 2947 2833 2800
-Q 2928 2653 2964 2437
-Q 3000 2222 2966 1947
-L 2738 0
-L 2191 0
-L 2419 1947
-Q 2466 2306 2373 2476
-Q 2281 2647 2031 2647
-Q 1881 2647 1725 2569
-Q 1569 2491 1423 2345
-Q 1278 2200 1153 1997
-Q 1028 1794 944 1541
-L 772 0
-L 225 0
+      <path id="Carlito-Italic-30" d="M 253 0
+L 791 4444
+L 1328 4444
+L 1063 2278
+Q 1181 2466 1318 2617
+Q 1456 2769 1606 2876
+Q 1756 2984 1920 3042
+Q 2084 3100 2253 3100
+Q 2656 3100 2884 2812
+Q 3113 2525 3113 1978
+Q 3113 1728 3059 1483
+Q 3006 1238 2909 1013
+Q 2813 788 2675 594
+Q 2538 400 2367 259
+Q 2197 119 1997 37
+Q 1797 -44 1578 -44
+Q 1325 -44 1119 61
+Q 913 166 778 356
+L 731 159
+Q 716 78 677 39
+Q 638 0 544 0
+L 253 0
+z
+M 2047 2663
+Q 1894 2663 1739 2572
+Q 1584 2481 1442 2320
+Q 1300 2159 1176 1937
+Q 1053 1716 963 1453
+L 866 675
+Q 988 513 1155 447
+Q 1322 381 1497 381
+Q 1744 381 1942 522
+Q 2141 663 2280 886
+Q 2419 1109 2494 1384
+Q 2569 1659 2569 1928
+Q 2569 2288 2434 2475
+Q 2300 2663 2047 2663
+z
+" transform="scale(0.015625)"/>
+      <path id="Carlito-Italic-86" d="M 1088 3056
+L 856 1113
+Q 813 756 906 584
+Q 1000 413 1247 413
+Q 1394 413 1547 488
+Q 1700 563 1844 702
+Q 1988 841 2111 1037
+Q 2234 1234 2322 1478
+L 2509 3056
+L 3056 3056
+L 2688 0
+L 2416 0
+Q 2206 0 2222 197
+L 2263 756
+Q 2013 359 1697 157
+Q 1381 -44 1047 -44
+Q 847 -44 694 34
+Q 541 113 445 259
+Q 350 406 314 622
+Q 278 838 313 1113
+L 541 3056
+L 1088 3056
 z
 " transform="scale(0.015625)"/>
       <path id="Carlito-Italic-62" d="M 1191 3056
@@ -7003,64 +7079,6 @@ Q 1088 4403 1156 4372
 Q 1225 4341 1278 4287
 Q 1331 4234 1362 4164
 Q 1394 4094 1394 4013
-z
-" transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-8c" d="M 2509 2825
-Q 2500 2766 2473 2711
-Q 2447 2656 2413 2613
-L 713 428
-L 2166 428
-L 2113 0
-L 9 0
-L 34 228
-Q 41 266 67 322
-Q 94 378 131 425
-L 1834 2628
-L 409 2628
-L 466 3056
-L 2538 3056
-L 2509 2825
-z
-" transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-37" d="M 2366 0
-Q 2256 0 2218 54
-Q 2181 109 2188 188
-L 2244 838
-Q 2125 638 1984 475
-Q 1844 313 1689 197
-Q 1534 81 1365 18
-Q 1197 -44 1022 -44
-Q 619 -44 391 243
-Q 163 531 163 1081
-Q 163 1328 216 1575
-Q 269 1822 366 2047
-Q 463 2272 602 2464
-Q 741 2656 911 2797
-Q 1081 2938 1279 3019
-Q 1478 3100 1697 3100
-Q 1931 3100 2125 3011
-Q 2319 2922 2453 2759
-L 2663 4444
-L 3200 4444
-L 2653 0
-L 2366 0
-z
-M 1228 394
-Q 1378 394 1533 484
-Q 1688 575 1831 737
-Q 1975 900 2098 1122
-Q 2222 1344 2313 1606
-L 2406 2381
-Q 2288 2544 2119 2611
-Q 1950 2678 1778 2678
-Q 1613 2678 1469 2612
-Q 1325 2547 1206 2436
-Q 1088 2325 995 2173
-Q 903 2022 839 1851
-Q 775 1681 740 1497
-Q 706 1313 706 1134
-Q 706 775 842 584
-Q 978 394 1228 394
 z
 " transform="scale(0.015625)"/>
       <path id="Carlito-Italic-138" d="M 400 0
@@ -7147,42 +7165,21 @@ Q 2581 2288 2442 2475
 Q 2303 2663 2047 2663
 z
 " transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-7c" d="M 503 600
-Q 503 619 504 651
-Q 506 684 511 740
-Q 516 797 523 880
-Q 531 963 547 1081
-L 734 2600
-L 381 2600
-Q 338 2600 309 2631
-Q 281 2663 288 2722
-L 313 2941
-L 800 3006
-L 1031 3944
-Q 1047 3991 1078 4019
-Q 1109 4047 1159 4047
-L 1450 4047
-L 1322 3000
-L 2153 3000
-L 2106 2600
-L 1272 2600
-L 1088 1109
-Q 1072 988 1062 911
-Q 1053 834 1048 790
-Q 1044 747 1042 726
-Q 1041 706 1041 697
-Q 1041 547 1116 473
-Q 1191 400 1322 400
-Q 1406 400 1467 422
-Q 1528 444 1575 472
-Q 1622 500 1653 522
-Q 1684 544 1706 544
-Q 1750 544 1772 491
-L 1891 228
-Q 1741 97 1547 25
-Q 1353 -47 1156 -47
-Q 853 -47 678 115
-Q 503 278 503 600
+      <path id="Carlito-Italic-75" d="M 225 0
+L 594 3059
+L 866 3059
+Q 956 3059 1004 3014
+Q 1053 2969 1047 2875
+L 1000 2184
+Q 1125 2447 1269 2639
+Q 1413 2831 1572 2940
+Q 1731 3050 1903 3075
+Q 2075 3100 2250 3028
+L 2153 2500
+Q 1744 2659 1434 2387
+Q 1125 2116 928 1397
+L 763 0
+L 225 0
 z
 " transform="scale(0.015625)"/>
       <path id="Carlito-Italic-149" d="M 356 2031
@@ -7225,82 +7222,45 @@ L 1978 2603
 L 1166 2603
 z
 " transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-30" d="M 253 0
-L 791 4444
-L 1328 4444
-L 1063 2278
-Q 1181 2466 1318 2617
-Q 1456 2769 1606 2876
-Q 1756 2984 1920 3042
-Q 2084 3100 2253 3100
-Q 2656 3100 2884 2812
-Q 3113 2525 3113 1978
-Q 3113 1728 3059 1483
-Q 3006 1238 2909 1013
-Q 2813 788 2675 594
-Q 2538 400 2367 259
-Q 2197 119 1997 37
-Q 1797 -44 1578 -44
-Q 1325 -44 1119 61
-Q 913 166 778 356
-L 731 159
-Q 716 78 677 39
-Q 638 0 544 0
-L 253 0
+      <path id="Carlito-Italic-37" d="M 2366 0
+Q 2256 0 2218 54
+Q 2181 109 2188 188
+L 2244 838
+Q 2125 638 1984 475
+Q 1844 313 1689 197
+Q 1534 81 1365 18
+Q 1197 -44 1022 -44
+Q 619 -44 391 243
+Q 163 531 163 1081
+Q 163 1328 216 1575
+Q 269 1822 366 2047
+Q 463 2272 602 2464
+Q 741 2656 911 2797
+Q 1081 2938 1279 3019
+Q 1478 3100 1697 3100
+Q 1931 3100 2125 3011
+Q 2319 2922 2453 2759
+L 2663 4444
+L 3200 4444
+L 2653 0
+L 2366 0
 z
-M 2047 2663
-Q 1894 2663 1739 2572
-Q 1584 2481 1442 2320
-Q 1300 2159 1176 1937
-Q 1053 1716 963 1453
-L 866 675
-Q 988 513 1155 447
-Q 1322 381 1497 381
-Q 1744 381 1942 522
-Q 2141 663 2280 886
-Q 2419 1109 2494 1384
-Q 2569 1659 2569 1928
-Q 2569 2288 2434 2475
-Q 2300 2663 2047 2663
-z
-" transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-31" d="M 2519 550
-Q 2359 375 2215 261
-Q 2072 147 1926 80
-Q 1781 13 1626 -15
-Q 1472 -44 1291 -44
-Q 1022 -44 815 48
-Q 609 141 468 306
-Q 328 472 254 703
-Q 181 934 181 1213
-Q 181 1581 298 1922
-Q 416 2263 627 2525
-Q 838 2788 1130 2944
-Q 1422 3100 1772 3100
-Q 2081 3100 2289 2992
-Q 2497 2884 2656 2678
-L 2484 2472
-Q 2466 2447 2437 2431
-Q 2409 2416 2378 2416
-Q 2334 2416 2292 2453
-Q 2250 2491 2184 2537
-Q 2119 2584 2017 2621
-Q 1916 2659 1759 2659
-Q 1547 2659 1361 2548
-Q 1175 2438 1034 2242
-Q 894 2047 812 1781
-Q 731 1516 731 1209
-Q 731 1022 775 870
-Q 819 719 903 611
-Q 988 503 1114 445
-Q 1241 388 1406 388
-Q 1613 388 1752 447
-Q 1891 506 1986 578
-Q 2081 650 2148 709
-Q 2216 769 2278 769
-Q 2338 769 2381 716
-L 2519 550
-L 2519 550
+M 1228 394
+Q 1378 394 1533 484
+Q 1688 575 1831 737
+Q 1975 900 2098 1122
+Q 2222 1344 2313 1606
+L 2406 2381
+Q 2288 2544 2119 2611
+Q 1950 2678 1778 2678
+Q 1613 2678 1469 2612
+Q 1325 2547 1206 2436
+Q 1088 2325 995 2173
+Q 903 2022 839 1851
+Q 775 1681 740 1497
+Q 706 1313 706 1134
+Q 706 775 842 584
+Q 978 394 1228 394
 z
 " transform="scale(0.015625)"/>
       <path id="Carlito-Italic-68" d="M 1319 4444
@@ -7332,53 +7292,56 @@ L 1319 4444
 z
 " transform="scale(0.015625)"/>
      </defs>
-     <use xlink:href="#Carlito-Italic-75"/>
-     <use xlink:href="#Carlito-Italic-86" transform="translate(34.28125 0)"/>
-     <use xlink:href="#Carlito-Italic-473" transform="translate(85.703125 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(108.65625 0)"/>
-     <use xlink:href="#Carlito-Italic-76" transform="translate(156.40625 0)"/>
-     <use xlink:href="#Carlito-Italic-2" transform="translate(195.328125 0)"/>
-     <use xlink:href="#Carlito-Italic-75" transform="translate(217.9375 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(252.21875 0)"/>
-     <use xlink:href="#Carlito-Italic-6f" transform="translate(299.96875 0)"/>
-     <use xlink:href="#Carlito-Italic-75" transform="translate(351.28125 0)"/>
-     <use xlink:href="#Carlito-Italic-5d" transform="translate(385.5625 0)"/>
-     <use xlink:href="#Carlito-Italic-2d" transform="translate(436.984375 0)"/>
-     <use xlink:href="#Carlito-Italic-6d" transform="translate(488.40625 0)"/>
-     <use xlink:href="#Carlito-Italic-62" transform="translate(539.828125 0)"/>
-     <use xlink:href="#Carlito-Italic-8c" transform="translate(562.78125 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(600.859375 0)"/>
-     <use xlink:href="#Carlito-Italic-37" transform="translate(648.609375 0)"/>
-     <use xlink:href="#Carlito-Italic-138" transform="translate(700.03125 0)"/>
-     <use xlink:href="#Carlito-Italic-2" transform="translate(726.796875 0)"/>
-     <use xlink:href="#Carlito-Italic-6f" transform="translate(749.40625 0)"/>
-     <use xlink:href="#Carlito-Italic-72" transform="translate(800.71875 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(852.140625 0)"/>
-     <use xlink:href="#Carlito-Italic-6d" transform="translate(899.890625 0)"/>
-     <use xlink:href="#Carlito-Italic-2" transform="translate(951.3125 0)"/>
-     <use xlink:href="#Carlito-Italic-7c" transform="translate(973.921875 0)"/>
-     <use xlink:href="#Carlito-Italic-6f" transform="translate(1006.203125 0)"/>
-     <use xlink:href="#Carlito-Italic-2" transform="translate(1057.515625 0)"/>
-     <use xlink:href="#Carlito-Italic-72" transform="translate(1080.125 0)"/>
-     <use xlink:href="#Carlito-Italic-2d" transform="translate(1131.546875 0)"/>
-     <use xlink:href="#Carlito-Italic-72" transform="translate(1182.96875 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(1234.390625 0)"/>
-     <use xlink:href="#Carlito-Italic-75" transform="translate(1282.140625 0)"/>
-     <use xlink:href="#Carlito-Italic-149" transform="translate(1314.421875 0)"/>
-     <use xlink:href="#Carlito-Italic-75" transform="translate(1345.03125 0)"/>
-     <use xlink:href="#Carlito-Italic-6f" transform="translate(1379.3125 0)"/>
-     <use xlink:href="#Carlito-Italic-86" transform="translate(1430.625 0)"/>
-     <use xlink:href="#Carlito-Italic-7c" transform="translate(1482.046875 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(1514.46875 0)"/>
-     <use xlink:href="#Carlito-Italic-2" transform="translate(1562.21875 0)"/>
-     <use xlink:href="#Carlito-Italic-3d" transform="translate(1584.828125 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(1613.78125 0)"/>
-     <use xlink:href="#Carlito-Italic-3b" transform="translate(1661.53125 0)"/>
-     <use xlink:href="#Carlito-Italic-37" transform="translate(1709.28125 0)"/>
-     <use xlink:href="#Carlito-Italic-30" transform="translate(1760.703125 0)"/>
-     <use xlink:href="#Carlito-Italic-2d" transform="translate(1812.125 0)"/>
-     <use xlink:href="#Carlito-Italic-31" transform="translate(1863.546875 0)"/>
-     <use xlink:href="#Carlito-Italic-68" transform="translate(1905.15625 0)"/>
+     <use xlink:href="#Carlito-Italic-76"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(38.921875 0)"/>
+     <use xlink:href="#Carlito-Italic-473" transform="translate(86.671875 0)"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(109.625 0)"/>
+     <use xlink:href="#Carlito-Italic-31" transform="translate(157.375 0)"/>
+     <use xlink:href="#Carlito-Italic-8a1" transform="translate(198.984375 0)"/>
+     <use xlink:href="#Carlito-Italic-6f" transform="translate(254.703125 0)"/>
+     <use xlink:href="#Carlito-Italic-6d" transform="translate(306.015625 0)"/>
+     <use xlink:href="#Carlito-Italic-2" transform="translate(357.4375 0)"/>
+     <use xlink:href="#Carlito-Italic-7c" transform="translate(380.046875 0)"/>
+     <use xlink:href="#Carlito-Italic-2d" transform="translate(412.1875 0)"/>
+     <use xlink:href="#Carlito-Italic-30" transform="translate(463.609375 0)"/>
+     <use xlink:href="#Carlito-Italic-473" transform="translate(515.03125 0)"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(537.984375 0)"/>
+     <use xlink:href="#Carlito-Italic-2" transform="translate(585.734375 0)"/>
+     <use xlink:href="#Carlito-Italic-30" transform="translate(608.34375 0)"/>
+     <use xlink:href="#Carlito-Italic-86" transform="translate(659.765625 0)"/>
+     <use xlink:href="#Carlito-Italic-62" transform="translate(711.1875 0)"/>
+     <use xlink:href="#Carlito-Italic-473" transform="translate(734.140625 0)"/>
+     <use xlink:href="#Carlito-Italic-7c" transform="translate(757.09375 0)"/>
+     <use xlink:href="#Carlito-Italic-138" transform="translate(790.59375 0)"/>
+     <use xlink:href="#Carlito-Italic-2" transform="translate(817.359375 0)"/>
+     <use xlink:href="#Carlito-Italic-6f" transform="translate(839.96875 0)"/>
+     <use xlink:href="#Carlito-Italic-72" transform="translate(891.28125 0)"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(942.703125 0)"/>
+     <use xlink:href="#Carlito-Italic-6d" transform="translate(990.453125 0)"/>
+     <use xlink:href="#Carlito-Italic-2" transform="translate(1041.875 0)"/>
+     <use xlink:href="#Carlito-Italic-7c" transform="translate(1064.484375 0)"/>
+     <use xlink:href="#Carlito-Italic-6f" transform="translate(1096.765625 0)"/>
+     <use xlink:href="#Carlito-Italic-2" transform="translate(1148.078125 0)"/>
+     <use xlink:href="#Carlito-Italic-72" transform="translate(1170.6875 0)"/>
+     <use xlink:href="#Carlito-Italic-2d" transform="translate(1222.109375 0)"/>
+     <use xlink:href="#Carlito-Italic-72" transform="translate(1273.53125 0)"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(1324.953125 0)"/>
+     <use xlink:href="#Carlito-Italic-75" transform="translate(1372.703125 0)"/>
+     <use xlink:href="#Carlito-Italic-149" transform="translate(1404.984375 0)"/>
+     <use xlink:href="#Carlito-Italic-75" transform="translate(1435.59375 0)"/>
+     <use xlink:href="#Carlito-Italic-6f" transform="translate(1469.875 0)"/>
+     <use xlink:href="#Carlito-Italic-86" transform="translate(1521.1875 0)"/>
+     <use xlink:href="#Carlito-Italic-7c" transform="translate(1572.609375 0)"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(1605.03125 0)"/>
+     <use xlink:href="#Carlito-Italic-2" transform="translate(1652.78125 0)"/>
+     <use xlink:href="#Carlito-Italic-3d" transform="translate(1675.390625 0)"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(1704.34375 0)"/>
+     <use xlink:href="#Carlito-Italic-3b" transform="translate(1752.09375 0)"/>
+     <use xlink:href="#Carlito-Italic-37" transform="translate(1799.84375 0)"/>
+     <use xlink:href="#Carlito-Italic-30" transform="translate(1851.265625 0)"/>
+     <use xlink:href="#Carlito-Italic-2d" transform="translate(1902.6875 0)"/>
+     <use xlink:href="#Carlito-Italic-31" transform="translate(1954.109375 0)"/>
+     <use xlink:href="#Carlito-Italic-68" transform="translate(1995.71875 0)"/>
     </g>
    </g>
    <g id="text_21">
@@ -7887,61 +7850,6 @@ Q 463 59 425 29
 Q 388 0 331 0
 L -147 0
 L 1056 1644
-z
-" transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-8a1" d="M 341 0
-L 341 0
-z
-M 3372 2994
-L 3325 2609
-L 3006 0
-L 2472 0
-L 2794 2609
-L 1316 2609
-L 1091 766
-Q 1066 569 1141 476
-Q 1216 384 1353 384
-Q 1431 384 1492 407
-Q 1553 431 1597 457
-Q 1641 484 1672 507
-Q 1703 531 1728 531
-Q 1753 531 1767 518
-Q 1781 506 1797 481
-L 1922 228
-Q 1772 97 1575 25
-Q 1378 -47 1178 -47
-Q 838 -47 673 153
-Q 509 353 553 731
-L 784 2609
-L 441 2609
-Q 397 2609 369 2640
-Q 341 2672 347 2728
-L 372 2938
-L 850 2997
-L 1094 3947
-Q 1106 3991 1140 4019
-Q 1175 4047 1225 4047
-L 1494 4047
-L 1363 2994
-L 3372 2994
-z
-M 3616 4078
-Q 3616 3994 3580 3919
-Q 3544 3844 3486 3787
-Q 3428 3731 3351 3698
-Q 3275 3666 3194 3666
-Q 3125 3666 3067 3692
-Q 3009 3719 2967 3764
-Q 2925 3809 2900 3870
-Q 2875 3931 2875 4000
-Q 2875 4084 2909 4161
-Q 2944 4238 3001 4295
-Q 3059 4353 3132 4387
-Q 3206 4422 3287 4422
-Q 3356 4422 3417 4394
-Q 3478 4366 3522 4319
-Q 3566 4272 3591 4209
-Q 3616 4147 3616 4078
 z
 " transform="scale(0.015625)"/>
      </defs>
@@ -8681,74 +8589,6 @@ z
     </g>
    </g>
    <g id="text_47">
-    <!--   (optional) -->
-    <g style="fill: #6b7280" transform="translate(771.960156 463.877) scale(0.095 -0.095)">
-     <defs>
-      <path id="Carlito-Italic-14f" d="M 966 1328
-Q 966 1106 986 865
-Q 1006 625 1048 383
-Q 1091 141 1152 -90
-Q 1213 -322 1297 -522
-Q 1334 -613 1304 -661
-Q 1275 -709 1225 -738
-L 975 -881
-Q 847 -622 758 -345
-Q 669 -69 611 207
-Q 553 484 526 756
-Q 500 1028 500 1281
-Q 500 1706 548 2106
-Q 597 2506 725 2914
-Q 853 3322 1076 3753
-Q 1300 4184 1653 4672
-L 1875 4531
-Q 1916 4500 1933 4451
-Q 1950 4403 1891 4313
-Q 1669 3969 1497 3626
-Q 1325 3284 1206 2921
-Q 1088 2559 1027 2165
-Q 966 1772 966 1328
-z
-" transform="scale(0.015625)"/>
-      <path id="Carlito-Italic-150" d="M 1078 2463
-Q 1078 2684 1056 2925
-Q 1034 3166 992 3406
-Q 950 3647 887 3878
-Q 825 4109 747 4313
-Q 713 4403 741 4453
-Q 769 4503 819 4531
-L 1072 4675
-Q 1197 4413 1286 4138
-Q 1375 3863 1431 3584
-Q 1488 3306 1514 3036
-Q 1541 2766 1541 2513
-Q 1541 2088 1492 1686
-Q 1444 1284 1317 876
-Q 1191 469 966 37
-Q 741 -394 391 -881
-L 175 -738
-Q 131 -709 114 -661
-Q 97 -613 156 -522
-Q 375 -178 547 173
-Q 719 525 837 892
-Q 956 1259 1017 1650
-Q 1078 2041 1078 2463
-z
-" transform="scale(0.015625)"/>
-     </defs>
-     <use xlink:href="#Carlito-Italic-2"/>
-     <use xlink:href="#Carlito-Italic-2" transform="translate(22.609375 0)"/>
-     <use xlink:href="#Carlito-Italic-14f" transform="translate(45.21875 0)"/>
-     <use xlink:href="#Carlito-Italic-6f" transform="translate(75.546875 0)"/>
-     <use xlink:href="#Carlito-Italic-72" transform="translate(126.859375 0)"/>
-     <use xlink:href="#Carlito-Italic-8a1" transform="translate(177.84375 0)"/>
-     <use xlink:href="#Carlito-Italic-6f" transform="translate(233.5625 0)"/>
-     <use xlink:href="#Carlito-Italic-6d" transform="translate(284.875 0)"/>
-     <use xlink:href="#Carlito-Italic-2d" transform="translate(336.296875 0)"/>
-     <use xlink:href="#Carlito-Italic-473" transform="translate(387.71875 0)"/>
-     <use xlink:href="#Carlito-Italic-150" transform="translate(410.671875 0)"/>
-    </g>
-   </g>
-   <g id="text_48">
     <!-- 2.1 -->
     <g style="fill: #2457c5" transform="translate(704.090469 544.352) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-191"/>
@@ -8756,7 +8596,7 @@ z
      <use xlink:href="#Carlito-Bold-190" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_49">
+   <g id="text_48">
     <!-- Generic harness implements -->
     <g style="fill: #1b2430" transform="translate(727.539062 544.352) scale(0.11 -0.11)">
      <defs>
@@ -8831,7 +8671,7 @@ z
      <use xlink:href="#Carlito-Regular-76" transform="translate(1119.140625 0)"/>
     </g>
    </g>
-   <g id="text_50">
+   <g id="text_49">
     <!-- 2.1 -->
     <g style="fill: #2457c5" transform="translate(704.090469 544.352) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-191"/>
@@ -8839,7 +8679,7 @@ z
      <use xlink:href="#Carlito-Bold-190" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_51">
+   <g id="text_50">
     <!-- all knob mechanisms -->
     <g style="fill: #1b2430" transform="translate(727.539062 558.212) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-2d"/>
@@ -8863,7 +8703,7 @@ z
      <use xlink:href="#Carlito-Regular-76" transform="translate(809.1875 0)"/>
     </g>
    </g>
-   <g id="text_52">
+   <g id="text_51">
     <!-- 2.1 -->
     <g style="fill: #2457c5" transform="translate(704.090469 544.352) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-191"/>
@@ -8871,7 +8711,7 @@ z
      <use xlink:href="#Carlito-Bold-190" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_53">
+   <g id="text_52">
     <!-- contracts + synthetic fixtures; parallel with Section 1 -->
     <g style="fill: #6b7280" transform="translate(727.539062 570.136) scale(0.088 -0.088)">
      <defs>
@@ -9000,7 +8840,7 @@ z
      <use xlink:href="#Carlito-Italic-18f" transform="translate(2052.359375 0)"/>
     </g>
    </g>
-   <g id="text_54">
+   <g id="text_53">
     <!-- 2.2 -->
     <g style="fill: #2457c5" transform="translate(704.090469 627.8) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-191"/>
@@ -9008,7 +8848,7 @@ z
      <use xlink:href="#Carlito-Bold-191" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_55">
+   <g id="text_54">
     <!-- The selected corpus is integrated -->
     <g style="fill: #1b2430" transform="translate(727.539062 627.8) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-24"/>
@@ -9046,7 +8886,7 @@ z
      <use xlink:href="#Carlito-Regular-37" transform="translate(1281.140625 0)"/>
     </g>
    </g>
-   <g id="text_56">
+   <g id="text_55">
     <!-- 2.2 -->
     <g style="fill: #2457c5" transform="translate(704.090469 627.8) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-191"/>
@@ -9054,7 +8894,7 @@ z
      <use xlink:href="#Carlito-Bold-191" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_57">
+   <g id="text_56">
     <!-- and accepted -->
     <g style="fill: #1b2430" transform="translate(727.539062 641.66) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-2d"/>
@@ -9071,7 +8911,7 @@ z
      <use xlink:href="#Carlito-Regular-37" transform="translate(492.109375 0)"/>
     </g>
    </g>
-   <g id="text_58">
+   <g id="text_57">
     <!-- 2.2 -->
     <g style="fill: #2457c5" transform="translate(704.090469 627.8) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-191"/>
@@ -9079,10 +8919,88 @@ z
      <use xlink:href="#Carlito-Bold-191" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_59">
+   <g id="text_58">
     <!-- integration handoff; the L1 bundle gates only its data path -->
     <g style="fill: #6b7280" transform="translate(727.539062 653.584) scale(0.088 -0.088)">
      <defs>
+      <path id="Carlito-Italic-5d" d="M 2722 2209
+Q 2722 2059 2686 1940
+Q 2650 1822 2595 1719
+Q 2541 1616 2477 1527
+Q 2413 1438 2356 1348
+Q 2300 1259 2262 1165
+Q 2225 1072 2225 963
+Q 2225 878 2256 804
+Q 2288 731 2338 659
+Q 2388 588 2444 514
+Q 2500 441 2550 359
+Q 2600 278 2633 183
+Q 2666 88 2666 -28
+Q 2666 -241 2562 -434
+Q 2459 -628 2264 -775
+Q 2069 -922 1791 -1009
+Q 1513 -1097 1166 -1097
+Q 888 -1097 658 -1042
+Q 428 -988 265 -888
+Q 103 -788 12 -647
+Q -78 -506 -78 -338
+Q -78 -144 6 4
+Q 91 153 236 261
+Q 381 369 575 436
+Q 769 503 989 536
+Q 1209 569 1442 569
+Q 1675 569 1900 538
+Q 1869 594 1850 656
+Q 1831 719 1831 791
+Q 1831 881 1859 982
+Q 1888 1084 1959 1203
+Q 1834 1125 1686 1083
+Q 1538 1041 1347 1041
+Q 1159 1041 995 1098
+Q 831 1156 711 1268
+Q 591 1381 520 1550
+Q 450 1719 450 1944
+Q 450 2163 533 2370
+Q 616 2578 777 2740
+Q 938 2903 1175 3001
+Q 1413 3100 1722 3100
+Q 2069 3100 2328 2947
+L 3216 2947
+L 3194 2766
+Q 3188 2713 3158 2673
+Q 3128 2634 3072 2625
+L 2659 2553
+Q 2722 2400 2722 2209
+z
+M 1494 1381
+Q 1669 1381 1805 1451
+Q 1941 1522 2033 1634
+Q 2125 1747 2173 1890
+Q 2222 2034 2222 2181
+Q 2222 2447 2076 2586
+Q 1931 2725 1669 2725
+Q 1494 2725 1358 2659
+Q 1222 2594 1131 2484
+Q 1041 2375 994 2233
+Q 947 2091 947 1941
+Q 947 1669 1092 1525
+Q 1238 1381 1494 1381
+z
+M 2166 -69
+Q 2166 9 2148 73
+Q 2131 138 2106 197
+Q 1672 263 1358 247
+Q 1044 231 839 159
+Q 634 88 537 -25
+Q 441 -138 441 -269
+Q 441 -484 641 -598
+Q 841 -713 1206 -713
+Q 1422 -713 1600 -661
+Q 1778 -609 1903 -521
+Q 2028 -434 2097 -317
+Q 2166 -200 2166 -69
+z
+" transform="scale(0.015625)"/>
       <path id="Carlito-Italic-40" d="M 434 0
 L 753 2606
 L 447 2644
@@ -9201,7 +9119,7 @@ z
      <use xlink:href="#Carlito-Italic-5f" transform="translate(2307.03125 0)"/>
     </g>
    </g>
-   <g id="text_60">
+   <g id="text_59">
     <!-- 3.1 -->
     <g style="fill: #2457c5" transform="translate(704.090469 732.848) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-192"/>
@@ -9209,7 +9127,7 @@ z
      <use xlink:href="#Carlito-Bold-190" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_61">
+   <g id="text_60">
     <!-- The suites are re-recorded -->
     <g style="fill: #1b2430" transform="translate(727.539062 732.848) scale(0.11 -0.11)">
      <defs>
@@ -9249,7 +9167,7 @@ z
      <use xlink:href="#Carlito-Regular-37" transform="translate(1013.140625 0)"/>
     </g>
    </g>
-   <g id="text_62">
+   <g id="text_61">
     <!-- 3.1 -->
     <g style="fill: #2457c5" transform="translate(704.090469 732.848) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-192"/>
@@ -9257,7 +9175,7 @@ z
      <use xlink:href="#Carlito-Bold-190" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_63">
+   <g id="text_62">
     <!-- with the updated harness -->
     <g style="fill: #1b2430" transform="translate(727.539062 746.708) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-89"/>
@@ -9286,7 +9204,7 @@ z
      <use xlink:href="#Carlito-Regular-76" transform="translate(1000.171875 0)"/>
     </g>
    </g>
-   <g id="text_64">
+   <g id="text_63">
     <!-- 3.1 -->
     <g style="fill: #2457c5" transform="translate(704.090469 732.848) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-192"/>
@@ -9294,7 +9212,7 @@ z
      <use xlink:href="#Carlito-Bold-190" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_65">
+   <g id="text_64">
     <!-- waits for Topic 2's decision -->
     <g style="fill: #6b7280" transform="translate(727.539062 758.632) scale(0.088 -0.088)">
      <defs>
@@ -9397,7 +9315,7 @@ z
      <use xlink:href="#Carlito-Italic-6d" transform="translate(1019.796875 0)"/>
     </g>
    </g>
-   <g id="text_66">
+   <g id="text_65">
     <!-- 3.2 -->
     <g style="fill: #2457c5" transform="translate(704.090469 816.296) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-192"/>
@@ -9405,7 +9323,7 @@ z
      <use xlink:href="#Carlito-Bold-191" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_67">
+   <g id="text_66">
     <!-- The control tests confirm -->
     <g style="fill: #1b2430" transform="translate(727.539062 816.296) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-24"/>
@@ -9434,7 +9352,7 @@ z
      <use xlink:href="#Carlito-Regular-6c" transform="translate(933.828125 0)"/>
     </g>
    </g>
-   <g id="text_68">
+   <g id="text_67">
     <!-- 3.2 -->
     <g style="fill: #2457c5" transform="translate(704.090469 816.296) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-192"/>
@@ -9442,7 +9360,7 @@ z
      <use xlink:href="#Carlito-Bold-191" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_69">
+   <g id="text_68">
     <!-- the knobs deliver what is needed -->
     <g style="fill: #1b2430" transform="translate(727.539062 830.156) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-7c"/>
@@ -9479,7 +9397,7 @@ z
      <use xlink:href="#Carlito-Regular-37" transform="translate(1288.6875 0)"/>
     </g>
    </g>
-   <g id="text_70">
+   <g id="text_69">
     <!-- 3.3 -->
     <g style="fill: #2457c5" transform="translate(704.090469 888.656) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-192"/>
@@ -9487,7 +9405,7 @@ z
      <use xlink:href="#Carlito-Bold-192" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_71">
+   <g id="text_70">
     <!-- The revised benchmark is -->
     <g style="fill: #1b2430" transform="translate(727.539062 888.656) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-24"/>
@@ -9516,7 +9434,7 @@ z
      <use xlink:href="#Carlito-Regular-76" transform="translate(991.9375 0)"/>
     </g>
    </g>
-   <g id="text_72">
+   <g id="text_71">
     <!-- 3.3 -->
     <g style="fill: #2457c5" transform="translate(704.090469 888.656) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Bold-192"/>
@@ -9524,7 +9442,7 @@ z
      <use xlink:href="#Carlito-Bold-192" transform="translate(77.390625 0)"/>
     </g>
    </g>
-   <g id="text_73">
+   <g id="text_72">
     <!-- officially published -->
     <g style="fill: #1b2430" transform="translate(727.539062 902.516) scale(0.11 -0.11)">
      <use xlink:href="#Carlito-Regular-6f"/>
@@ -9547,7 +9465,7 @@ z
      <use xlink:href="#Carlito-Regular-37" transform="translate(705.375 0)"/>
     </g>
    </g>
-   <g id="text_74">
+   <g id="text_73">
     <!-- Measure where a campaign's -->
     <g style="fill: #0b4f3f" transform="translate(473.683125 1074.336) scale(0.105 -0.105)">
      <use xlink:href="#Carlito-Regular-18"/>
@@ -9578,7 +9496,7 @@ z
      <use xlink:href="#Carlito-Regular-76" transform="translate(1145.28125 0)"/>
     </g>
    </g>
-   <g id="text_75">
+   <g id="text_74">
     <!-- time goes today -->
     <g style="fill: #0b4f3f" transform="translate(501.860039 1087.566) scale(0.105 -0.105)">
      <use xlink:href="#Carlito-Regular-8a2"/>
@@ -9597,7 +9515,7 @@ z
      <use xlink:href="#Carlito-Regular-8b" transform="translate(602.421875 0)"/>
     </g>
    </g>
-   <g id="text_76">
+   <g id="text_75">
     <!-- Relax a condition only when -->
     <g style="fill: #0b4f3f" transform="translate(473.683125 1141.116) scale(0.105 -0.105)">
      <use xlink:href="#Carlito-Regular-21"/>
@@ -9628,7 +9546,7 @@ z
      <use xlink:href="#Carlito-Regular-6d" transform="translate(1084.40625 0)"/>
     </g>
    </g>
-   <g id="text_77">
+   <g id="text_76">
     <!-- the evidence shows no loss -->
     <g style="fill: #0b4f3f" transform="translate(475.444336 1154.346) scale(0.105 -0.105)">
      <use xlink:href="#Carlito-Regular-7c"/>
@@ -9659,7 +9577,7 @@ z
      <use xlink:href="#Carlito-Regular-76" transform="translate(1064.296875 0)"/>
     </g>
    </g>
-   <g id="text_78">
+   <g id="text_77">
     <!-- Output: revised test conditions -->
     <g style="fill: #0b4f3f" transform="translate(473.683125 1207.896) scale(0.105 -0.105)">
      <defs>
@@ -9733,7 +9651,7 @@ z
      <use xlink:href="#Carlito-Regular-76" transform="translate(1214.6875 0)"/>
     </g>
    </g>
-   <g id="text_79">
+   <g id="text_78">
     <!-- (a timing-policy change) -->
     <g style="fill: #0b4f3f" transform="translate(488.446289 1221.126) scale(0.105 -0.105)">
      <defs>
@@ -9809,7 +9727,7 @@ z
      <use xlink:href="#Carlito-Regular-151" transform="translate(942.265625 0)"/>
     </g>
    </g>
-   <g id="text_80">
+   <g id="text_79">
     <!-- Corpus + Harness in parallel -->
     <g style="fill: #6b7280" transform="translate(262.821328 596.777) scale(0.095 -0.095)">
      <defs>
@@ -9899,7 +9817,7 @@ z
      <use xlink:href="#Carlito-Italic-473" transform="translate(1101.46875 0)"/>
     </g>
    </g>
-   <g id="text_81">
+   <g id="text_80">
     <!-- parallel — start any time -->
     <g style="fill: #6b7280" transform="translate(278.354844 1137.041) scale(0.095 -0.095)">
      <defs>
@@ -9937,7 +9855,7 @@ z
      <use xlink:href="#Carlito-Italic-3b" transform="translate(955.859375 0)"/>
     </g>
    </g>
-   <g id="text_82">
+   <g id="text_81">
     <!-- Dependencies and feedback -->
     <g style="fill: #1b2430" transform="translate(646.371797 974.121) scale(0.105 -0.105)">
      <defs>
@@ -10052,7 +9970,7 @@ z
      <use xlink:href="#Carlito-Bold-68" transform="translate(1116.3125 0)"/>
     </g>
    </g>
-   <g id="text_83">
+   <g id="text_82">
     <!-- Paper routes and L1 data production may refine 1.1; recheck 1.2 and update 1.3 before -->
     <g style="fill: #1b2430" transform="translate(675.171797 1013.726) scale(0.098 -0.098)">
      <defs>
@@ -10188,7 +10106,7 @@ z
      <use xlink:href="#Carlito-Regular-3b" transform="translate(3470.3125 0)"/>
     </g>
    </g>
-   <g id="text_84">
+   <g id="text_83">
     <!-- closing them -->
     <g style="fill: #1b2430" transform="translate(675.171797 1027.046) scale(0.098 -0.098)">
      <use xlink:href="#Carlito-Regular-31"/>
@@ -10205,7 +10123,7 @@ z
      <use xlink:href="#Carlito-Regular-6c" transform="translate(438.0625 0)"/>
     </g>
    </g>
-   <g id="text_85">
+   <g id="text_84">
     <!-- Which probes separate the libraries finalizes the probe set -->
     <g style="fill: #1b2430" transform="translate(675.171797 1054.046) scale(0.098 -0.098)">
      <defs>
@@ -10322,7 +10240,7 @@ z
      <use xlink:href="#Carlito-Regular-7c" transform="translate(2323.390625 0)"/>
     </g>
    </g>
-   <g id="text_86">
+   <g id="text_85">
     <!-- An uninformative knob returns to Section 2 (mechanism 2.1 or configuration 2.2); only that -->
     <g style="fill: #1b2430" transform="translate(675.171797 1081.046) scale(0.098 -0.098)">
      <defs>
@@ -10491,7 +10409,7 @@ z
      <use xlink:href="#Carlito-Regular-7c" transform="translate(3651.640625 0)"/>
     </g>
    </g>
-   <g id="text_87">
+   <g id="text_86">
     <!-- diagnostic is re-run -->
     <g style="fill: #1b2430" transform="translate(675.171797 1094.366) scale(0.098 -0.098)">
      <use xlink:href="#Carlito-Regular-37"/>
@@ -10593,37 +10511,37 @@ C 651.055578 1093.307703 653.344969 1094.256 655.731797 1094.256
 z
 " clip-path="url(#p37d77de45c)" style="fill: #556070; stroke: #ffffff; stroke-width: 1.3; stroke-linejoin: miter"/>
    </g>
-   <g id="text_88">
+   <g id="text_87">
     <!-- a -->
     <g style="fill: #ffffff" transform="translate(975.094969 181.924) scale(0.1 -0.1)">
      <use xlink:href="#Carlito-Bold-2d"/>
     </g>
    </g>
-   <g id="text_89">
+   <g id="text_88">
     <!-- c -->
     <g style="fill: #ffffff" transform="translate(975.47075 700.72) scale(0.1 -0.1)">
      <use xlink:href="#Carlito-Bold-31"/>
     </g>
    </g>
-   <g id="text_90">
+   <g id="text_89">
     <!-- b -->
     <g style="fill: #ffffff" transform="translate(1005.120125 581.344) scale(0.1 -0.1)">
      <use xlink:href="#Carlito-Bold-30"/>
     </g>
    </g>
-   <g id="text_91">
+   <g id="text_90">
     <!-- a -->
     <g style="fill: #ffffff" transform="translate(653.263828 1020.724) scale(0.1 -0.1)">
      <use xlink:href="#Carlito-Bold-2d"/>
     </g>
    </g>
-   <g id="text_92">
+   <g id="text_91">
     <!-- b -->
     <g style="fill: #ffffff" transform="translate(653.048984 1054.384) scale(0.1 -0.1)">
      <use xlink:href="#Carlito-Bold-30"/>
     </g>
    </g>
-   <g id="text_93">
+   <g id="text_92">
     <!-- c -->
     <g style="fill: #ffffff" transform="translate(653.639609 1088.044) scale(0.1 -0.1)">
      <use xlink:href="#Carlito-Bold-31"/>
