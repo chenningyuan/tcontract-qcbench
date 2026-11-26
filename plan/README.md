@@ -7,7 +7,7 @@
 
 ## Mind map
 
-![Mind map of the revision. Topic 1, improving qcbench / zqcbench, runs Section 1 Corpus and generic Harness step 2.1 in parallel, integrates them in 2.2, then proceeds through Section 3 Test & publish. Topic 2 runs in parallel, and its decision is needed before 3.1. Dashed arrows a to c are feedback loops, explained in the map's legend.](mindmap.svg)
+![Mind map of the revision. Topic 1, improving qcbench / zqcbench, runs Section 1 Corpus and generic Harness step 2.1 in parallel, integrates them in 2.2, then proceeds through Section 3 Test & publish. Topic 2 runs in parallel, and its decision is needed before 3.1. Topic 3 adds transpose-heavy binary-contraction benchmarks in parallel. Topic 4 adds the MO-based RI-AXK algorithm in parallel; its corpus feeds 1.1 and its comparison waits for 2.2. Dashed arrows a to c are feedback loops, explained in the map's legend.](mindmap.svg)
 
 The static map shows the topics, targets, dependencies and feedback loops; it contains no hyperlinks. Use the target links below to open the requirement pages. [`mindmap.html`](mindmap.html) is a standalone static viewer for the same figure.
 
@@ -19,7 +19,7 @@ The main line. Target: both suites run on contractions whose shapes and values c
 
 **Current state.** The selection rules and the reference systems are in [`corpus/selection_rules.md`](../corpus/selection_rules.md), and [`corpus/selection/selection.csv`](../corpus/selection/selection.csv) selects 122 of the 346 pool rows. Targets 1.1 and 1.3 stay open to what [1.4](1.4-paper-route-data.md) finds.
 
-- [ ] **[1.1 Method list and case set are final](1.1-method-list-and-case-set.md)** — needs nothing; stays open to what [1.4](1.4-paper-route-data.md) finds.
+- [ ] **[1.1 Method list and case set are final](1.1-method-list-and-case-set.md)** — needs the corpus of [Topic 4](topic-4-ri-axk.md); stays open to what [1.4](1.4-paper-route-data.md) finds.
 - [ ] **[1.2 Corpus wording and notation follow the conventions](1.2-corpus-conventions.md)** — needs the candidate case table of [1.1](1.1-method-list-and-case-set.md); rechecks every later selection or transcription edit.
 - [ ] **[1.3 Reference systems fix the L1 shapes](1.3-reference-system.md)** — needs [1.1](1.1-method-list-and-case-set.md) and [1.2](1.2-corpus-conventions.md); stays open to what [1.4](1.4-paper-route-data.md) finds.
 - [ ] **[1.4 Paper routes produce the L1 data files](1.4-paper-route-data.md)** — needs [1.1](1.1-method-list-and-case-set.md), [1.2](1.2-corpus-conventions.md) and the reference declarations and extents of [1.3](1.3-reference-system.md); feeds selection corrections back to those earlier targets.
@@ -40,6 +40,14 @@ The main line. Target: both suites run on contractions whose shapes and values c
 ## Topic 2 · Test conditions cost less at unchanged reliability
 
 - [ ] **[Test conditions cost less at unchanged reliability](topic-2-cheaper-tests.md)** — needs nothing. It runs in parallel with Topic 1, whose official recording ([3.1](3.1-re-record.md)) waits for its decision.
+
+## Topic 3 · Transpose-heavy binary-contraction benchmarks
+
+- [ ] **[Transpose-heavy binary-contraction benchmarks](topic-3-transpose-heavy.md)** — needs the layout mechanics of [2.1](2.1-all-knobs.md) for integration and recording; the case set and the two reference lines can be built before it. Runs in parallel with Topic 1. Four case families (grouped, interleaved output, short leading extent, no stride-1 direction), each measured against the plain GEMM of the same `(m, n, k)` and against TBLIS on the aligned layout.
+
+## Topic 4 · MO-based RI-AXK in the bench at the efficiency of manual blocking
+
+- [ ] **[MO-based RI-AXK is in the bench at the efficiency of manual blocking](topic-4-ri-axk.md)** — needs nothing for the corpus and its route, which [1.1](1.1-method-list-and-case-set.md)–[1.4](1.4-paper-route-data.md) take as an input; the comparison needs [2.2](2.2-corpus-integration.md). Runs in parallel with Topic 1, at one frequency point.
 
 ---
 

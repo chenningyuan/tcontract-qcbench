@@ -51,7 +51,7 @@ The figure is generated from `figure/bench_blueprint/blueprint.py` in the benchm
 
 The revision plan is a list of targets, one page each under [`plan/`](plan/README.md). Section 1 belongs to the Corpus owner and Section 2 to the Harness owner; generic harness development in 2.1 runs in parallel with the corpus work, and 2.2 is their integration handoff. The static mind map shows the topics, targets, dependencies and feedback loops, with no hyperlinks; the table below reaches every requirement page directly.
 
-![Mind map of the QCbench / ZQCbench revision plan: Topic 1 with its three sections and eleven targets, Corpus and generic Harness work in parallel, Topic 2 in parallel, and the dependencies and feedback loops between the tasks](plan/mindmap.svg)
+![Mind map of the QCbench / ZQCbench revision plan: Topic 1 with its three sections and eleven targets, Corpus and generic Harness work in parallel, Topic 2 in parallel, Topic 3 adding transpose-heavy binary-contraction benchmarks in parallel, Topic 4 adding the MO-based RI-AXK algorithm in parallel, and the dependencies and feedback loops between the tasks](plan/mindmap.svg)
 
 | | Targets |
 |---|---|
@@ -59,6 +59,8 @@ The revision plan is a list of targets, one page each under [`plan/`](plan/READM
 | **Topic 1** · Section 2 · Harness | [2.1 Generic harness implements all knobs](plan/2.1-all-knobs.md) · [2.2 The selected corpus is integrated and accepted](plan/2.2-corpus-integration.md) |
 | **Topic 1** · Section 3 · Test & publish | [3.1 The suites are re-recorded with the updated harness](plan/3.1-re-record.md) · [3.2 The control tests confirm the knobs deliver what is needed](plan/3.2-control-tests.md) · [3.3 The revised benchmark is officially published](plan/3.3-official-publish.md) |
 | **Topic 2** · in parallel | [Test conditions cost less at unchanged reliability](plan/topic-2-cheaper-tests.md) |
+| **Topic 3** · in parallel | [Transpose-heavy binary-contraction benchmarks](plan/topic-3-transpose-heavy.md) |
+| **Topic 4** · in parallel | [MO-based RI-AXK is in the bench at the efficiency of manual blocking](plan/topic-4-ri-axk.md) |
 
 ## Related repositories
 

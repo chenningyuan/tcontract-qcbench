@@ -12,4 +12,4 @@
 
 ---
 
-← [3.3 The revised benchmark is officially published](3.3-official-publish.md) · [Work list](README.md)
+← [3.3 The revised benchmark is officially published](3.3-official-publish.md) · [Work list](README.md) · [Topic 3 · Transpose-heavy binary-contraction benchmarks](topic-3-transpose-heavy.md) →
