@@ -1,61 +1,59 @@
 # Topic 3 · Transpose-heavy binary-contraction benchmarks
 
-> **Parallel with Topic 1.** [Work list](README.md) · [Mind map](mindmap.html)
+> **Orthogonal to Topic 1. It is built on `tcbench`, the TCCG bench in tcontract-rs, and takes nothing from the qcbench harness.** [Work list](README.md) · [Mind map](mindmap.html)
 
-- [ ] *Needs: the layout mechanics of [2.1](2.1-all-knobs.md) for the integration and recording steps; the case set and the two references can be built before it · Owner: ______*
+- [ ] *Needs: nothing from Topic 1 · Owner: ______*
 
-**Why this topic.** Transpose-heavy binary contractions are where a contraction
-engine's layout handling decides its speed, and tcontract has no bench for them.
-No ready-made suite exists to copy: in Matthews's papers and repositories,
-transposed layouts appear only as a uniform random shuffle of index order, and
-his fixed case lists are inherited from the Tensor Contraction Benchmark (the
-TBLIS paper's Figure 8 is the TCB's `_sortedTCs` verbatim). The pieces to reuse
-are the TCB's case list and its bandwidth-to-compute ordering, his
-random-permutation generator, and TTC's 57-case design for parameterizing
-transposes. See the background pointers at the bottom.
+**Why this topic.** A contraction engine's speed on transposed layouts is
+decided by its layout handling, and `tcbench` today measures only the layouts
+the TCCG case strings happen to write. Every tensor is column-major and its
+axis order is fixed by the case, so there is no knob for the layout itself.
+The topic adds that knob and reads what it does.
 
-- **Declare the transpose knobs.** Which operands are permuted (A, B, C, or all
-  three); the permutation family (grouped, interleaved, reversed, or random with
-  a declared seed); a leading-extent ladder that goes below the register block;
-  whether any operand lacks a stride-1 direction in its streamed bundle; and the
-  shape class (compute-bound or memory-bound). Permutations are materialized
-  outside the timed region, and the realized layout and the planner route are
-  recorded per row — the mechanism of [2.1](2.1-all-knobs.md).
-- **The case set has four families.** (1) Grouped transposes, which are cheap
-  for TBLIS, as the baseline. (2) Interleaved output orders in memory-bound
-  shapes. (3) Leading extents below the register block. (4) Operands with no
-  stride-1 direction in the streamed bundle. Start from the TCB cases —
-  including `abcde-efcad-bf`, the TBLIS paper's own worst family — and from
-  seeded random permutations.
-- **Two reference lines per case.** The plain GEMM of the same `(m, n, k)`, and
-  TBLIS on the aligned layout. They separate the loss that comes from the shape
-  from the loss that comes from the transposes; without them a slow case cannot
-  be attributed.
-- **Correctness precedes timing.** Every layout variant of every case is checked
-  against an explicit-loop reference before it is timed, as in the probe work
-  that motivated this topic.
-- **Record per case** against TBLIS (v2.0-beta2) and the same-BLIS dgemm, in
-  f64 and c64, single-threaded and on the thread ladder. Raw samples are kept;
-  a run spoiled by host load is discarded, not published.
-- **Verdict per family.** Whether tcontract keeps GEMM-level performance, where
-  it loses against TBLIS, and whether the cause is the shape or the layout. A
-  loss returns to the planner mechanism ([2.1](2.1-all-knobs.md)) or to the case
-  configuration ([2.2](2.2-corpus-integration.md)); only that family is re-run.
-- **Output** — the transpose case table (seeds, extents, permutation families),
-  the recorded rows, and a per-family verdict table.
-
-**Background pointers.**
-
-- TBLIS paper, arXiv:1607.00291: §9.2 the random-permutation generator, §7.3 the
-  layout heuristics, §9.3 the fixed cases that are the TCB's `_sortedTCs`.
-- Tensor Contraction Benchmark, arXiv:1607.00145: the case list and its
-  bandwidth-to-compute ordering (`HPAC/tccg/benchmark/benchmark.py`).
-- TTC, arXiv:1603.02297: a purpose-built transpose benchmark, 19 transpositions
-  × 3 extent configurations = 57 cases, categorized stride-1 / inverse / general,
-  published at `github.com/HPAC/TTC/benchmark`.
-- Spin Summations, arXiv:1705.06661: a 21-permutation case list — permutation
-  by design, but for sums of transpositions, not for contractions.
+- **Build on `tcbench`, not on a new bench.** `benchmarks/benchmarks/tcbench`
+  in tcontract-rs already carries the 49 TCCG cases, passes each tensor's
+  extents and signed strides to every engine unchanged, times only the
+  execution, and records the planner route per row.
+- **One knob: the axis order of each tensor.** In `size_case_stressed`, let a
+  declared permutation reorder the axes of A, B and C before their layouts are
+  built. One family is added: *interleaved*, an axis order that is neither the
+  column-major order nor its reverse. Reversed is a special case of it and is
+  not a family of its own; seeded random shuffles are not added, because they
+  only sample the same space unevenly.
+- **Irregular extents are already there.** `--stress ragged` subtracts one from
+  every extent. Measured on all 49 cases (f64, one thread, 16 MiB): it moves
+  the cases with an irregular register block from 2 to 45 of 49, and slows the
+  worst case by a quarter. No separate leading-extent ladder is built.
+- **The reference lines are the existing engines.** TTGT (`--features blas`)
+  and TBLIS (`--features tblis`) run the same permuted layout as tcontract. How
+  good a layout is, is read from TBLIS's own speed on the case: its best cases
+  are the well-aligned ones. No aligned-layout arm is added, and the planner's
+  route is not used as a proxy for alignment — measured, the two disagree.
+- **What the unpermuted corpus already shows.** All 49 cases, f64, one thread,
+  16 MiB, TBLIS v2.0-beta2 on BLIS `zen3`, on a host with another CPU, so the
+  ratios stand and the absolute rates do not carry over. TBLIS is fastest on
+  the eleven `ijkl-*` contractions, 57–62 GF/s, and nine of its ten best cases
+  are among them; on them tcontract is within 0.89–0.97 of TBLIS. The planner
+  picks the copy-free GEMM route on two cases only, and one of them,
+  `aqrs-pa-pqrs` with `(m, n, k) = (48, 64000, 48)`, is among TBLIS's slowest
+  at 24 GF/s, 37 % of its best: the route follows the shape, not the alignment.
+  Over the 47 cases on the packed driver, tcontract is a median 1.19 times
+  TBLIS and slower on 15. Under `--stress ragged` the picture is close: the
+  `ijkl-*` cases sit at 0.92–1.02, the median is 1.26 and tcontract is slower
+  on 11.
+- **Correctness is the existing `verify`.** It compares the planner, the forced
+  packed driver, TTGT and TBLIS with each other and against a known-value GEMM.
+  A permuted layout is an ordinary signed-stride layout, which is what these
+  engines already cross-check.
+- **Record and report.** Run every permuted case against TBLIS and TTGT, in f64
+  and c64, single-threaded and on the thread ladder, under the procedure of
+  the tcontract-benchmark skill. Report per case and per family: the time
+  against TBLIS and TTGT, TBLIS's own rate on the case, the planner route and
+  `regular_a`.
+- **Output** — the `--permute` knob in `tcbench`, its rows for the interleaved
+  family beside the unpermuted ones, and a per-family table of time against
+  TBLIS and TTGT with the planner route.
 
 ---
 
-← [Topic 2 · Test conditions cost less at unchanged reliability](topic-2-cheaper-tests.md) · [Work list](README.md) · [Topic 4 · MO-based RI-AXK in the bench at the efficiency of manual blocking](topic-4-ri-axk.md) →
+← [Topic 2 · Test conditions cost less at unchanged reliability](topic-2-cheaper-tests.md) · [Work list](README.md) · [Topic 4 · MO-based RI-AXK, whole Algorithm 1, blocked against unblocked](topic-4-ri-axk.md) →
