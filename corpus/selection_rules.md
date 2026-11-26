@@ -675,7 +675,7 @@ compute time. The suite should measure exactly that, call overhead included.
   (2026-11-26) selects 122 of the 346 pool rows with no pair declared: 65 real
   (46 dominant, 19 signature) and 57 complex (44 dominant, 13 signature). 15 of
   them are tier 2, and five execution classes are recorded without a row. The
-  paper routes of the plan's 1.4 may still change the pool.
+  verification in the plan's 1.1 may still change the pool.
 - **One pool row is not a plain binary contraction.**
   `cd_x2camf_ccsd/fae.cd_outer_v` is written `fP,Pae->ae`: `f` occurs in the
   first operand only, so the row sums `f` inside that operand before it
@@ -703,7 +703,7 @@ compute time. The suite should measure exactly that, call overhead included.
   `corpus/resource/`.
 - **Where tier-2 rows run.** Tier 2 has no upper bound (§5.2), and its seven
   largest rows, all `cd_x2camf_ccsd_t`, need 34 312–623 518 GiB. Their host is
-  the plan's target 1.6.
+  the plan's target 1.5.
 - **Periodic loop representation.** The periodic rows stay at the diamond
   reference. What is not decided is how the harness expresses the k loop: the
   number of calls per recording and the slicing offsets into the stored tensors
