@@ -6,44 +6,23 @@ from pathlib import Path
 import numpy as np
 import pyscf
 from pyscf import gto, scf
-from scipy.constants import alpha
+from pyscf.scf import paper_somf_cpscf
+
+try:
+    from pyscf.prop.gtensor import uhf as gtensor_uhf
+except ImportError:
+    gtensor_uhf = None
 
 BASE = Path(__file__).resolve().parent
-GPRIME = 2.00231930436256 - 2
+ALPHA = paper_somf_cpscf.ALPHA
+GPRIME = paper_somf_cpscf.GPRIME
+EXCHANGE_FRACTION = .2
+ELECTRON_SPIN = .5
+LAPLACE_POINTS = ((.13, .6), (.31, .4))
 
 
 def maxdiff(a, b):
     return float(np.max(np.abs(np.asarray(a) - np.asarray(b))))
-
-
-def somf_route(gsoc, density):
-    coulomb = -alpha**2 * GPRIME / 4 * np.einsum('uvrs,rs->uv', gsoc, density)
-    exchange_first = 3 * alpha**2 * GPRIME / 8 * np.einsum(
-        'urvs,rs->uv', gsoc, density)
-    exchange_second = 3 * alpha**2 * GPRIME / 8 * np.einsum(
-        'svur,rs->uv', gsoc, density)
-    return coulomb, exchange_first, exchange_second
-
-
-def cpscf_exchange(eri, response, exchange_fraction):
-    return exchange_fraction * np.einsum('urvs,sr->uv', eri, response)
-
-
-def laplace_route(q, response_matrix, p):
-    intermediate = np.einsum('ul,lk->uk', q, response_matrix)
-    return np.einsum('uk,kv->uv', intermediate, p)
-
-
-def pseudo_densities(coefficients, nocc, occupied_weights, virtual_weights):
-    occupied = np.einsum('ui,vi->uv', coefficients[:, :nocc].conj(),
-                         coefficients[:, :nocc] * occupied_weights)
-    virtual = np.einsum('ua,va->uv', coefficients[:, nocc:].conj(),
-                        coefficients[:, nocc:] * virtual_weights)
-    return occupied, virtual
-
-
-def property_trace(spin_response, coulomb):
-    return -alpha * GPRIME / (4 * .5) * np.einsum('uv,uv->', spin_response, coulomb)
 
 
 def paper_record(filename, doi, title, pages, sha256, provenance):
@@ -65,7 +44,6 @@ def main():
     nao = mol.nao_nr()
     nocc = int(np.count_nonzero(mf.mo_occ > 0))
     nvir = nao - nocc
-    eri = mol.intor('int2e').astype(np.complex128)
     gsoc = mol.intor('int2e_p1vxp1', comp=3, aosym='s1').reshape(
         3, nao, nao, nao, nao).astype(np.complex128)
     density = mf.make_rdm1().astype(np.complex128)
@@ -73,73 +51,67 @@ def main():
     rng = np.random.default_rng(20261103)
     spin_response = .02 * (rng.standard_normal((nao, nao))
                            + 1j * rng.standard_normal((nao, nao)))
-    coulomb = []
-    exchange = []
-    exchange_first = []
-    exchange_second = []
-    trace = []
-    expected_j = np.zeros((3, nao, nao), dtype=complex)
-    expected_k_first = np.zeros((3, nao, nao), dtype=complex)
-    expected_k_second = np.zeros((3, nao, nao), dtype=complex)
-    expected_property = np.zeros(3, dtype=complex)
-    property_factor = -alpha * GPRIME / (4 * .5)
-    for component in range(3):
-        j_comp, k1_comp, k2_comp = somf_route(gsoc[component], density)
-        coulomb.append(j_comp)
-        exchange.append(k1_comp + k2_comp)
-        exchange_first.append(k1_comp)
-        exchange_second.append(k2_comp)
-        trace.append(property_trace(spin_response, j_comp))
-        for u in range(nao):
-            for v in range(nao):
-                for r in range(nao):
-                    for s in range(nao):
-                        expected_j[component, u, v] -= (
-                            alpha**2 * GPRIME / 4
-                            * gsoc[component, u, v, r, s] * density[r, s])
-                        expected_k_first[component, u, v] += (
-                            3 * alpha**2 * GPRIME / 8
-                            * gsoc[component, u, r, v, s] * density[r, s])
-                        expected_k_second[component, u, v] += (
-                            3 * alpha**2 * GPRIME / 8
-                            * gsoc[component, s, v, u, r] * density[r, s])
-                        expected_property[component] += (
-                            property_factor * spin_response[u, v]
-                            * (-alpha**2 * GPRIME / 4)
-                            * gsoc[component, u, v, r, s] * density[r, s])
-    expected_k = expected_k_first + expected_k_second
-    coulomb = np.asarray(coulomb)
-    exchange = np.asarray(exchange)
-    exchange_first = np.asarray(exchange_first)
-    exchange_second = np.asarray(exchange_second)
-    trace = np.asarray(trace)
-
-    skew_response = .02 * (rng.standard_normal((nao, nao))
-                           + 1j * rng.standard_normal((nao, nao)))
-    skew_response -= skew_response.T
-    exchange_fraction = .2
-    response_k = cpscf_exchange(eri, skew_response, exchange_fraction)
-    response_k_reference = exchange_fraction * mf.get_k(mol, skew_response.T, hermi=0)
-    response_j = mf.get_j(mol, skew_response, hermi=0)
-
+    response_density = .02 * (rng.standard_normal((nao, nao))
+                              + 1j * rng.standard_normal((nao, nao)))
+    response_density -= response_density.T
+    h_bp = .02 * (rng.standard_normal((nao, nao))
+                  + 1j * rng.standard_normal((nao, nao)))
+    coefficients = mf.mo_coeff.astype(np.complex128).copy()
     q_occ, _ = np.linalg.qr(rng.standard_normal((nocc, nocc))
                             + 1j * rng.standard_normal((nocc, nocc)))
     q_vir, _ = np.linalg.qr(rng.standard_normal((nvir, nvir))
                             + 1j * rng.standard_normal((nvir, nvir)))
-    coefficients = mf.mo_coeff.astype(np.complex128).copy()
     coefficients[:, :nocc] = coefficients[:, :nocc] @ q_occ
     coefficients[:, nocc:] = coefficients[:, nocc:] @ q_vir
-    occupied_weights = np.exp(.13 * np.arange(nocc) + .07)
-    virtual_weights = np.exp(-.07 * np.arange(nvir) - .11)
-    p, q = pseudo_densities(coefficients, nocc, occupied_weights, virtual_weights)
-    p_reference = (coefficients[:, :nocc].conj() @ np.diag(occupied_weights)
-                   @ coefficients[:, :nocc].T)
-    q_reference = (coefficients[:, nocc:].conj() @ np.diag(virtual_weights)
-                   @ coefficients[:, nocc:].T)
-    response_matrix = .02 * (rng.standard_normal((nao, nao))
-                             + 1j * rng.standard_normal((nao, nao)))
-    laplace_response = laplace_route(q, response_matrix, p)
-    laplace_reference = q @ response_matrix @ p
+
+    route = paper_somf_cpscf.SOMFCPSCF(
+        mf, mo_coeff=coefficients, exchange_fraction=EXCHANGE_FRACTION,
+        electron_spin=ELECTRON_SPIN)
+    evaluated = paper_somf_cpscf.paper_route(
+        route, LAPLACE_POINTS, h_bp, response_density, spin_response)
+
+    factor_j = -ALPHA**2 * GPRIME / 4
+    factor_k = 3 * ALPHA**2 * GPRIME / 8
+    raw_j = np.tensordot(gsoc, density, axes=([3, 4], [0, 1]))
+    raw_k_first = np.tensordot(gsoc, density, axes=([2, 4], [0, 1]))
+    raw_k_second = np.tensordot(gsoc, density, axes=([4, 1], [0, 1])).transpose(0, 2, 1)
+    expected_j = factor_j * raw_j
+    expected_k_first = factor_k * raw_k_first
+    expected_k_second = factor_k * raw_k_second
+    expected_response_k = EXCHANGE_FRACTION * mf.get_k(mol, response_density.T, hermi=0)
+    expected_property = (-ALPHA * GPRIME / (4 * ELECTRON_SPIN)
+                         * np.sum(spin_response * expected_j, axis=(1, 2)))
+
+    expected_steps = []
+    expected_laplace = np.zeros((nao, nao), dtype=np.complex128)
+    eps_f = (mf.mo_energy[nocc - 1] + mf.mo_energy[nocc]) / 2
+    for tau, weight in LAPLACE_POINTS:
+        occupied_weights = np.exp((mf.mo_energy[:nocc] - eps_f) * tau)
+        virtual_weights = np.exp(-(mf.mo_energy[nocc:] - eps_f) * tau)
+        p = (coefficients[:, :nocc].conj() @ np.diag(occupied_weights)
+             @ coefficients[:, :nocc].T)
+        q = (coefficients[:, nocc:].conj() @ np.diag(virtual_weights)
+             @ coefficients[:, nocc:].T)
+        response_matrix = -h_bp + expected_response_k
+        intermediate = q @ response_matrix
+        response = intermediate @ p
+        expected_steps.append((p, q, response_matrix, intermediate, response))
+        expected_laplace += weight * response
+
+    pseudo_occ_error = maxdiff(evaluated.steps[0].occupied_pseudo_density,
+                               expected_steps[0][0])
+    pseudo_vir_error = maxdiff(evaluated.steps[0].virtual_pseudo_density,
+                               expected_steps[0][1])
+    laplace_error = max(
+        maxdiff(step.laplace_response, expected[4])
+        for step, expected in zip(evaluated.steps, expected_steps))
+
+    properties_error = None
+    if gtensor_uhf is not None:
+        vj, vk = gtensor_uhf.get_jk(mol, (density.real / 2, density.real / 2))
+        properties_error = max(
+            maxdiff(evaluated.somf.coulomb, factor_j * vj.sum(axis=0)),
+            maxdiff(evaluated.somf.exchange, factor_k * vk.sum(axis=0)))
 
     papers = [
         paper_record(
@@ -150,33 +122,45 @@ def main():
     ]
     result = {
         'pyscf': pyscf.__version__,
+        'route': paper_somf_cpscf.ROUTE,
         'system': 'water/STO-3G with direct PySCF ERI and two-electron SOC integrals',
         'case_count': 9,
         'dimensions': {'ao': nao, 'o': nocc, 'v': nvir},
+        'laplace_points': [{'tau': tau, 'weight': weight}
+                           for tau, weight in LAPLACE_POINTS],
         'papers': papers,
         'equation_provenance': {
             'GVO2019': 'SOMF Eqs. (9)-(10), DL-CPSCF Eqs. (18)-(20) and (23), SOMF-J property Eq. (26).',
         },
         'two_electron_tensors': 'Ordinary ERI and two-electron SOC integral are taken directly from PySCF int2e and int2e_p1vxp1; no auxiliary index, factorization, or integral reconstruction enters the route.',
-        'somf_coulomb_maxdiff': maxdiff(coulomb, expected_j),
-        'somf_exchange_first_maxdiff': maxdiff(exchange_first, expected_k_first),
-        'somf_exchange_second_maxdiff': maxdiff(exchange_second, expected_k_second),
-        'somf_exchange_maxdiff': maxdiff(exchange, expected_k),
-        'somf_property_absdiff': float(np.max(np.abs(trace - expected_property))),
-        'cpscf_exchange_maxdiff': maxdiff(response_k, response_k_reference),
-        'cpscf_skew_transpose_maxdiff': maxdiff(skew_response, -skew_response.T),
-        'cpscf_coulomb_maxabs': float(np.max(np.abs(response_j))),
-        'cpscf_exchange_norm': float(np.linalg.norm(response_k)),
-        'pseudo_density_occupied_maxdiff': maxdiff(p, p_reference),
-        'pseudo_density_virtual_maxdiff': maxdiff(q, q_reference),
-        'laplace_response_maxdiff': maxdiff(laplace_response, laplace_reference),
+        'somf_coulomb_maxdiff': maxdiff(evaluated.somf.coulomb, expected_j),
+        'somf_exchange_first_maxdiff': maxdiff(evaluated.somf.exchange_first,
+                                               expected_k_first),
+        'somf_exchange_second_maxdiff': maxdiff(evaluated.somf.exchange_second,
+                                                expected_k_second),
+        'somf_exchange_maxdiff': maxdiff(
+            evaluated.somf.exchange, expected_k_first + expected_k_second),
+        'somf_property_absdiff': float(np.max(np.abs(evaluated.property - expected_property))),
+        'cpscf_exchange_maxdiff': maxdiff(evaluated.steps[0].exchange_response,
+                                          expected_response_k),
+        'cpscf_skew_transpose_maxdiff': maxdiff(response_density, -response_density.T),
+        'cpscf_coulomb_maxabs': float(np.max(np.abs(mf.get_j(mol, response_density, hermi=0)))),
+        'cpscf_exchange_norm': float(np.linalg.norm(evaluated.steps[0].exchange_response)),
+        'pseudo_density_occupied_maxdiff': pseudo_occ_error,
+        'pseudo_density_virtual_maxdiff': pseudo_vir_error,
+        'laplace_response_maxdiff': max(maxdiff(evaluated.laplace_response, expected_laplace),
+                                        laplace_error),
         'soc_integral_norm': float(np.linalg.norm(gsoc)),
+        'properties_available': gtensor_uhf is not None,
+        'properties_somf_jk_maxdiff': properties_error,
+        'direct_reference': 'Independent tensordot and matrix-product contractions, PySCF get_k, and properties.gtensor.uhf.get_jk when available.',
         'formal_unscreened_scaling': 'Four SOMF/CPSCF density contractions cost ao^4 MACs; CPSCF Eq. 23 is iterative.',
         'scope': 'Direct four-index SOMF/CPSCF density contractions only; no screening, density-first schedule, XC-kernel quadrature, GIAO derivative terms, iterative response solver, or complete g-tensor assembly.',
     }
     error_keys = [key for key in result
                   if key.endswith(('maxdiff', 'absdiff', 'maxabs'))]
     result['passed'] = (all(result[key] < 1e-9 for key in error_keys)
+                        and (properties_error is None or properties_error < 1e-9)
                         and result['cpscf_exchange_norm'] > 1e-8
                         and result['soc_integral_norm'] > 1e-8)
     (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
