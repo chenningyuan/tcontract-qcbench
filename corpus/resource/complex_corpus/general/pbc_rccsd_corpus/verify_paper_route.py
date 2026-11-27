@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 import io
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
-from pyscf.pbc.cc import kccsd_rhf
+import pyscf
+from pyscf.pbc.cc import kccsd_rhf, paper_kccsd_rhf
 
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-sys.path.insert(0, str(BASE))
 from periodic_reference import maxdiff
-from rccsd_paper import direct_t2_residual, direct_t1_native, ground_energy
 
 
 class DummyRCC:
@@ -157,61 +158,59 @@ def native_inputs(full, fock, t1, t2, mo_energy, table):
     return cc, eris, nt1, nt2
 
 
-def collect_updates(values1, values2, mo_energy, table):
-    nkpts = values1.shape[0]
-    nocc, nvir = values1.shape[1:]
-    nmo = nocc + nvir
-    out1 = np.zeros((nkpts * nocc, nkpts * nvir), dtype=complex)
-    out2 = np.zeros((nkpts * nocc, nkpts * nocc, nkpts * nvir, nkpts * nvir), dtype=complex)
-    d1 = mo_energy[:nocc, None] - mo_energy[None, nocc:]
-    for ki in range(nkpts):
-        out1[ki * nocc:(ki + 1) * nocc, ki * nvir:(ki + 1) * nvir] = values1[ki] * d1
-        for kj in range(nkpts):
-            for ka in range(nkpts):
-                kb = table[ki, ka, kj]
-                d2 = (mo_energy[:nocc, None, None, None]
-                      + mo_energy[None, :nocc, None, None]
-                      - mo_energy[None, None, nocc:, None]
-                      - mo_energy[None, None, None, nocc:])
-                out2[ki * nocc:(ki + 1) * nocc,
-                     kj * nocc:(kj + 1) * nocc,
-                     ka * nvir:(ka + 1) * nvir,
-                     kb * nvir:(kb + 1) * nvir] = values2[ki, kj, ka] * d2
-    return out1, out2
+def recorded_binary_error(outdir, calls):
+    error = 0.0
+    for call in calls:
+        arrays = [np.load(os.path.join(outdir, call[role]['file']))
+                  for role in ('A', 'B', 'C')]
+        evaluated = np.einsum(call['equation'], arrays[0], arrays[1])
+        error = max(error, maxdiff(evaluated, arrays[2]))
+    return error
 
 
-def check_fixture(nkpts):
+def check_fixture(nkpts, record=False):
     full, fock, t1, t2, mo_energy, table = make_fixture(nkpts)
     cc, eris, nt1, nt2 = native_inputs(full, fock, t1, t2, mo_energy, table)
-    new1, new2 = kccsd_rhf.update_amps(cc, nt1.copy(), nt2.copy(), eris)
-    _, ref2 = collect_updates(new1, new2, mo_energy, table)
-    nocc = cc.nocc
-    nvir = cc.nmo - nocc
-    nmo = cc.nmo
-    order = np.array([k * nmo + p for k in range(nkpts) for p in range(nocc)]
-                     + [k * nmo + nocc + p for k in range(nkpts) for p in range(nvir)])
-    direct_full = full[np.ix_(order, order, order, order)]
-    direct_fock = fock[np.ix_(order, order)]
-    r1 = direct_t1_native(nt1, nt2, eris, table, mo_energy)
-    ref1 = new1 * (mo_energy[:nocc, None] - mo_energy[None, nocc:])
-    r2 = direct_t2_residual(t1, t2, direct_full, direct_fock, table)
-    energy = ground_energy(t1, t2, direct_full, direct_fock, nkpts)
+    cc.ccsd_route = 'pyscf'
+    cc.binary_backend = None
+    cc._binary_recorder = None
+    cc._paper_route_info = {}
+    ref1, ref2 = kccsd_rhf.update_amps(cc, nt1.copy(), nt2.copy(), eris)
     reference_energy = kccsd_rhf.energy(cc, nt1, nt2, eris)
-    return {
-        't1_update_maxdiff': maxdiff(r1, ref1),
-        't2_update_maxdiff': maxdiff(r2, ref2),
+    if record:
+        with tempfile.TemporaryDirectory() as tmp:
+            with paper_kccsd_rhf.BinaryRecorder(cc, tmp, print_calls=False) as rec:
+                new1, new2 = paper_kccsd_rhf.update_amps(cc, nt1, nt2, eris)
+                energy = paper_kccsd_rhf.energy_complex(cc, nt1, nt2, eris)
+            recorded_error = recorded_binary_error(tmp, rec.calls)
+            recorded_cases = sorted(call['case'] for call in rec.calls)
+            recorded_counts = dict(rec.n_calls_per_case)
+    else:
+        new1, new2 = paper_kccsd_rhf.update_amps(cc, nt1, nt2, eris)
+        energy = paper_kccsd_rhf.energy_complex(cc, nt1, nt2, eris)
+    result = {
+        't1_update_maxdiff': maxdiff(new1, ref1),
+        't2_update_maxdiff': maxdiff(new2, ref2),
         'ccsd_energy_real_absdiff': abs(energy.real - reference_energy.real),
         'ccsd_energy_absdiff': abs(complex(energy - reference_energy)),
-        'dimensions': {'o': t1.shape[0], 'v': t1.shape[1],
+        'dimensions': {'o': nkpts * cc.nocc, 'v': nkpts * (cc.nmo - cc.nocc),
                        'naux': 0, 'nk': nkpts},
     }
+    if record:
+        result.update(recorded_cases=recorded_cases,
+                      recorded_n_contractions=rec.n_calls,
+                      recorded_n_calls_per_case=recorded_counts,
+                      recorded_binary_maxdiff=recorded_error)
+    return result
 
 
 def main():
     unit = check_fixture(1)
-    periodic = check_fixture(2)
+    periodic = check_fixture(2, record=True)
     result = {
-        'pyscf': '2.14.0',
+        'pyscf': pyscf.__version__,
+        'route': paper_kccsd_rhf.ROUTE,
+        'case_count': len(paper_kccsd_rhf.CASES),
         'system': 'synthetic closed-shell momentum-conserving full-integral tensors',
         'tensor_normalization': 'Hirata K scalings: ERIs and T2 ~ K^-1, T1 and Fock ~ K^0',
         'unit_weight_t1_update_maxdiff': unit['t1_update_maxdiff'],
@@ -222,16 +221,21 @@ def main():
         'kpoint_ccsd_energy_real_absdiff': periodic['ccsd_energy_real_absdiff'],
         'ccsd_energy_absdiff': periodic['ccsd_energy_absdiff'],
         'dimensions': periodic['dimensions'],
+        'recorded_cases': periodic['recorded_cases'],
+        'recorded_n_contractions': periodic['recorded_n_contractions'],
+        'recorded_n_calls_per_case': periodic['recorded_n_calls_per_case'],
+        'recorded_binary_maxdiff': periodic['recorded_binary_maxdiff'],
         'integral_route': 'direct full-integral evaluation without an RI/DF approximation',
         'scope': 'spin-restricted non-RI periodic CCSD residual and correlation energy',
         'literature_source': 'HPTB2004 Eqs. (23), (32), and (35)-(45)',
         'passed': False,
     }
-    result['passed'] = all(result[key] < 1e-8 for key in
-                           ('unit_weight_t1_update_maxdiff', 'unit_weight_t2_update_maxdiff',
-                            'unit_weight_ccsd_energy_real_absdiff',
-                            'kpoint_t1_update_maxdiff', 'kpoint_t2_update_maxdiff',
-                            'kpoint_ccsd_energy_real_absdiff'))
+    error_keys = ('unit_weight_t1_update_maxdiff', 'unit_weight_t2_update_maxdiff',
+                  'unit_weight_ccsd_energy_real_absdiff', 'kpoint_t1_update_maxdiff',
+                  'kpoint_t2_update_maxdiff', 'kpoint_ccsd_energy_real_absdiff',
+                  'recorded_binary_maxdiff')
+    result['passed'] = bool(all(result[key] < 1e-8 for key in error_keys)
+                            and result['recorded_cases'] == sorted(paper_kccsd_rhf.CASES))
     (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))
     if not result['passed']:

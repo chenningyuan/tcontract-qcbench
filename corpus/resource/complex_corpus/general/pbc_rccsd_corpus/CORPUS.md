@@ -42,9 +42,9 @@ paper's own algebra defines them as a single vertex:
 Two further pairs are collected because the second printed term is exactly a
 transpose of the first: `woooo.t1` (the `(k<->l, i<->j)` transpose) and
 `wvvvv.t1` (the `(a<->b, c<->d)` transpose). The expanded equations are
-recorded in `also_equations`, so the coverage check still matches the literal
-`rccsd_paper.py` route (the tau rows' two pieces share one equation string, so
-their alias repeats it). Note that the complex periodic ERIs retain only
+recorded in `also_equations`, so the coverage check also validates the expanded
+pieces in the fork's `paper_kccsd_rhf.py` route (the tau rows' two pieces share
+one equation string, so their alias repeats it). Note that the complex periodic ERIs retain only
 `v^{ij}_{ab} = v^{ji}_{ba}`; the paper explicitly drops the fourfold
 permutation symmetry, so `W_akci` is **not** the `i<->c` transpose of
 `W_akic` and the t2 `chi_ic`/`chi_ci` terms are not interchangeable.
@@ -118,19 +118,22 @@ sorted by degree, occupied exponent, auxiliary exponent, and AO exponent. Exact
 
 The verifier uses deterministic, momentum-conserving complex closed-shell
 full-integral tensors with `o=2` occupied and `v=3` virtual spatial orbitals per
-k point. It compares the native T1 and T2 routines with PySCF 2.14.0
+k point. The opt-in `pyscf.pbc.cc.paper_kccsd_rhf` route on the
+`qcbench-pyscf-routes` fork is compared with native PySCF 2.14.0
 `kccsd_rhf.update_amps` at `Nk=1` and `Nk=2`, including off-diagonal momentum
 blocks. It also compares the real correlation energy with `kccsd_rhf.energy`.
+Recording the two-k-point update and energy captures
+376 contractions and all 40 cases.
 
-- Unit-weight T1/T2 update errors: 6.133174e-19, 1.250927e-17.
-- Unit-weight real-energy error: 0.000000e+00 hartree.
-- Two-k-point T1/T2 update errors: 6.133174e-19, 1.551584e-17.
-- Two-k-point real-energy error: 8.673617e-19 hartree.
+- Unit-weight T1/T2 update errors: 3.686287e-18, 7.208110e-18.
+- Unit-weight real-energy error: 5.421011e-20 hartree.
+- Two-k-point T1/T2 update errors: 2.356114e-18, 3.604055e-18.
+- Two-k-point real-energy error: 2.168404e-19 hartree.
+- Reloaded recorded-binary error: 0.000000e+00.
 - Dimensions (`o`, `v`, `naux`, `Nk`): 4, 6, 0, 2.
 - Passed: `True` (energy criteria use the real part).
 
-`build_corpus.py` checks exact literal-einsum coverage for the native T1 binary
-implementation, T2 residual, F/L/W intermediates, and energy; the expanded
-pieces of the collected rows are entered through `also_equations`. The native
-T1 reference includes the paper's conditional outer-product insertions and
-serves as an independent check of the lowered equations.
+`build_corpus.py` validates every case, executable binary call, CSV equation,
+and expanded alias in the fork's `pyscf/pbc/cc/paper_kccsd_rhf.py`. The runtime
+manifest separately verifies that all 40 cases are actually recorded with
+per-cell orbital shapes and momentum tuples stored as metadata.
