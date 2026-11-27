@@ -1,5 +1,6 @@
 {
   "pyscf": "2.14.0",
+  "route": "Direct SOMF/DL-CPSCF paper route (GVO2019, Eqs. 9-10, 18-20, 23, 26)",
   "system": "water/STO-3G with direct PySCF ERI and two-electron SOC integrals",
   "case_count": 9,
   "dimensions": {
@@ -7,6 +8,16 @@
     "o": 5,
     "v": 2
   },
+  "laplace_points": [
+    {
+      "tau": 0.13,
+      "weight": 0.6
+    },
+    {
+      "tau": 0.31,
+      "weight": 0.4
+    }
+  ],
   "papers": [
     {
       "file": "papers/glasbrenner_2019_somf_cpscf.pdf",
@@ -21,19 +32,22 @@
     "GVO2019": "SOMF Eqs. (9)-(10), DL-CPSCF Eqs. (18)-(20) and (23), SOMF-J property Eq. (26)."
   },
   "two_electron_tensors": "Ordinary ERI and two-electron SOC integral are taken directly from PySCF int2e and int2e_p1vxp1; no auxiliary index, factorization, or integral reconstruction enters the route.",
-  "somf_coulomb_maxdiff": 5.293955920339377e-23,
+  "somf_coulomb_maxdiff": 1.0587911840678754e-22,
   "somf_exchange_first_maxdiff": 1.9852334701272664e-23,
-  "somf_exchange_second_maxdiff": 2.6469779601696886e-23,
-  "somf_exchange_maxdiff": 3.970466940254533e-23,
-  "somf_property_absdiff": 1.456981458901929e-28,
-  "cpscf_exchange_maxdiff": 8.673617379884035e-18,
+  "somf_exchange_second_maxdiff": 1.3234889800848443e-23,
+  "somf_exchange_maxdiff": 2.6469779601696886e-23,
+  "somf_property_absdiff": 6.567361529221678e-14,
+  "cpscf_exchange_maxdiff": 9.813077866773595e-18,
   "cpscf_skew_transpose_maxdiff": 0.0,
   "cpscf_coulomb_maxabs": 0.0,
   "cpscf_exchange_norm": 0.034625702476532724,
-  "pseudo_density_occupied_maxdiff": 6.661348483929073e-16,
-  "pseudo_density_virtual_maxdiff": 1.2738115944464653e-16,
-  "laplace_response_maxdiff": 2.834416366854899e-17,
+  "pseudo_density_occupied_maxdiff": 1.1368081393653803e-16,
+  "pseudo_density_virtual_maxdiff": 2.3714374201337736e-16,
+  "laplace_response_maxdiff": 1.939479807224432e-17,
   "soc_integral_norm": 9.466617437509846,
+  "properties_available": true,
+  "properties_somf_jk_maxdiff": 2.117582368135751e-22,
+  "direct_reference": "Independent tensordot and matrix-product contractions, PySCF get_k, and properties.gtensor.uhf.get_jk when available.",
   "formal_unscreened_scaling": "Four SOMF/CPSCF density contractions cost ao^4 MACs; CPSCF Eq. 23 is iterative.",
   "scope": "Direct four-index SOMF/CPSCF density contractions only; no screening, density-first schedule, XC-kernel quadrature, GIAO derivative terms, iterative response solver, or complete g-tensor assembly.",
   "passed": true

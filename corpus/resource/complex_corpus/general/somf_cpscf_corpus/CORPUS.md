@@ -87,26 +87,30 @@ numerically, so the normalization changes no arithmetic.
 
 ## Numerical verification
 
-Water/STO-3G is used with one numerical thread. PySCF `int2e` and
-`int2e_p1vxp1` supply the two four-index tensors, and explicit four-loop GVO
-expressions check every SOMF density contraction and the property trace. PySCF
-`get_k` checks the CPSCF exchange and its prefactor with a complex
+Water/STO-3G is used with one numerical thread. The opt-in
+`pyscf.scf.paper_somf_cpscf` route on the `qcbench-pyscf-routes` fork evaluates
+three SOC components and two Laplace points (22 contractions). Independent
+tensordot expressions check every SOMF density contraction and the property
+trace. PySCF `get_k` checks the CPSCF exchange and its prefactor with a complex
 skew-transpose response; the complex Coulomb response remains zero. Matrix
 products independently check both complex pseudo-densities and the Laplace
-route.
+route. `properties.gtensor.uhf.get_jk` provides a second SOMF reference when
+available.
 
-- SOMF Coulomb error: 5.293956e-23.
-- SOMF exchange first/second errors: 1.985233e-23 / 2.646978e-23.
-- SOMF exchange-sum error: 3.970467e-23.
-- SOMF property-trace error: 1.456981e-28.
-- CPSCF exchange-response error: 8.673617e-18.
+- SOMF Coulomb error: 1.058791e-22.
+- SOMF exchange first/second errors: 1.985233e-23 / 1.323489e-23.
+- SOMF exchange-sum error: 2.646978e-23.
+- SOMF property-trace error: 6.567362e-14.
+- CPSCF exchange-response error: 9.813078e-18.
 - Maximum skew-response Coulomb element: 0.000000e+00.
 - Skew-response exchange norm: 3.462570e-02.
 - Two-electron SOC integral norm: 9.466617e+00.
-- Occupied/virtual pseudo-density errors: 6.661348e-16 / 1.273812e-16.
-- Laplace-response error: 2.834416e-17.
+- Occupied/virtual pseudo-density errors: 1.136808e-16 / 2.371437e-16.
+- Laplace-response error: 1.939480e-17.
+- PySCF-properties SOMF J/K error: 2.117582e-22.
 - Passed: `True`.
 
-`build_corpus.py` checks exact literal-einsum coverage of the GVO density
-contractions. This is a verified transcription of the direct SOMF/CPSCF
-density-contraction route, not a claim of a complete g-tensor calculation.
+`build_corpus.py` checks exact binary-call coverage of the GVO density
+contractions in the fork's `pyscf/scf/paper_somf_cpscf.py`. This is a verified
+transcription of the direct SOMF/CPSCF density-contraction route, not a claim
+of a complete g-tensor calculation.

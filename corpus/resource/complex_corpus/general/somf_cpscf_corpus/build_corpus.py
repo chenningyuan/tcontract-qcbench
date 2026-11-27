@@ -1,12 +1,26 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
 
+from pyscf.scf import paper_somf_cpscf
+
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+from binary_case import Corpus, assert_exact_coverage, reference_dims
+
+
+def route_equations():
+    tree = ast.parse(Path(paper_somf_cpscf.__file__).read_text())
+    equations = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            equations.append(paper_somf_cpscf.CASES[node.args[1].value].equation)
+    return equations
 
 
 def build():
@@ -47,11 +61,7 @@ def build():
           'g^SOMF-J_pq = -alpha*gprime/(4*S) sum_uv P^spin,Bp_uv J^SOMF,q_uv',
           'uv,uv->', coefficient='-1/4',
           transform='A=perturbed spin density; B=named SOMF-J intermediate from GVO Eq. 9; take the physical real part; times the paper constants alpha*gprime/S')
-    equations = literal_equations(
-        BASE / 'verify_paper_route.py',
-        functions=('somf_route', 'cpscf_exchange', 'laplace_route',
-                   'pseudo_densities', 'property_trace'))
-    assert_exact_coverage(c.cases, equations)
+    assert_exact_coverage(c.cases, route_equations())
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -61,6 +71,11 @@ def main():
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
     assert v['case_count'] == len(c.cases)
+    if v['properties_available']:
+        properties_report = ("- PySCF-properties SOMF J/K error: "
+                             f"{v['properties_somf_jk_maxdiff']:.6e}.")
+    else:
+        properties_report = '- PySCF-properties reference: unavailable.'
     text = f'''# SOMF/CPSCF complex binary contraction corpus
 
 ## Scope and provenance
@@ -140,13 +155,15 @@ numerically, so the normalization changes no arithmetic.
 
 ## Numerical verification
 
-Water/STO-3G is used with one numerical thread. PySCF `int2e` and
-`int2e_p1vxp1` supply the two four-index tensors, and explicit four-loop GVO
-expressions check every SOMF density contraction and the property trace. PySCF
-`get_k` checks the CPSCF exchange and its prefactor with a complex
+Water/STO-3G is used with one numerical thread. The opt-in
+`pyscf.scf.paper_somf_cpscf` route on the `qcbench-pyscf-routes` fork evaluates
+three SOC components and two Laplace points (22 contractions). Independent
+tensordot expressions check every SOMF density contraction and the property
+trace. PySCF `get_k` checks the CPSCF exchange and its prefactor with a complex
 skew-transpose response; the complex Coulomb response remains zero. Matrix
 products independently check both complex pseudo-densities and the Laplace
-route.
+route. `properties.gtensor.uhf.get_jk` provides a second SOMF reference when
+available.
 
 - SOMF Coulomb error: {v['somf_coulomb_maxdiff']:.6e}.
 - SOMF exchange first/second errors: {v['somf_exchange_first_maxdiff']:.6e} / {v['somf_exchange_second_maxdiff']:.6e}.
@@ -158,11 +175,13 @@ route.
 - Two-electron SOC integral norm: {v['soc_integral_norm']:.6e}.
 - Occupied/virtual pseudo-density errors: {v['pseudo_density_occupied_maxdiff']:.6e} / {v['pseudo_density_virtual_maxdiff']:.6e}.
 - Laplace-response error: {v['laplace_response_maxdiff']:.6e}.
+{properties_report}
 - Passed: `{v['passed']}`.
 
-`build_corpus.py` checks exact literal-einsum coverage of the GVO density
-contractions. This is a verified transcription of the direct SOMF/CPSCF
-density-contraction route, not a claim of a complete g-tensor calculation.
+`build_corpus.py` checks exact binary-call coverage of the GVO density
+contractions in the fork's `pyscf/scf/paper_somf_cpscf.py`. This is a verified
+transcription of the direct SOMF/CPSCF density-contraction route, not a claim
+of a complete g-tensor calculation.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} SOMF/CPSCF cases')
