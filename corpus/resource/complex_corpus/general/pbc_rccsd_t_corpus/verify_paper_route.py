@@ -1,37 +1,30 @@
 #!/usr/bin/env python3
-"""Verify the periodic k-point RCCSD(T) route of Ye & Berkelbach,
-arXiv:2407.11258 / J. Chem. Theory Comput. 20, 8948 (2024), Eqs. (16) and
-(S1)-(S3) of the supplement, in the canonical limit (full orbital domains).
+"""Verify the fork's canonical periodic RCCSD(T) paper route.
 
-Four arms, all against PySCF's kccsd_t_rhf_slow (independent module):
+The four-case route implements Ye & Berkelbach, arXiv:2407.11258 / JCTC 20,
+8948 (2024), Eqs. (16) and (S1)-(S3), against kccsd_t_rhf_slow. Synthetic
+complex/real and physical Gamma energies are checked. On a physical two-k-point
+mesh every native W/V sector is compared directly, the full energy is evaluated,
+and all four recorded binaries are reloaded. The route is restricted to canonical
+HF references; native PySCF's non-HF fov*t2 term is outside the four-row corpus.
 
-  1. Gamma mesh, synthetic complex fixture: the printed binaries with the
-     paper-faithful reading V_pqrs = <pr||qs>, full Eq. (16) energy.
-  2. Gamma mesh, synthetic real fixture: same.
-  3. Gamma mesh, physical He2 cell, converged KRCCSD amplitudes: printed
-     binaries on the reference implementation's own ERI blocks.
-  4. Two-point mesh, physical He2 cell, converged KRCCSD amplitudes:
-     (a) TERM BY TERM, at every momentum-conserving k-sextuple, each printed
-         binary against the reference's per-sector piece;
-     (b) the full Eq. (16) energy of the dense supercell form.
-
-ERI convention, read off pyscf/pbc/cc/kccsd_rhf.py: blocks are CHEMISTS
-DIRECT (pq|rs); there is no antisymmetrization in the eris, it is applied at
-each use site (.conj() + transpose), exactly as Eq. (S2) does with P^abc_ijk.
-Storage rule for every block:
+ERI convention: blocks are chemists direct (pq|rs),
     BLOCK[K1,K2,K3][i1,i2,i3,i4] = (i1@K1 i2@K2 | i3@K3 i4@K4),
-    K4 = kconserv[K1,K3,K2]          (k1 + k2 = k3 + k4)
-so block axes are (p,r,q,s) of the chemists integral, and the paper's
-subscript order (p,q,r,s) sits on block axes (1,3,2,4).
+    K4 = kconserv[K1,K3,K2].
+Antisymmetrization and simultaneous momentum/orbital permutations are explicit
+in the route. The energy uses the equivalent signed-D pw/rw lowering.
 """
 import itertools
 import json
+import os
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pyscf
 from pyscf.pbc import gto as pgto, scf as pscf, cc as pcc
-from pyscf.pbc.cc import kccsd_rhf, kccsd_t_rhf_slow
+from pyscf.pbc.cc import kccsd_rhf, kccsd_t_rhf_slow, paper_kccsd_t_rhf
 from pyscf.pbc.lib import kpts_helper
 
 NOCC, NVIR = 2, 3
@@ -136,15 +129,18 @@ def synthetic_arm(complex_data):
     rng = np.random.default_rng(20261122)
     full, mo_energy, t1, t2 = make_fixture(rng, complex_data)
     cell = pgto.Cell()
-    cell.atom = 'Be 0 0 0'
-    cell.basis = 'sto-3g'
+    cell.atom = 'He 0 0 0'
+    cell.basis = 'gth-szv'
+    cell.pseudo = 'gth-pade'
     cell.a = np.eye(3) * 4.0
+    cell.mesh = [5] * 3
     cell.verbose = 0
     cell.build()
     kmf = pscf.KRHF(cell, kpts=cell.make_kpts([1, 1, 1]), exxdiv=None)
-    kmf.verbose = 0
-    kmf.kernel()
     cc = kccsd_rhf.RCCSD(kmf)
+    cc.mo_occ = np.array([[2] * NOCC + [0] * NVIR])
+    cc.mo_energy = mo_energy[None]
+    cc.mo_coeff = np.eye(NMO)[None]
     eris = SimpleNamespace()
     eris.mo_energy = mo_energy[None, :]
     eris.fock = np.array([np.diag(mo_energy)])
@@ -157,7 +153,7 @@ def synthetic_arm(complex_data):
     t2k = np.zeros((1, 1, 1) + t2.shape, dtype=complex)
     t2k[0, 0, 0] = t2
     ref = kccsd_t_rhf_slow.kernel(cc, eris=eris, t1=t1[None], t2=t2k, verbose=0)
-    route = paper_route(*interleaved_operands(full, NOCC), mo_energy, t1, t2, NOCC)
+    route = paper_kccsd_t_rhf.kernel_complex(cc, eris, t1[None], t2k, verbose=0)
     return abs(route.real - ref), ref, route
 
 
@@ -200,107 +196,82 @@ def physical_gamma_arm():
     cc, eris, t1k, t2k = converged_krccsd(he2_cell(1), 1)
     ref = kccsd_t_rhf_slow.kernel(cc, eris=eris, t1=t1k, t2=t2k, verbose=0)
     nocc, nvir = eris.oooo.shape[3], eris.vovv.shape[3]
-    kc1 = np.zeros((1, 1, 1), dtype=int)
-    route = paper_route(*block_operands(eris, kc1, 1, nocc, nvir),
-                        np.asarray(eris.mo_energy[0]), t1k[0], t2k[0, 0, 0], nocc)
+    route = paper_kccsd_t_rhf.kernel_complex(cc, eris, t1k, t2k, verbose=0)
     return abs(route.real - ref), ref, route, nocc, nvir
 
 
 # --------------------------------------------------------------------------
 # arm 4: two-point mesh
 # --------------------------------------------------------------------------
+def recorded_binary_error(outdir, calls):
+    error = 0.0
+    for call in calls:
+        arrays = [np.load(os.path.join(outdir, call[role]['file']))
+                  for role in ('A', 'B', 'C')]
+        evaluated = np.einsum(call['equation'], arrays[0], arrays[1])
+        error = max(error, float(np.max(np.abs(evaluated - arrays[2]))))
+    return error
+
+
 def multi_k_arm():
     nk = 2
     cell = he2_cell(nk)
     cc, eris, t1k, t2k = converged_krccsd(cell, nk)
     ref = kccsd_t_rhf_slow.kernel(cc, eris=eris, t1=t1k, t2=t2k, verbose=0)
+    with tempfile.TemporaryDirectory() as tmp:
+        with paper_kccsd_t_rhf.BinaryRecorder(cc, tmp, print_calls=False) as rec:
+            route = paper_kccsd_t_rhf.kernel_complex(cc, eris, t1k, t2k, verbose=0)
+        recorded_error = recorded_binary_error(tmp, rec.calls)
+        recorded_cases = sorted(call['case'] for call in rec.calls)
+        recorded_counts = dict(rec.n_calls_per_case)
+
     kc = np.asarray(cc.khelper.kconserv)
     kpts = cc.kpts
     nocc, nvir = eris.oooo.shape[3], eris.vovv.shape[3]
-    NO, NV = nk * nocc, nk * nvir
-    E_e, E_m, E_d = block_operands(eris, kc, nk, nocc, nvir)
-
-    def oo(k):
-        return slice(k * nocc, (k + 1) * nocc)
-
-    def vv(k):
-        return slice(k * nvir, (k + 1) * nvir)
-
-    # ---- (a) term by term at every momentum-conserving k-sextuple ----
-    worst = {'e': 0.0, 'd': 0.0, 'm': 0.0}
-    m_relabel = set()
+    worst = {'w': 0.0, 'v': 0.0}
     sectors = 0
     for ki, kj, kk, ka, kb in itertools.product(range(nk), repeat=5):
         kcc = int(kpts_helper.get_kconserv3(cell, kpts, [ki, kj, kk, ka, kb]))
-        kf = int(kc[kk, kcc, kj])            # reference get_w: vovv partner
-        km = int(kc[ki, ka, kj])             # reference get_w: ooov partner
-        assert int(kc[kk, kb, km]) == kcc    # t_ialb block is momentum closed
+        sector = (ki, kj, kk, ka, kb, kcc)
         sectors += 1
-
-        # e:  paper sum_d V_bdai t_kcjd   vs  sum_f vovv[kf,ki,kb] t2[kk,kj,kcc]
-        pe = np.einsum('bdai,kcjd->ijkabc',
-                       E_e[vv(kb), vv(kf), vv(ka), oo(ki)],
-                       t2k[kk, kj, kcc].transpose(0, 2, 1, 3))
-        ke = np.einsum('kjcf,fiba->abcijk', t2k[kk, kj, kcc],
-                       np.asarray(eris.vovv[kf, ki, kb]).conj())
-        worst['e'] = max(worst['e'], float(np.max(np.abs(
-            pe - ke.transpose(3, 4, 5, 0, 1, 2)))))
-
-        # m:  paper sum_l V_ckjl t_ialb   vs  sum_m ooov[kj,ki,km] t2[km,kk,kb]
-        #     The printed leg is the same P^abc_ijk orbit as the reference's,
-        #     up to a simultaneous relabeling of the (i,a),(j,b),(k,c) pairs.
-        pm = np.einsum('ckjl,ialb->ijkabc',
-                       E_m[vv(ka), oo(ki), oo(kj), oo(km)],
-                       t2k[kk, km, kb].transpose(0, 2, 1, 3))
-        km_ = np.einsum('jima,mkbc->abcijk',
-                        np.asarray(eris.ooov[kj, ki, km]).conj(),
-                        t2k[km, kk, kb]).transpose(3, 4, 5, 0, 1, 2)
-        best, best_p = np.inf, None
-        for p in SIX:
-            d = float(np.max(np.abs(pm.transpose(p + tuple(q + 3 for q in p)) - km_)))
-            if d < best:
-                best, best_p = d, p
-        worst['m'] = max(worst['m'], best)
-        m_relabel.add(best_p)
-
-        # d:  paper V_aibj t_kc   vs  oovv[ki,kj,ka] t1[kk]  (only when kk == kc)
+        paper_w = paper_kccsd_t_rhf._get_w(cc, eris, t2k, kc, sector)
+        km = int(kc[ki, ka, kj])
+        kf = int(kc[kk, kcc, kj])
+        native_w = np.einsum(
+            'kjcf,fiba->abcijk', t2k[kk, kj, kcc],
+            np.asarray(eris.vovv[kf, ki, kb]).conj())
+        native_w -= np.einsum(
+            'mkbc,jima->abcijk', t2k[km, kk, kb],
+            np.asarray(eris.ooov[kj, ki, km]).conj())
+        worst['w'] = max(worst['w'], float(np.max(np.abs(paper_w - native_w))))
+        paper_v = paper_kccsd_t_rhf._get_v(cc, eris, t1k, sector, t1k.dtype)
+        native_v = np.zeros_like(paper_v)
         if kk == kcc:
-            pd = np.einsum('aibj,kc->ijkabc',
-                           E_d[vv(ka), oo(ki), vv(kb), oo(kj)], t1k[kk])
-            kd = np.einsum('ijab,kc->abcijk',
-                           np.asarray(eris.oovv[ki, kj, ka]).conj(), t1k[kk])
-            worst['d'] = max(worst['d'], float(np.max(np.abs(
-                pd - kd.transpose(3, 4, 5, 0, 1, 2)))))
-
-    # ---- (b) full Eq. (16) energy, dense supercell form ----
-    t1 = np.zeros((NO, NV), dtype=complex)
-    t2 = np.zeros((NO, NO, NV, NV), dtype=complex)
-    for ki in range(nk):
-        t1[oo(ki), vv(ki)] = t1k[ki]
-        for kj in range(nk):
-            for ka in range(nk):
-                kb = int(kc[ki, ka, kj])
-                t2[oo(ki), oo(kj), vv(ka), vv(kb)] = t2k[ki, kj, ka]
-    eps = np.asarray(eris.mo_energy)
-    mo_energy = np.concatenate([np.concatenate([eps[k][:nocc] for k in range(nk)]),
-                                np.concatenate([eps[k][nocc:] for k in range(nk)])])
-    route = paper_route(E_e, E_m, E_d, mo_energy, t1, t2, NO) / nk
-    return (worst, sorted(m_relabel), sectors, abs(route.real - ref), ref, route,
-            nocc, nvir)
+            native_v += np.einsum(
+                'kc,ijab->abcijk', t1k[kk],
+                np.asarray(eris.oovv[ki, kj, ka]).conj())
+        worst['v'] = max(worst['v'], float(np.max(np.abs(paper_v - native_v))))
+    return (worst, sectors, abs(route.real - ref), ref, route, nocc, nvir,
+            recorded_cases, rec.n_calls, recorded_counts, recorded_error)
 
 
 def main():
     syn_c, ref_c, route_c = synthetic_arm(True)
     syn_r, ref_r, route_r = synthetic_arm(False)
     phys_g, ref_g, route_g, nocc_g, nvir_g = physical_gamma_arm()
-    sector, m_rel, nsec, multi, ref_m, route_m, nocc_m, nvir_m = multi_k_arm()
+    (sector, nsec, multi, ref_m, route_m, nocc_m, nvir_m, recorded_cases,
+     recorded_n, recorded_counts, recorded_error) = multi_k_arm()
     result = {
-        'pyscf': '2.14.0',
+        'pyscf': pyscf.__version__,
+        'route': paper_kccsd_t_rhf.ROUTE,
+        'case_count': len(paper_kccsd_t_rhf.CASES),
         'dimensions': {'o': int(NOCC), 'v': int(NVIR), 'naux': 0, 'nk': 1},
         'synthetic_dimensions': {'o': int(NOCC), 'v': int(NVIR), 'naux': 0, 'nk': 1},
         'paper': 'Ye & Berkelbach, JCTC 20, 8948 (2024), DOI 10.1021/acs.jctc.4c00936',
         'paper_url': 'https://doi.org/10.1021/acs.jctc.4c00936',
         'supplement_url': 'https://arxiv.org/abs/2407.11258',
+        'canonical_hf_scope': 'Four rows are complete when fov=0; non-HF fov*t2 is excluded and guarded by the fork route',
+        'fov_tolerance': paper_kccsd_t_rhf.FOV_TOL,
         'eri_convention': 'chemists direct (pq|rs); BLOCK[K1,K2,K3][i1,i2,i3,i4] = '
                           '(i1@K1 i2@K2 | i3@K3 i4@K4), K4 = kconserv[K1,K3,K2]; '
                           'antisymmetrization at the use site',
@@ -318,26 +289,25 @@ def main():
         'multi_k_route': [float(route_m.real), float(route_m.imag)],
         'multi_k_energy_absdiff': float(multi),
         'multi_k_term_maxdiff': {k: float(v) for k, v in sector.items()},
-        'multi_k_m_term_relabeling': [list(p) for p in m_rel],
         'multi_k_sectors': int(nsec),
         'multi_k_dimensions': {'o': int(nocc_m), 'v': int(nvir_m), 'nk': 2},
-        'scope': 'Eqs. (16),(S1)-(S3) in the canonical limit against PySCF '
-                 'kccsd_t_rhf_slow: Gamma-mesh energies (synthetic complex and '
-                 'real, physical He2) and, on a 2-point mesh with converged '
-                 'KRCCSD amplitudes, every printed binary at every '
-                 'momentum-conserving k-sextuple plus the dense Eq. (16) energy',
+        'recorded_cases': recorded_cases,
+        'recorded_n_contractions': int(recorded_n),
+        'recorded_n_calls_per_case': recorded_counts,
+        'recorded_binary_maxdiff': float(recorded_error),
+        'scope': 'Canonical Eqs. (16),(S1)-(S3) against PySCF kccsd_t_rhf_slow: '
+                 'synthetic and physical Gamma energies, and on a two-k-point mesh '
+                 'direct native W/V comparisons at every momentum sextuple plus energy and recording',
         'passed': False,
     }
     result['passed'] = bool(
         all(result[k] < 1e-8 for k in ('synthetic_complex_absdiff',
                                        'synthetic_real_absdiff',
                                        'physical_gamma_absdiff',
-                                       'multi_k_energy_absdiff'))
-        # per-sector binaries: 'e' reads the same block on both sides (exact);
-        # 'd' and 'm' relate blocks evaluated in different k-triples, so their
-        # agreement is bounded by the reference data's own cross-block
-        # consistency (~1e-9 on this mesh), not by the contraction.
-        and max(sector.values()) < 1e-7)
+                                       'multi_k_energy_absdiff',
+                                       'recorded_binary_maxdiff'))
+        and max(sector.values()) < 1e-8
+        and recorded_cases == sorted(paper_kccsd_t_rhf.CASES))
     base = Path(__file__).resolve().parent
     (base / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))

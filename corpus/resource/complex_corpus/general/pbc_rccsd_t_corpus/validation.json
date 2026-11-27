@@ -1,5 +1,7 @@
 {
   "pyscf": "2.14.0",
+  "route": "Periodic canonical restricted CCSD(T) paper route (YB2024, Eqs. 16, S1-S3)",
+  "case_count": 4,
   "dimensions": {
     "o": 2,
     "v": 3,
@@ -15,54 +17,62 @@
   "paper": "Ye & Berkelbach, JCTC 20, 8948 (2024), DOI 10.1021/acs.jctc.4c00936",
   "paper_url": "https://doi.org/10.1021/acs.jctc.4c00936",
   "supplement_url": "https://arxiv.org/abs/2407.11258",
+  "canonical_hf_scope": "Four rows are complete when fov=0; non-HF fov*t2 is excluded and guarded by the fork route",
+  "fov_tolerance": 1e-06,
   "eri_convention": "chemists direct (pq|rs); BLOCK[K1,K2,K3][i1,i2,i3,i4] = (i1@K1 i2@K2 | i3@K3 i4@K4), K4 = kconserv[K1,K3,K2]; antisymmetrization at the use site",
   "synthetic_complex_kccsd_t": -0.00031119676472358303,
   "synthetic_complex_route": [
-    -0.000311196764723583,
-    2.022333905022804e-05
+    -0.00031119676472358303,
+    -2.0223339050228027e-05
   ],
-  "synthetic_complex_absdiff": 5.421010862427522e-20,
+  "synthetic_complex_absdiff": 0.0,
   "synthetic_real_kccsd_t": -6.310640283211398e-06,
   "synthetic_real_route": [
-    -6.310640283211396e-06,
+    -6.310640283211398e-06,
     0.0
   ],
-  "synthetic_real_absdiff": 2.541098841762901e-21,
-  "physical_gamma_kccsd_t": -9.631294590831141e-06,
+  "synthetic_real_absdiff": 0.0,
+  "physical_gamma_kccsd_t": -9.631294590831316e-06,
   "physical_gamma_route": [
-    -9.631294550702476e-06,
+    -9.631294550702452e-06,
     0.0
   ],
-  "physical_gamma_absdiff": 4.0128665296820624e-14,
+  "physical_gamma_absdiff": 4.012886350253028e-14,
   "physical_dimensions": {
     "o": 2,
     "v": 2,
     "nk": 1
   },
-  "multi_k_kccsd_t": -7.680726285592486e-06,
+  "multi_k_kccsd_t": -7.680726285589559e-06,
   "multi_k_route": [
-    -7.6807263651759e-06,
-    2.82728140072326e-22
+    -7.680726364987056e-06,
+    -2.9653148636696585e-22
   ],
-  "multi_k_energy_absdiff": 7.958341424014678e-14,
+  "multi_k_energy_absdiff": 7.939749728448804e-14,
   "multi_k_term_maxdiff": {
-    "e": 0.0,
-    "d": 2.9892031218445476e-09,
-    "m": 7.468468748387386e-09
+    "w": 0.0,
+    "v": 0.0
   },
-  "multi_k_m_term_relabeling": [
-    [
-      2,
-      1,
-      0
-    ]
-  ],
   "multi_k_sectors": 32,
   "multi_k_dimensions": {
     "o": 2,
     "v": 2,
     "nk": 2
   },
-  "scope": "Eqs. (16),(S1)-(S3) in the canonical limit against PySCF kccsd_t_rhf_slow: Gamma-mesh energies (synthetic complex and real, physical He2) and, on a 2-point mesh with converged KRCCSD amplitudes, every printed binary at every momentum-conserving k-sextuple plus the dense Eq. (16) energy",
+  "recorded_cases": [
+    "T.connected.occupied",
+    "T.connected.virtual",
+    "T.disconnected",
+    "T.energy.pw_rw"
+  ],
+  "recorded_n_contractions": 544,
+  "recorded_n_calls_per_case": {
+    "T.connected.virtual": 240,
+    "T.connected.occupied": 240,
+    "T.disconnected": 48,
+    "T.energy.pw_rw": 16
+  },
+  "recorded_binary_maxdiff": 4.235164736271502e-22,
+  "scope": "Canonical Eqs. (16),(S1)-(S3) against PySCF kccsd_t_rhf_slow: synthetic and physical Gamma energies, and on a two-k-point mesh direct native W/V comparisons at every momentum sextuple plus energy and recording",
   "passed": true
 }
