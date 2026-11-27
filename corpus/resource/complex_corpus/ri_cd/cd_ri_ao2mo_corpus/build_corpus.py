@@ -1,16 +1,30 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
 
+from pyscf.pbc.df import paper_ao2mo
+
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, reference_dims
+from binary_case import Corpus, assert_exact_coverage, reference_dims
+
+
+def route_equations():
+    tree = ast.parse(Path(paper_ao2mo.__file__).read_text())
+    equations = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            equations.append(paper_ao2mo.CASES[node.args[1].value].equation)
+    return equations
 
 
 def build():
-    v = json.loads((BASE.parent / 'pbc_r_ri_bse_corpus' / 'validation.json').read_text())
+    v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ij'}, **{x: 'v' for x in 'ab'},
@@ -38,23 +52,16 @@ def build():
     c.add('df.mo_vv_right', 'setup', 'Z2025(43)',
           'C~^P_{a b}(k1,k2) = sum_n X^P_{a n}(k1,k2) c_{n b}(k2)',
           'Pan,nb->Pab', transform='B=C_virt(k2)')
+    assert_exact_coverage(c.cases, route_equations())
     c.write_csv(BASE / 'cases.csv')
     return c
 
 
 def main():
     c = build()
-    v = json.loads((BASE.parent / 'pbc_r_ri_bse_corpus' / 'validation.json').read_text())
+    v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
-    (BASE / 'validation.json').write_text(json.dumps({
-        'passed': v['passed'],
-        'checked_by': 'pbc_r_ri_bse_corpus/verify_paper_route.py',
-        'dimensions': v['dimensions'],
-        'dimensions_source': ('the BSE verifier system; ao = nmo = o+v per k '
-                              'point (extent-relation family: spatial)'),
-        'df_factor_maxdiff': v['df_factor_maxdiff'],
-        'scope': 'shared Eq. (43)/Z2023(5,6) AO-to-MO setup; no separate numerical verifier',
-    }, indent=2) + '\n')
+    assert v['case_count'] == len(c.cases)
     text = f'''# Shared complex-orbital AO-to-MO setup corpus
 
 ## Scope
@@ -72,11 +79,12 @@ repeated in the method corpora:
 from benchmark scope (2026-11-15); its Eq. (16) citation below stands as
 provenance. `cd_x2camf_eom_ccsd_corpus` also uses this transform internally (its
 `make_synthetic` builds the same `chol`), but its `ao.*` rows are a different
-four-index AO virtual-ladder contraction and are not this setup.  Each method's
-verifier still computes the transform internally; only the benchmark case table
-is centralized.  `real_corpus` is intentionally out of scope: it is the
-real-orbital benchmark and a given tensor contraction has a different benchmark
-role there.
+four-index AO virtual-ladder contraction and are not this setup. Method-specific
+physical verification remains separate; the canonical case table and benchmark
+data generation are centralized in the standalone PBC
+`pyscf.pbc.df.paper_ao2mo` route. `real_corpus` is intentionally out of scope:
+it is the real-orbital benchmark and a given tensor contraction has a different
+benchmark role there.
 
 ## Provenance
 
@@ -114,10 +122,12 @@ sorting.  No benchmark timings were run.
 
 ## Verification
 
-The transform is checked in
-`../pbc_r_ri_bse_corpus/verify_paper_route.py` against PySCF `_ao2mo`
-(`df_factor_maxdiff` = {v['df_factor_maxdiff']:.6e}).  This corpus is a case
-table; it has no separate numerical verifier.
+The standalone `verify_paper_route.py` checks every ordered k-point pair against
+native PySCF `_ao2mo` (`df_factor_maxdiff` = {v['df_factor_maxdiff']:.6e}) and
+records one pair through `pyscf.pbc.df.paper_ao2mo`. All six cases are saved;
+reloaded-binary error is {v['recorded_binary_maxdiff']:.6e}. GW and BSE delegate
+their shared setup to the same implementation. X2C/spinor and method-specific
+integral construction remain outside this shared binary generator's scope.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} shared AO-to-MO cases')
