@@ -1,5 +1,7 @@
 {
   "pyscf": "2.14.0",
+  "route": "Periodic static RI-BSE paper route (Zhou et al. 2025, Eqs. 19, 23, 39-46)",
+  "case_count": 7,
   "system": "diamond/GTH-DZVP/GTH-PADE, two off-Gamma k points, Weigend auxiliary basis",
   "dimensions": {
     "o": 4,
@@ -7,17 +9,53 @@
     "ao": 26,
     "naux": 98
   },
-  "df_factor_maxdiff": 1.6978182132937792e-14,
-  "response_maxdiff": 0.0,
-  "coulomb_kernel_maxdiff": 0.0,
-  "screened_kernel_maxdiff": 9.714466954060238e-16,
-  "sigma_maxdiff": 3.580361673049448e-15,
-  "eigenvalue_maxdiff": 0.0,
+  "nk": 2,
+  "spin_channel_alpha": 1.0,
+  "df_factor_maxdiff": 1.687285423524215e-14,
+  "response_maxdiff": 7.327538492811857e-17,
+  "coulomb_kernel_maxdiff": 4.419325092008465e-16,
+  "screened_kernel_maxdiff": 1.1797576057254924e-15,
+  "sigma_maxdiff": 5.773159728050814e-15,
+  "eigenvalue_maxdiff": 3.83026943495679e-15,
   "tda_eigenvalues_first3": [
-    0.052524388453013396,
-    0.11943878826767912,
-    0.17132014319132716
+    0.05252438845309241,
+    0.11943878826771448,
+    0.17132014319146738
   ],
+  "recorded_cases": [
+    "bse.coulomb",
+    "bse.screened",
+    "bse.screened_left",
+    "bse.sigma",
+    "response.static",
+    "screened.left",
+    "screened.right"
+  ],
+  "recorded_shared_ao2mo_cases": [
+    "ao2mo.occ_left",
+    "ao2mo.oo_right",
+    "ao2mo.ov_right",
+    "ao2mo.vir_left",
+    "ao2mo.vo_right",
+    "ao2mo.vv_right"
+  ],
+  "recorded_n_contractions": 72,
+  "recorded_n_calls_per_case": {
+    "ao2mo.occ_left": 8,
+    "ao2mo.vir_left": 8,
+    "ao2mo.oo_right": 8,
+    "ao2mo.ov_right": 8,
+    "ao2mo.vo_right": 8,
+    "ao2mo.vv_right": 8,
+    "response.static": 4,
+    "screened.left": 2,
+    "screened.right": 2,
+    "bse.coulomb": 4,
+    "bse.screened_left": 4,
+    "bse.screened": 4,
+    "bse.sigma": 4
+  },
+  "recorded_binary_maxdiff": 2.1103821920200808e-17,
   "independent_package": null,
   "scope": "static RI-BSE response, screened kernels, and TDA spectrum",
   "passed": true
