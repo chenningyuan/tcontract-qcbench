@@ -246,7 +246,7 @@ This corpus transcribes the closed-shell CCSD energy and T1/T2 update of
 G. E. Scuseria, C. L. Janssen, and H. F. Schaefer III,
 *An efficient reformulation of the closed-shell coupled cluster single and double
 excitation (CCSD) equations*, J. Chem. Phys. **89**, 7382-7387 (1988), DOI
-`10.1063/1.455269`. The source PDF is `papers/scuseria1988.pdf`.
+`10.1063/1.455269`. The published article is linked at https://doi.org/10.1063/1.455269.
 
 The paper has exactly **Table I** (t1 equation and its h intermediates) and
 **Table II** (t2 equation and its a, b, g, j, k intermediates), plus Table III

@@ -52,7 +52,7 @@ def paper_intermediates(t1, t2, eris):
     The definitions are transcribed from P. A. Pieniazek,
     *Electronic Structure and Spectroscopy of Radicals in the Gas and
     Condensed Phases*, PhD dissertation, University of Southern California
-    (2008), Tables C.2/C.3 (``papers/pieniazek_thesis.pdf``). The journal
+    (2008), Tables C.2/C.3 (https://iopenshell.usc.edu/people/). The journal
     article Pieniazek, Bradforth and Krylov, JCP 129, 074104 (2008) is
     context only; it does not print these tables.
 

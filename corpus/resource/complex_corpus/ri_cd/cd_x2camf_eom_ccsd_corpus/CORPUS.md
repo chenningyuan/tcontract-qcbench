@@ -4,7 +4,8 @@
 
 22 binaries implement the EOM-specific part of a complete right
 EOM-EE-CCSD sigma application with the AO virtual-ladder route of Zhang et al.,
-DOI `10.1021/acs.jctc.3c01236`, Eqs. (15)–(17).  The AO virtual ladder and the other
+DOI [10.1021/acs.jctc.3c01236](https://doi.org/10.1021/acs.jctc.3c01236),
+Eqs. (15)–(17).  The AO virtual ladder and the other
 contractions this theory shares verbatim with the ground-state equations are not
 re-listed here: they are delegated row by row to
 `../cd_x2camf_ccsd_corpus/cases.csv` under "Delegated binaries" below, so no
@@ -12,7 +13,8 @@ contraction is a row in both corpora.  The verifier still evaluates the complete
 and the build asserts that its literal einsum list equals this corpus's rows plus that
 delegation table.  The 3-index CD AO-to-MO transform used by `make_synthetic` is the
 shared `../cd_ri_ao2mo_corpus/cases.csv`.  Canonical response intermediates use the
-equivalent equations of Epifanovsky et al., DOI `10.1063/1.4820484`, Eqs. (23)–(25) and
+equivalent equations of Epifanovsky et al., DOI
+[10.1063/1.4820484](https://doi.org/10.1063/1.4820484), Eqs. (23)–(25) and
 Table III.  Each row's `source` states which paper prints it: rows tagged only `E2013`
 (the I(6)/T(1)–T(4) factorisation) have no Z2023 printing — Z2023 writes the sigma terms
 with H̄ blocks — while rows tagged with both appear in Z2023 Eqs. (15)–(16).
@@ -102,10 +104,10 @@ corpus's subject, and here those tensors are named inputs.
 ## Numerical verification
 
 - Synthetic CD/AO versus full sigma2 error: 2.110382e-17.
-- Synthetic PySCF sigma1/sigma2 errors: 1.482148e-17, 4.291469e-17.
-- DIRAC CCSD correlation-energy error: 7.455756e-12 hartree.
-- DIRAC EOM-EE first-three-root maximum error: 1.082420e-10 hartree.
-- DIRAC roots: [0.44901921807797673, 0.44901923726775805, 0.44901937931922425].
+- Synthetic PySCF sigma1/sigma2 errors: 1.387779e-17, 4.291469e-17.
+- DIRAC CCSD correlation-energy error: 7.450885e-12 hartree.
+- DIRAC EOM-EE first-three-root maximum error: 1.082181e-10 hartree.
+- DIRAC roots: [0.4490192180779721, 0.4490192372677819, 0.4490193793192247].
 - Passed: `True`.
 
 The DIRAC spectrum is checked against `_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o`.

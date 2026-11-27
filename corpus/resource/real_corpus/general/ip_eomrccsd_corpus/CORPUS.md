@@ -7,8 +7,8 @@ sigma1/sigma2 application, including the EOM-specific I6 and T4 intermediates.
 The equations are the R3 = 0 subset of the right-sigma expressions in
 P. A. Pieniazek, *Electronic Structure and Spectroscopy of Radicals in the Gas
 and Condensed Phases*, PhD dissertation, University of Southern California,
-August 2008, **Tables C.1–C.3** (pp. 258–260). The thesis PDF is
-`papers/pieniazek_thesis.pdf`.
+August 2008, **Tables C.1–C.3** (pp. 258–260). The thesis is available through
+the [iOpenShell people page](https://iopenshell.usc.edu/people/).
 
 The related journal article Pieniazek, Bradforth, and Krylov, *Charge
 localization and Jahn–Teller distortions in the benzene dimer cation*,

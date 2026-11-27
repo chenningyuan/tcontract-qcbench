@@ -115,8 +115,8 @@ def main():
         'This corpus contains the direct RI-HF energy contractions (setup and '
         'SCF-iteration stages) from Barca et al., *Multi-GPU RI-HF Energies '
         'and Analytic Gradients—Towards High Throughput Ab Initio Molecular '
-        'Dynamics* (arXiv:2407.19614), Eqs. (4)–(18). The source PDF is '
-        '`2407.19614.pdf`. '
+        'Dynamics* (arXiv:2407.19614), Eqs. (4)–(18). The published article is '
+        'linked at https://doi.org/10.1021/acs.jctc.4c00877. '
         'There are 6 unique two-input cases and no N-ary corpus rows. The 13 '
         'analytic-gradient contractions from the same paper are catalogued in '
         'the sibling `../ri_rhf_gradient_corpus`.',

@@ -157,7 +157,7 @@ def main():
         'from Barca et al., *Multi-GPU RI-HF Energies and Analytic '
         'Gradients—Towards High Throughput Ab Initio Molecular Dynamics* '
         '(arXiv:2407.19614), Eqs. (20), (26)–(27), and (31)–(35). '
-        'The source PDF is `2407.19614.pdf`. '
+        'The published article is linked at https://doi.org/10.1021/acs.jctc.4c00877. '
         'There are 13 full-index two-input cases and no N-ary corpus rows. '
         'The energy contractions (setup and SCF-iteration stages) from the '
         'same paper are catalogued in the sibling `../ri_rhf_corpus`.',

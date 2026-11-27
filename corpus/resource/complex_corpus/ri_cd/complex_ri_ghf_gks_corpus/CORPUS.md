@@ -6,7 +6,7 @@ Eight complex binary cases implement the two-component RI-JK route of
 Armbruster–Weigend–van Wüllen–Klopper, *Self-consistent treatment of spin–orbit
 interactions with efficient Hartree–Fock and density functional methods*, PCCP
 10, 1748–1756 (2008), DOI `10.1039/b717719d`. The validated nine-page paper is
-`papers/armbruster2008.pdf`, the corpus's only archived source. Eqs. (3)–(6)
+linked at https://doi.org/10.1039/b717719d and is the corpus's only source. Eqs. (3)–(6)
 define the spinor and particle density, Eqs. (11)–(15) define J/K, Eq. (19)
 gives the total-energy decomposition, Eq. (22) and Sec. II B 1 give RI-J, and
 Eqs. (29)–(32) with Fig. 1 give RI-K.
@@ -88,20 +88,20 @@ linear solves, while the remaining new intermediates have independent direct
 reference contractions.
 The spin-off-diagonal density and exchange blocks are checked to be nonzero.
 
-- Density error: 1.734723e-16.
+- Density error: 4.441021e-16.
 - Coulomb auxiliary-density error: 7.105427e-15.
-- Coulomb metric-weight error: 3.370816e-10.
-- Coulomb matrix error: 1.317044e-10.
-- Exchange occupied-transform error: 4.577567e-16.
-- Exchange metric-factor error: 2.492293e-13.
-- Exchange matrix error: 7.460699e-14.
-- Exchange aa/ab/ba/bb errors: 7.460699e-14,
-  9.498177e-15, 9.498177e-15,
-  3.019809e-14.
-- Fock Hermiticity error: 2.220446e-16.
-- Spinor overlap error: 8.882008e-16.
-- Energy error: 4.093863e-10 hartree.
-- Imaginary energy component before taking Re: 1.110223e-16 hartree.
+- Coulomb metric-weight error: 3.468433e-10.
+- Coulomb matrix error: 2.714895e-10.
+- Exchange occupied-transform error: 4.742875e-16.
+- Exchange metric-factor error: 2.462792e-13.
+- Exchange matrix error: 4.796169e-14.
+- Exchange aa/ab/ba/bb errors: 4.796169e-14,
+  1.208201e-14, 1.208201e-14,
+  2.575717e-14.
+- Fock Hermiticity error: 4.440892e-16.
+- Spinor overlap error: 1.110257e-15.
+- Energy error: 8.575540e-10 hartree.
+- Imaginary energy component before taking Re: 2.775558e-17 hartree.
 - Maximum exchange ab magnitude: 3.824698e-01.
 - Passed: `True`.
 

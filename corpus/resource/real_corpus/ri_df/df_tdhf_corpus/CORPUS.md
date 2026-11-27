@@ -30,7 +30,7 @@ D. Mester and M. Kállay, *Reduced-Scaling Approach for Configuration
 Interaction Singles and Time-Dependent Density Functional Theory Calculations
 Using Hybrid Functionals*, *J. Chem. Theory Comput.* 15, 1690 (2019), DOI
 [10.1021/acs.jctc.8b01199](https://doi.org/10.1021/acs.jctc.8b01199).
-Source PDF: `acs.jctc.8b01199.pdf`.
+The DOI link is the canonical source; no local PDF is required.
 
 - **Table 1** — the complete AO-driven sigma-vector working equations:
   steps 1(a)–1(c) Coulomb, 2(a)–2(d) exchange and back-projection,

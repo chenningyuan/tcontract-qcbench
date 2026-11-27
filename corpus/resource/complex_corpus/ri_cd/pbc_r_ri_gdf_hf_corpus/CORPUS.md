@@ -9,8 +9,8 @@ chemistry* (2026), arXiv `2607.28554`. Density follows Eq. (82), electronic
 energy Eq. (84), Coulomb J Eqs. (85a)–(85b), and exchange K Eq. (86b). The
 Eq. (86a) occupied transform is shared from `../cd_ri_ao2mo_corpus/cases.csv`
 and is not re-counted here. The DF factorization and integral setup are
-Eqs. (69)–(74). The validated 22-page tutorial PDF is
-`papers/2607.28554.pdf`.
+Eqs. (69)–(74). The validated 22-page tutorial is linked at
+https://arxiv.org/abs/2607.28554.
 
 Equation (84) supplies energy-route provenance, not a new normalization. The
 `energy.exchange` coefficient `-1/(2Nk)` is a retained corpus convention and is
@@ -75,10 +75,10 @@ Weigend auxiliary basis. It has nonzero imaginary MO and DF entries. PySCF
 matrices.
 
 - Maximum complex MO-imaginary magnitude: 2.426143e+00.
-- Coulomb J error: 2.697075e-13.
-- Exchange K error: 3.716347e-12.
-- Electronic-energy error: 1.996625e-12 hartree.
-- Total-energy error: 1.996625e-12 hartree.
+- Coulomb J error: 2.696864e-13.
+- Exchange K error: 3.715958e-12.
+- Electronic-energy error: 1.998401e-12 hartree.
+- Total-energy error: 2.000178e-12 hartree.
 - Passed: `True`.
 
 `build_corpus.py` requires exact literal-einsum coverage between the CSV and

@@ -8,7 +8,7 @@ EOM-EA-CCSD sigma1/sigma2 application. The direct source is the non-DF paper:
 M. Nooijen and R. J. Bartlett, *Equation of motion coupled cluster method for
 electron attachment*, J. Chem. Phys. 102, 3629-3647 (1995), DOI
 [10.1063/1.468592](https://doi.org/10.1063/1.468592), Eqs. (37)-(38).
-The local paper is `papers/nooijen1995.pdf`.
+The DOI link is the canonical source; no local PDF is required.
 
 Eqs. (37)-(38) are the closed-shell spatial-orbital right-hand sigma equations.
 The intermediates `U` and `W` are the one- and two-body matrix elements of the

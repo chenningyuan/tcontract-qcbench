@@ -89,8 +89,8 @@ L_ce)` term, the `sum_m t_mi^bc <jk||ma>` term with its Cholesky-reconstructed
 contains only the (T) part; the CCSD amplitudes and residuals are the sibling
 `../cd_x2camf_ccsd_corpus/`, and the AO-to-MO Cholesky transform case table is
 shared from `../cd_ri_ao2mo_corpus/cases.csv`.  The paper source is
-`papers/2309.08934.pdf` (arXiv 2309.08934; LaTeX source
-`../../out/complex_paper_survey/2309.08934-source/achemso-demo.tex`). The bare
+https://doi.org/10.1021/acs.jctc.3c01236 (published article) and
+https://arxiv.org/abs/2309.08934 (LaTeX source and supplementary files). The bare
 binary, not an optimized schedule, is the benchmark unit.
 
 This corpus supersedes `_common/_skipped_x2camf_ccsd_t_corpus` (same paper

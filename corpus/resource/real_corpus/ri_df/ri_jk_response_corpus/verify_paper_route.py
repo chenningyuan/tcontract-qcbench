@@ -77,7 +77,7 @@ def main():
         'pyscf': '2.14.0',
         'paper': 'F. Neese and G. Olbrich, Chem. Phys. Lett. 362, 170 (2002)',
         'doi': '10.1016/S0009-2614(02)01053-9',
-        'paper_pdf': 'neese2002.pdf',
+        'paper_url': 'https://doi.org/10.1016/S0009-2614(02)01053-9',
         'system': 'H2O/cc-pVDZ with cc-pVDZ-JKFIT',
         'dimensions': {'nao': int(mol.nao), 'o': int(nocc), 'v': int(nvir),
                        'naux': int(metric.shape[0])},

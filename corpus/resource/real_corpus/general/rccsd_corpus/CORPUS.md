@@ -6,7 +6,7 @@ This corpus transcribes the closed-shell CCSD energy and T1/T2 update of
 G. E. Scuseria, C. L. Janssen, and H. F. Schaefer III,
 *An efficient reformulation of the closed-shell coupled cluster single and double
 excitation (CCSD) equations*, J. Chem. Phys. **89**, 7382-7387 (1988), DOI
-`10.1063/1.455269`. The source PDF is `papers/scuseria1988.pdf`.
+`10.1063/1.455269`. The published article is linked at https://doi.org/10.1063/1.455269.
 
 The paper has exactly **Table I** (t1 equation and its h intermediates) and
 **Table II** (t2 equation and its a, b, g, j, k intermediates), plus Table III
@@ -321,13 +321,13 @@ optimized Eqs. (27)-(33) route on H2O/cc-pVDZ with conventional four-index
 RHF MO ERIs. PySCF 2.14.0 `rintermediates` is the independent reference;
 PySCF certifies the transcription but does not select contractions.
 
-- Literal SJS vs PySCF: T1 6.605e-16,
-  T2 9.714e-16,
-  energy 2.776e-17 hartree.
-- Optimized S/A vs literal: T2 9.159e-16.
-- Root-assembled vs literal: T2 9.159e-16.
-- `b tau` S/A vs direct: 9.263e-16.
-- Grouped `(2j-k)` vs the expanded j/k pieces: 8.240e-18.
+- Literal SJS vs PySCF: T1 3.248e-16,
+  T2 1.305e-15,
+  energy 4.337e-17 hartree.
+- Optimized S/A vs literal: T2 6.488e-16.
+- Root-assembled vs literal: T2 6.592e-16.
+- `b tau` S/A vs direct: 6.484e-16.
+- Grouped `(2j-k)` vs the expanded j/k pieces: 9.107e-18.
 - Second k product vs the `x<->y` transpose of the first: 0.000e+00.
 - Packed S vs full root block: 6.939e-18.
 - Packed A vs full root block: 5.204e-18.

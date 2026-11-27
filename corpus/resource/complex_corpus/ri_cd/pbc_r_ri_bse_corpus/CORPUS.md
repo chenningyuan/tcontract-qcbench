@@ -8,7 +8,7 @@ Periodic Systems*, DOI `10.1021/acs.jctc.4c01245`: static response (Eq. 44),
 screened interaction (Eqs. 39–40), bare Coulomb and screened kernels
 (Eqs. 45–46), and the TDA response (Eqs. 19/23).  The Eq. (43) AO-to-MO setup
 is shared from `../cd_ri_ao2mo_corpus/cases.csv` and is not re-counted here.
-Full text: `../../out/complex_paper_survey/2406.11122.pdf`.
+Full text: https://doi.org/10.1021/acs.jctc.4c01245.
 
 ## Spin-adaptation evidence
 
@@ -87,11 +87,11 @@ The diamond/GTH-DZVP/GTH-PADE reference has two off-Gamma k points and a
 2×2×2 static response/screening/k-sigma implementation. Checks include MO
 factors, static response, Coulomb/screened kernels, and TDA eigenvalues.
 
-- MO-factor error (shared Eq. 43 setup): 2.002024e-14.
+- MO-factor error (shared Eq. 43 setup): 1.697818e-14.
 - Static response error: 0.000000e+00.
 - Coulomb kernel error: 0.000000e+00.
-- Screened kernel error: 8.187913e-16.
-- TDA sigma error: 4.440892e-15.
+- Screened kernel error: 9.714467e-16.
+- TDA sigma error: 3.580362e-15.
 - TDA lowest-three-eigenvalue error: 0.000000e+00 hartree.
 - Passed: `True`.
 

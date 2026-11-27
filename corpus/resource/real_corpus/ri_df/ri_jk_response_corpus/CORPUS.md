@@ -10,7 +10,7 @@ F. Neese and G. Olbrich, *Efficient use of the resolution of the identity
 approximation in time-dependent density functional calculations with hybrid
 density functionals*, Chem. Phys. Lett. **362**, 170–178 (2002), DOI
 [10.1016/S0009-2614(02)01053-9](https://doi.org/10.1016/S0009-2614(02)01053-9).
-The source PDF is `neese2002.pdf`.
+The DOI link is the canonical source; no local PDF is required.
 
 The paper’s response is the **occupied-virtual block**: trial vector
 \(t_I^{jb}\) with output \(i,a\). The corpus writes the same block for a

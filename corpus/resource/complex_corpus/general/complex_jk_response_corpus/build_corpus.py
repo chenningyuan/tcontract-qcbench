@@ -50,8 +50,8 @@ def main():
 {len(c.cases)} two-input cases implement the direct Coulomb and exchange response
 matrices from Desmarais, Erba, Flament, and Kirtman, *Perturbation Theory
 Treatment of Spin-Orbit Coupling II: A Coupled Perturbed Kohn-Sham Method*,
-DOI `10.1021/acs.jctc.1c00460`, Eqs. (15a) and (15b). The paper PDF is
-`papers/desmarais_2021_cpks.pdf` and is the only source.
+DOI `10.1021/acs.jctc.1c00460`, Eqs. (15a) and (15b). The published paper is
+linked at https://doi.org/10.1021/acs.jctc.1c00460 and is the only source.
 
 The equations define \(C(N)\) and \(K(N)\) at arbitrary perturbation order \(N\),
 so the first-order CPHF/CPKS terms are obtained directly without reinterpreting

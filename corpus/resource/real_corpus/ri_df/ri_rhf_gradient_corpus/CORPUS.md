@@ -2,7 +2,7 @@
 
 ## Scope and provenance
 
-This corpus contains the direct RI-HF analytic-gradient contractions from Barca et al., *Multi-GPU RI-HF Energies and Analytic Gradients—Towards High Throughput Ab Initio Molecular Dynamics* (arXiv:2407.19614), Eqs. (20), (26)–(27), and (31)–(35). The source PDF is `2407.19614.pdf`. There are 13 full-index two-input cases and no N-ary corpus rows. The energy contractions (setup and SCF-iteration stages) from the same paper are catalogued in the sibling `../ri_rhf_corpus`.
+This corpus contains the direct RI-HF analytic-gradient contractions from Barca et al., *Multi-GPU RI-HF Energies and Analytic Gradients—Towards High Throughput Ab Initio Molecular Dynamics* (arXiv:2407.19614), Eqs. (20), (26)–(27), and (31)–(35). The published article is linked at https://doi.org/10.1021/acs.jctc.4c00877. There are 13 full-index two-input cases and no N-ary corpus rows. The energy contractions (setup and SCF-iteration stages) from the same paper are catalogued in the sibling `../ri_rhf_corpus`.
 
 DIIS, Roothaan solves, BFGS, and AO-integral generation are not contraction cases.
 
@@ -52,7 +52,7 @@ The `paper_term` column in `cases.csv` gives the equation-level meaning of every
 
 ## Verification status
 
-- Electronic-gradient error vs PySCF: 4.685e-15.
+- Electronic-gradient error vs PySCF: 4.885e-15.
 - Gradient checks pass. The contractions themselves are Eqs. (34) and (35); the gradient uses the explicitly documented normalization derived from main Eqs. (19) and (29), not the inconsistent printed exchange prefactors in Eqs. (34) and (35). This distinction is also recorded in `validation.json`. Energy checks for the prerequisite route live in `../ri_rhf_corpus/validation.json`.
 
 `build_corpus.py` checks that the 13 full equations plus the four prerequisites are exactly the einsums in the paper-route functions. No performance benchmark was run.

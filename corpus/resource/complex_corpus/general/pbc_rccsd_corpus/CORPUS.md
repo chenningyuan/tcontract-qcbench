@@ -12,7 +12,7 @@ and spin-orbital CCSD terms are outside this corpus.
 The sole literature source is **HPTB2004**: So Hirata, Rafal Podeszwa, Motoi
 Tobita, and Rodney J. Bartlett, *Coupled-cluster singles and doubles for extended
 systems*, J. Chem. Phys. 120, 2581–2592 (2004), DOI `10.1063/1.1637577`.
-The archived publisher PDF is `papers/2581_1_online.pdf`. The paper explicitly
+The published article is linked at https://doi.org/10.1063/1.1637577. The paper explicitly
 uses a restricted HF determinant for an infinitely extended one-dimensional
 periodic closed-shell system (Sec. II.A), spatial Bloch orbitals, and direct
 integrals. Every `source` field refers to this paper and its equation numbers.

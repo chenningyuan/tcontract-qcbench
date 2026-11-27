@@ -20,30 +20,29 @@
   ],
   "papers": [
     {
-      "file": "papers/glasbrenner_2019_somf_cpscf.pdf",
       "doi": "10.1063/1.5066266",
       "title": "Linear and sublinear scaling computation of the electronic g-tensor at the density functional theory level",
       "pages_opened_with_pymupdf": 16,
-      "sha256": "7c9ee9939e85f13cb650e80cecedf2ef4a8694e215d3abbccc3b17ce1508b5b0",
-      "provenance": "Complete article reprint from the author institutional thesis deposit, pages 024104-1 through 024104-16."
+      "url": "https://doi.org/10.1063/1.5066266",
+      "provenance": "Published journal article, pages 024104-1 through 024104-16."
     }
   ],
   "equation_provenance": {
     "GVO2019": "SOMF Eqs. (9)-(10), DL-CPSCF Eqs. (18)-(20) and (23), SOMF-J property Eq. (26)."
   },
   "two_electron_tensors": "Ordinary ERI and two-electron SOC integral are taken directly from PySCF int2e and int2e_p1vxp1; no auxiliary index, factorization, or integral reconstruction enters the route.",
-  "somf_coulomb_maxdiff": 1.0587911840678754e-22,
+  "somf_coulomb_maxdiff": 1.5881867761018131e-22,
   "somf_exchange_first_maxdiff": 1.9852334701272664e-23,
-  "somf_exchange_second_maxdiff": 1.3234889800848443e-23,
+  "somf_exchange_second_maxdiff": 1.9852334701272664e-23,
   "somf_exchange_maxdiff": 2.6469779601696886e-23,
-  "somf_property_absdiff": 6.567361529221678e-14,
-  "cpscf_exchange_maxdiff": 9.813077866773595e-18,
+  "somf_property_absdiff": 6.567361529221694e-14,
+  "cpscf_exchange_maxdiff": 1.1107649934270853e-17,
   "cpscf_skew_transpose_maxdiff": 0.0,
   "cpscf_coulomb_maxabs": 0.0,
   "cpscf_exchange_norm": 0.034625702476532724,
-  "pseudo_density_occupied_maxdiff": 1.1368081393653803e-16,
-  "pseudo_density_virtual_maxdiff": 2.3714374201337736e-16,
-  "laplace_response_maxdiff": 1.939479807224432e-17,
+  "pseudo_density_occupied_maxdiff": 1.1103585416259206e-16,
+  "pseudo_density_virtual_maxdiff": 1.5700924586837752e-16,
+  "laplace_response_maxdiff": 2.2215299868541707e-17,
   "soc_integral_norm": 9.466617437509846,
   "properties_available": true,
   "properties_somf_jk_maxdiff": 2.117582368135751e-22,
