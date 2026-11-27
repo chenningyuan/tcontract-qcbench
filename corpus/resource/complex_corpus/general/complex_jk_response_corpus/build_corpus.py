@@ -1,12 +1,26 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
 
+from pyscf.scf import paper_jk_response
+
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+from binary_case import Corpus, assert_exact_coverage, reference_dims
+
+
+def route_equations():
+    tree = ast.parse(Path(paper_jk_response.__file__).read_text())
+    equations = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            equations.append(paper_jk_response.CASES[node.args[1].value].equation)
+    return equations
 
 
 def build():
@@ -20,9 +34,7 @@ def build():
     c.add('response.exchange.matrix', 'response', 'DEFK2021(15b)',
           "K_mu_nu^sigma_sigma'(N) = sum_tau_omega P_tau_omega^sigma_sigma'(N) (mu_tau|omega_nu)",
           'urvs,rs->uv')
-    equations = literal_equations(BASE / 'verify_paper_route.py',
-                                  functions=('jk_response',))
-    assert_exact_coverage(c.cases, equations)
+    assert_exact_coverage(c.cases, route_equations())
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -63,15 +75,17 @@ Coulomb uses \(\mathrm{{Re}}(P^{{\alpha\alpha}}+P^{{\beta\beta}})\) and is diago
 in spin. Exchange uses the full complex `aa`, `bb`, `ab`, and `ba` blocks
 independently; the off-diagonal blocks are not independently Hermitian. Spin
 assembly, conjugation, and transpose are not additional contractions. Both
-binaries cost `ao^4`; density and output tensors are `c64`.
+binaries cost `ao^4`. The response density and exchange blocks are complex; the
+bare Coulomb output is real, and spinor assembly preserves the density dtype.
 
 {c.markdown_table()}
 
 ## Numerical verification
 
-Water/cc-pVDZ with a general complex Hermitian spinor response matrix is checked
-against independent `GHF.get_jk` and `GKS.get_jk` calls. All four complex exchange
-blocks are evaluated independently.
+Water/cc-pVDZ with a general complex Hermitian spinor response matrix is evaluated
+by the opt-in `pyscf.scf.paper_jk_response` route on the `qcbench-pyscf-routes`
+fork. Independent default `GHF.get_jk` and `GKS.get_jk` calls provide references.
+All four complex exchange blocks are evaluated independently.
 
 - GHF Coulomb error: {v['ghf_coulomb_maxdiff']:.6e}.
 - GHF exchange error: {v['ghf_exchange_maxdiff']:.6e}.
@@ -82,7 +96,8 @@ blocks are evaluated independently.
 - Passed: `{v['passed']}`.
 
 `full_gks_verified` is false because the noncollinear XC kernel is excluded.
-`build_corpus.py` checks exact coverage against the two literal J/K einsums.
+`build_corpus.py` checks exact binary-call coverage against `paper_route` in the
+fork's `pyscf/scf/paper_jk_response.py`.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} complex GHF/GKS J/K response cases')

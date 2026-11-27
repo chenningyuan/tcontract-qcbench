@@ -3,7 +3,9 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pyscf
 from pyscf import dft, gto, scf
+from pyscf.scf import paper_jk_response
 
 BASE = Path(__file__).resolve().parent
 
@@ -12,19 +14,11 @@ def maxdiff(a, b):
     return float(np.max(np.abs(np.asarray(a) - np.asarray(b))))
 
 
-def jk_response(eri, density):
-    nao = eri.shape[0]
-    aa = density[:nao, :nao]
-    ab = density[:nao, nao:]
-    ba = density[nao:, :nao]
-    bb = density[nao:, nao:]
-    coulomb = np.einsum('uvrs,sr->uv', eri, (aa + bb).real)
-    kaa, kbb, kab, kba = [
-        np.einsum('urvs,rs->uv', eri, block)
-        for block in (aa, bb, ab, ba)
-    ]
-    exchange = np.block([[kaa, kab], [kba, kbb]])
-    return coulomb, exchange
+def jk_response(method, density):
+    assert method.jk_route == 'paper'
+    vj, exchange = method.get_jk(method.mol, density, hermi=1)
+    nao = method.mol.nao
+    return vj[:nao, :nao], exchange
 
 
 def evaluate(method, density, coulomb, exchange):
@@ -45,14 +39,15 @@ def main():
     mol = gto.M(atom='O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692',
                 basis='cc-pVDZ', symmetry=False, verbose=0)
     nao = mol.nao
-    eri = mol.intor('int2e')
     rng = np.random.default_rng(20261105)
     z = rng.standard_normal((2 * nao, 2 * nao))
     z = z + 1j * rng.standard_normal((2 * nao, 2 * nao))
     density = z + z.conj().T
-    coulomb, exchange = jk_response(eri, density)
 
     ghf = scf.GHF(mol)
+    route_ghf = scf.GHF(mol)
+    route_ghf.jk_route = 'paper'
+    coulomb, exchange = jk_response(route_ghf, density)
     ghf_errors = evaluate(ghf, density, coulomb, exchange)
     ghf_response = np.block([[coulomb - exchange[:nao, :nao], -exchange[:nao, nao:]],
                              [-exchange[nao:, :nao], coulomb - exchange[nao:, nao:]]])
@@ -62,20 +57,24 @@ def main():
                                  [-ref_k[nao:, :nao], ref_j[nao:, nao:] - ref_k[nao:, nao:]]])
 
     gks = dft.GKS(mol, xc='b3lyp')
-    gks_errors = evaluate(gks, density, coulomb, exchange)
+    route_gks = dft.GKS(mol, xc='b3lyp')
+    route_gks.jk_route = 'paper'
+    coulomb_gks, exchange_gks = jk_response(route_gks, density)
+    gks_errors = evaluate(gks, density, coulomb_gks, exchange_gks)
     hybrid = gks._numint.rsh_and_hybrid_coeff(gks.xc, mol.spin)[2]
     ref_j_gks, ref_k_gks = gks.get_jk(mol, density, hermi=1)
-    gks_response = np.block([[coulomb - hybrid * exchange[:nao, :nao],
-                              -hybrid * exchange[:nao, nao:]],
-                             [-hybrid * exchange[nao:, :nao],
-                              coulomb - hybrid * exchange[nao:, nao:]]])
+    gks_response = np.block([[coulomb_gks - hybrid * exchange_gks[:nao, :nao],
+                              -hybrid * exchange_gks[:nao, nao:]],
+                             [-hybrid * exchange_gks[nao:, :nao],
+                              coulomb_gks - hybrid * exchange_gks[nao:, nao:]]])
     ref_gks_response = np.block([[ref_j_gks[:nao, :nao] - hybrid * ref_k_gks[:nao, :nao],
                                   -hybrid * ref_k_gks[:nao, nao:]],
                                  [-hybrid * ref_k_gks[nao:, :nao],
                                   ref_j_gks[nao:, nao:] - hybrid * ref_k_gks[nao:, nao:]]])
 
     result = {
-        'pyscf': '2.14.0',
+        'pyscf': pyscf.__version__,
+        'route': paper_jk_response.ROUTE,
         'system': 'H2O/cc-pVDZ with a general complex Hermitian spinor response matrix',
         'dimensions': {'nao': nao, 'nso': 2 * nao},
         'ghf_coulomb_maxdiff': ghf_errors['coulomb_maxdiff'],

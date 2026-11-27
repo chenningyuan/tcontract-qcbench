@@ -30,7 +30,8 @@ Coulomb uses \(\mathrm{Re}(P^{\alpha\alpha}+P^{\beta\beta})\) and is diagonal
 in spin. Exchange uses the full complex `aa`, `bb`, `ab`, and `ba` blocks
 independently; the off-diagonal blocks are not independently Hermitian. Spin
 assembly, conjugation, and transpose are not additional contractions. Both
-binaries cost `ao^4`; density and output tensors are `c64`.
+binaries cost `ao^4`. The response density and exchange blocks are complex; the
+bare Coulomb output is real, and spinor assembly preserves the density dtype.
 
 | Seq | Case | Stage | Source | Bare binary | Pair extents | Exact MACs | Ref. MACs | Coeff. |
 |---:|---|---|---|---|---|---|---:|---:|
@@ -39,17 +40,19 @@ binaries cost `ao^4`; density and output tensors are `c64`.
 
 ## Numerical verification
 
-Water/cc-pVDZ with a general complex Hermitian spinor response matrix is checked
-against independent `GHF.get_jk` and `GKS.get_jk` calls. All four complex exchange
-blocks are evaluated independently.
+Water/cc-pVDZ with a general complex Hermitian spinor response matrix is evaluated
+by the opt-in `pyscf.scf.paper_jk_response` route on the `qcbench-pyscf-routes`
+fork. Independent default `GHF.get_jk` and `GKS.get_jk` calls provide references.
+All four complex exchange blocks are evaluated independently.
 
-- GHF Coulomb error: 7.105427e-15.
-- GHF exchange error: 5.497566e-15.
-- GHF `C-K` response error: 6.311694e-15.
-- GKS exchange error: 7.105644e-15.
-- Hybrid GKS `C-c_x K` Hartree/exact-exchange error: 6.217735e-15.
+- GHF Coulomb error: 3.996803e-15.
+- GHF exchange error: 5.773160e-15.
+- GHF `C-K` response error: 6.217522e-15.
+- GKS exchange error: 5.178926e-15.
+- Hybrid GKS `C-c_x K` Hartree/exact-exchange error: 6.661758e-15.
 - Coulomb spin-off-diagonal magnitude: 0.000000e+00.
 - Passed: `True`.
 
 `full_gks_verified` is false because the noncollinear XC kernel is excluded.
-`build_corpus.py` checks exact coverage against the two literal J/K einsums.
+`build_corpus.py` checks exact binary-call coverage against `paper_route` in the
+fork's `pyscf/scf/paper_jk_response.py`.
