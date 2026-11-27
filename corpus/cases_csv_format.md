@@ -36,7 +36,8 @@ shared builder module.
 One corpus = one paper (or one tightly coupled paper set) = one directory
 with `cases.csv`, `CORPUS.md`, `build_corpus.py`, `verify_paper_route.py`, and
 `validation.json`. Cite canonical DOI/arXiv links in `CORPUS.md` and register
-them in `paper_sources.json`; do not archive paper PDFs in the repository.
+them in `paper_sources.json`. Optional local reference copies listed as
+`local_pdf_paths` are gitignored and are never required by verification.
 Each row of `cases.csv` is:
 
 1. **One binary contraction.** `equation` is a literal two-operand einsum

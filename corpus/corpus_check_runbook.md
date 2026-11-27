@@ -230,8 +230,9 @@ so a corpus with a single `macs` rung needs no clause of its own.
 Per corpus, confirm by reading (these are not lintable):
 
 - [ ] `CORPUS.md` names the paper(s) and links their canonical DOI/arXiv
-      sources, which are also indexed in `paper_sources.json`; no PDF is
-      archived in the corpus.
+      sources, which are also indexed in `paper_sources.json`. Optional local
+      reference copies listed as `local_pdf_paths` are gitignored and are
+      never required by verification.
 - [ ] `CORPUS.md` documents: the index-domain vocabulary (momentum-as-
       metadata and `component`; the `g` domain is forbidden — spec §3), the
       `stage` vocabulary, the

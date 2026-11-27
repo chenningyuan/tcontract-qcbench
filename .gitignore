@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 *.py[cod]
+
+# Optional local paper copies; canonical links live in corpus/paper_sources.json.
+/corpus/resource/**/*.pdf
