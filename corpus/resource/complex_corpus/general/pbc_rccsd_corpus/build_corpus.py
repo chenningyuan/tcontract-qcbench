@@ -1,12 +1,37 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
 
+from pyscf.pbc.cc import paper_kccsd_rhf
+
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+from binary_case import Corpus, reference_dims
+
+
+def validate_route(cases):
+    tree = ast.parse(Path(paper_kccsd_rhf.__file__).read_text())
+    called = set()
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            case_id = node.args[1].value
+            case = paper_kccsd_rhf.CASES[case_id]
+            called.add(case_id)
+            equation = next((kw.value.value for kw in node.keywords
+                             if kw.arg == 'equation' and isinstance(kw.value, ast.Constant)),
+                            case.equation)
+            assert equation == case.equation or equation in case.aliases
+    assert called == set(paper_kccsd_rhf.CASES)
+    for row in cases:
+        case = paper_kccsd_rhf.CASES[row['case_id']]
+        assert row['equation'] == case.equation
+        aliases = [x for x in row.get('also_equations', '').split('|') if '->' in x]
+        assert aliases == list(case.aliases), (row['case_id'], aliases, case.aliases)
 
 
 def build():
@@ -117,10 +142,7 @@ def build():
         add(case_id, 'T1', 'HPTB2004(35)', paper_term, eq, coeff, transform,
             aliases=aliases)
 
-    equations = literal_equations(BASE / 'rccsd_paper.py',
-                                  functions=('direct_intermediates', 'direct_t2_residual',
-                                             'ground_energy', 'direct_t1_binary'))
-    assert_exact_coverage(c.cases, equations)
+    validate_route(c.cases)
     assert all(case['source'].startswith('HPTB2004(') for case in c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
@@ -130,6 +152,7 @@ def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v['case_count'] == len(c.cases)
     text = f'''# Periodic k-point spin-restricted non-RI CCSD binary contraction corpus
 
 ## Scope and provenance
@@ -174,9 +197,9 @@ paper's own algebra defines them as a single vertex:
 Two further pairs are collected because the second printed term is exactly a
 transpose of the first: `woooo.t1` (the `(k<->l, i<->j)` transpose) and
 `wvvvv.t1` (the `(a<->b, c<->d)` transpose). The expanded equations are
-recorded in `also_equations`, so the coverage check still matches the literal
-`rccsd_paper.py` route (the tau rows' two pieces share one equation string, so
-their alias repeats it). Note that the complex periodic ERIs retain only
+recorded in `also_equations`, so the coverage check also validates the expanded
+pieces in the fork's `paper_kccsd_rhf.py` route (the tau rows' two pieces share
+one equation string, so their alias repeats it). Note that the complex periodic ERIs retain only
 `v^{{ij}}_{{ab}} = v^{{ji}}_{{ba}}`; the paper explicitly drops the fourfold
 permutation symmetry, so `W_akci` is **not** the `i<->c` transpose of
 `W_akic` and the t2 `chi_ic`/`chi_ci` terms are not interchangeable.
@@ -209,22 +232,25 @@ sorted by degree, occupied exponent, auxiliary exponent, and AO exponent. Exact
 
 The verifier uses deterministic, momentum-conserving complex closed-shell
 full-integral tensors with `o=2` occupied and `v=3` virtual spatial orbitals per
-k point. It compares the native T1 and T2 routines with PySCF {v['pyscf']}
+k point. The opt-in `pyscf.pbc.cc.paper_kccsd_rhf` route on the
+`qcbench-pyscf-routes` fork is compared with native PySCF {v['pyscf']}
 `kccsd_rhf.update_amps` at `Nk=1` and `Nk=2`, including off-diagonal momentum
 blocks. It also compares the real correlation energy with `kccsd_rhf.energy`.
+Recording the two-k-point update and energy captures
+{v['recorded_n_contractions']} contractions and all {v['case_count']} cases.
 
 - Unit-weight T1/T2 update errors: {v['unit_weight_t1_update_maxdiff']:.6e}, {v['unit_weight_t2_update_maxdiff']:.6e}.
 - Unit-weight real-energy error: {v['unit_weight_ccsd_energy_real_absdiff']:.6e} hartree.
 - Two-k-point T1/T2 update errors: {v['kpoint_t1_update_maxdiff']:.6e}, {v['kpoint_t2_update_maxdiff']:.6e}.
 - Two-k-point real-energy error: {v['kpoint_ccsd_energy_real_absdiff']:.6e} hartree.
+- Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - Dimensions (`o`, `v`, `naux`, `Nk`): {v['dimensions']['o']}, {v['dimensions']['v']}, {v['dimensions']['naux']}, {v['dimensions']['nk']}.
 - Passed: `{v['passed']}` (energy criteria use the real part).
 
-`build_corpus.py` checks exact literal-einsum coverage for the native T1 binary
-implementation, T2 residual, F/L/W intermediates, and energy; the expanded
-pieces of the collected rows are entered through `also_equations`. The native
-T1 reference includes the paper's conditional outer-product insertions and
-serves as an independent check of the lowered equations.
+`build_corpus.py` validates every case, executable binary call, CSV equation,
+and expanded alias in the fork's `pyscf/pbc/cc/paper_kccsd_rhf.py`. The runtime
+manifest separately verifies that all 40 cases are actually recorded with
+per-cell orbital shapes and momentum tuples stored as metadata.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} periodic spin-restricted non-RI CCSD cases')
