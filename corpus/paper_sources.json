@@ -4,14 +4,14 @@
     "doi": "10.1021/acs.jctc.1c00460",
     "canonical_url": "https://doi.org/10.1021/acs.jctc.1c00460",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/general/complex_jk_response_corpus/papers/desmarais_2021_cpks.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/general/complex_jk_response_corpus/papers/desmarais_2021_cpks.pdf"]
   },
   "hirata2004ccsd": {
     "title": "Coupled-cluster singles and doubles for extended systems",
     "doi": "10.1063/1.1637577",
     "canonical_url": "https://doi.org/10.1063/1.1637577",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/general/pbc_rccsd_corpus/papers/2581_1_online.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/general/pbc_rccsd_corpus/papers/2581_1_online.pdf"]
   },
   "ye2024localcc": {
     "title": "Periodic Local Coupled-Cluster Theory for Insulators and Metals",
@@ -19,21 +19,24 @@
     "canonical_url": "https://doi.org/10.1021/acs.jctc.4c00936",
     "supplement_url": "https://arxiv.org/abs/2407.11258",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/general/pbc_rccsd_t_corpus/papers/2407.11258.pdf"]
+    "local_pdf_paths": [
+      "resource/complex_corpus/general/pbc_rccsd_t_corpus/papers/10.1021-acs.jctc.4c00936.pdf",
+      "resource/complex_corpus/general/pbc_rccsd_t_corpus/papers/2407.11258.pdf"
+    ]
   },
   "glasbrenner2019somf": {
     "title": "Linear and sublinear scaling computation of the electronic g-tensor at the density functional theory level",
     "doi": "10.1063/1.5066266",
     "canonical_url": "https://doi.org/10.1063/1.5066266",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/general/somf_cpscf_corpus/papers/glasbrenner_2019_somf_cpscf.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/general/somf_cpscf_corpus/papers/glasbrenner_2019_somf_cpscf.pdf"]
   },
   "zhang2024x2camf": {
     "title": "Cholesky Decomposition-Based Implementation of Relativistic Two-Component Coupled-Cluster Methods for Medium-Sized Molecules",
     "doi": "10.1021/acs.jctc.3c01236",
     "canonical_url": "https://doi.org/10.1021/acs.jctc.3c01236",
     "version": "publishedVersion",
-    "former_pdf_paths": [
+    "local_pdf_paths": [
       "resource/complex_corpus/ri_cd/cd_x2camf_ccsd_corpus/papers/2309.08934.pdf",
       "resource/complex_corpus/ri_cd/cd_x2camf_ccsd_t_corpus/papers/2309.08934.pdf",
       "resource/complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus/papers/2309.08934.pdf"
@@ -44,98 +47,98 @@
     "doi": "10.1063/1.4820484",
     "canonical_url": "https://doi.org/10.1063/1.4820484",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus/papers/10.1063-1.4820484.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus/papers/10.1063-1.4820484.pdf"]
   },
   "armbruster2008": {
     "title": "Self-consistent treatment of spin-orbit interactions with efficient Hartree-Fock and density functional methods",
     "doi": "10.1039/b717719d",
     "canonical_url": "https://doi.org/10.1039/b717719d",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/ri_cd/complex_ri_ghf_gks_corpus/papers/armbruster2008.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/ri_cd/complex_ri_ghf_gks_corpus/papers/armbruster2008.pdf"]
   },
   "zhou2025bse": {
     "title": "All-Electron BSE@GW Method with Numeric Atom-Centered Orbitals for Extended Periodic Systems",
     "doi": "10.1021/acs.jctc.4c01245",
     "canonical_url": "https://doi.org/10.1021/acs.jctc.4c01245",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/ri_cd/pbc_r_ri_bse_corpus/papers/2406.11122.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/ri_cd/pbc_r_ri_bse_corpus/papers/2406.11122.pdf"]
   },
   "ye2026periodicqc": {
     "title": "Wavefunction-based periodic quantum chemistry",
     "arxiv": "2607.28554",
     "canonical_url": "https://arxiv.org/abs/2607.28554",
     "version": "submittedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/ri_cd/pbc_r_ri_gdf_hf_corpus/papers/2607.28554.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/ri_cd/pbc_r_ri_gdf_hf_corpus/papers/2607.28554.pdf"]
   },
   "zhu2021gw": {
     "title": "All-Electron Gaussian-Based G0W0 for Valence and Core Excitation Energies of Periodic Systems",
     "doi": "10.1021/acs.jctc.0c00704",
     "canonical_url": "https://doi.org/10.1021/acs.jctc.0c00704",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/complex_corpus/ri_cd/pbc_r_ri_gw_corpus/papers/2007.03148.pdf"]
+    "local_pdf_paths": ["resource/complex_corpus/ri_cd/pbc_r_ri_gw_corpus/papers/2007.03148.pdf"]
   },
   "salter1989derivatives": {
     "title": "Analytic energy derivatives in many-body methods. I. First derivatives",
     "doi": "10.1063/1.456069",
     "canonical_url": "https://doi.org/10.1063/1.456069",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/real_corpus/general/ccsd_gradient_corpus/1752_1_online.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/general/ccsd_gradient_corpus/1752_1_online.pdf"]
   },
   "nooijen1995ea": {
     "title": "Equation of motion coupled cluster method for electron attachment",
     "doi": "10.1063/1.468592",
     "canonical_url": "https://doi.org/10.1063/1.468592",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/real_corpus/general/ea_eomrccsd_corpus/papers/nooijen1995.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/general/ea_eomrccsd_corpus/papers/nooijen1995.pdf"]
   },
   "pieniazek2008charge": {
     "title": "Charge localization and Jahn-Teller distortions in the benzene dimer cation",
     "doi": "10.1063/1.2969107",
     "canonical_url": "https://doi.org/10.1063/1.2969107",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/real_corpus/general/ip_eomrccsd_corpus/papers/jcp-129-074104.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/general/ip_eomrccsd_corpus/papers/jcp-129-074104.pdf"]
   },
   "pieniazek2008thesis": {
     "title": "Electronic structure and spectroscopy of radicals in the gas and condensed phases",
     "canonical_url": "https://iopenshell.usc.edu/people/",
     "related_doi": "10.1063/1.2969107",
     "version": "dissertation",
-    "former_pdf_paths": ["resource/real_corpus/general/ip_eomrccsd_corpus/papers/pieniazek_thesis.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/general/ip_eomrccsd_corpus/papers/pieniazek_thesis.pdf"]
   },
   "scuseria1988ccsd": {
     "title": "An efficient reformulation of the closed-shell coupled cluster single and double excitation (CCSD) equations",
     "doi": "10.1063/1.455269",
     "canonical_url": "https://doi.org/10.1063/1.455269",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/real_corpus/general/rccsd_corpus/papers/scuseria1988.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/general/rccsd_corpus/papers/scuseria1988.pdf"]
   },
   "scuseria1991ccsd_t": {
     "title": "Analytic evaluation of energy gradients for the singles and doubles coupled cluster method including perturbative triple excitations: Theory and applications to FOOF and Cr2",
     "doi": "10.1063/1.460359",
     "canonical_url": "https://doi.org/10.1063/1.460359",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/real_corpus/general/rccsd_t_corpus/papers/scuseria1991.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/general/rccsd_t_corpus/papers/scuseria1991.pdf"]
   },
   "mester2019tdhf": {
     "title": "Reduced-Scaling Approach for Configuration Interaction Singles and Time-Dependent Density Functional Theory Calculations Using Hybrid Functionals",
     "doi": "10.1021/acs.jctc.8b01199",
     "canonical_url": "https://doi.org/10.1021/acs.jctc.8b01199",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/real_corpus/ri_df/df_tdhf_corpus/acs.jctc.8b01199.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/ri_df/df_tdhf_corpus/acs.jctc.8b01199.pdf"]
   },
   "neese2002ri": {
     "title": "Efficient use of the resolution of the identity approximation in time-dependent density functional calculations with hybrid density functionals",
     "doi": "10.1016/S0009-2614(02)01053-9",
     "canonical_url": "https://doi.org/10.1016/S0009-2614(02)01053-9",
     "version": "publishedVersion",
-    "former_pdf_paths": ["resource/real_corpus/ri_df/ri_jk_response_corpus/neese2002.pdf"]
+    "local_pdf_paths": ["resource/real_corpus/ri_df/ri_jk_response_corpus/neese2002.pdf"]
   },
   "stocks2024ri_hf": {
     "title": "Multi-GPU RI-HF Energies and Analytic Gradients: Toward High-Throughput Ab Initio Molecular Dynamics",
     "doi": "10.1021/acs.jctc.4c00877",
     "canonical_url": "https://doi.org/10.1021/acs.jctc.4c00877",
     "version": "publishedVersion",
-    "former_pdf_paths": [
+    "local_pdf_paths": [
       "resource/real_corpus/ri_df/ri_rhf_corpus/2407.19614.pdf",
       "resource/real_corpus/ri_df/ri_rhf_gradient_corpus/2407.19614.pdf"
     ]
