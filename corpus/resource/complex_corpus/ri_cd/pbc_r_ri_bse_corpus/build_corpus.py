@@ -1,12 +1,28 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
 
+from pyscf.pbc.gw import paper_krbse
+
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+from binary_case import Corpus, assert_exact_coverage, reference_dims
+
+
+def route_equations():
+    tree = ast.parse(Path(paper_krbse.__file__).read_text())
+    equations = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            case = paper_krbse.CASES[node.args[1].value]
+            if case.corpus == paper_krbse.CORPUS:
+                equations.append(case.equation)
+    return equations
 
 
 def build():
@@ -43,9 +59,7 @@ def build():
     c.add('bse.sigma', 'response', 'Z2025(19,23)',
           'sigma_ia(k1) = sum_jb,k2 A_iajb(k1,k2) X_jb(k2)',
           'iajb,jb->ia')
-    equations = literal_equations(BASE / 'verify_paper_route.py',
-                                  functions=('paper_route', 'sigma_response'))
-    assert_exact_coverage(c.cases, equations)
+    assert_exact_coverage(c.cases, route_equations())
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -54,6 +68,7 @@ def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v['case_count'] == len(c.cases)
     dim = v['dimensions']
     common = dim['o']**2 * dim['v']**2 * dim['naux']
     occ = dim['o']**2 * dim['naux']**2
@@ -136,9 +151,12 @@ common final step).
 
 ## Numerical verification
 
-The diamond/GTH-DZVP/GTH-PADE reference has two off-Gamma k points and a
-2×2×2 static response/screening/k-sigma implementation. Checks include MO
-factors, static response, Coulomb/screened kernels, and TDA eigenvalues.
+The diamond/GTH-DZVP/GTH-PADE reference has two off-Gamma k points and is
+evaluated through the opt-in `pyscf.pbc.gw.paper_krbse` route on the
+`qcbench-pyscf-routes` fork. Recording around response, screening, kernel
+construction, and TDA sigma captures {v['recorded_n_contractions']} contractions
+and all seven BSE plus six shared AO-to-MO case types. Independent RI
+constructions and a second TDA response/eigensolve provide the references.
 
 - MO-factor error (shared Eq. 43 setup): {v['df_factor_maxdiff']:.6e}.
 - Static response error: {v['response_maxdiff']:.6e}.
@@ -146,11 +164,13 @@ factors, static response, Coulomb/screened kernels, and TDA eigenvalues.
 - Screened kernel error: {v['screened_kernel_maxdiff']:.6e}.
 - TDA sigma error: {v['sigma_maxdiff']:.6e}.
 - TDA lowest-three-eigenvalue error: {v['eigenvalue_maxdiff']:.6e} hartree.
+- Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - Passed: `{v['passed']}`.
 
-`build_corpus.py` requires exact literal-einsum coverage. No FHI-aims executable
-was available; verification uses independent RI constructions and a second TDA
-response/eigensolve rather than claiming package-level FHI-aims agreement.
+`build_corpus.py` checks exact binary-call coverage in the fork's
+`pyscf/pbc/gw/paper_krbse.py`. PySCF 2.14 has no native periodic-BSE driver and
+no FHI-aims executable was available; verification therefore does not claim
+package-level agreement with either program.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} periodic BSE cases')

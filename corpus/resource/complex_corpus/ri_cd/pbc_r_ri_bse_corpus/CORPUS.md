@@ -83,18 +83,23 @@ common final step).
 
 ## Numerical verification
 
-The diamond/GTH-DZVP/GTH-PADE reference has two off-Gamma k points and a
-2×2×2 static response/screening/k-sigma implementation. Checks include MO
-factors, static response, Coulomb/screened kernels, and TDA eigenvalues.
+The diamond/GTH-DZVP/GTH-PADE reference has two off-Gamma k points and is
+evaluated through the opt-in `pyscf.pbc.gw.paper_krbse` route on the
+`qcbench-pyscf-routes` fork. Recording around response, screening, kernel
+construction, and TDA sigma captures 72 contractions
+and all seven BSE plus six shared AO-to-MO case types. Independent RI
+constructions and a second TDA response/eigensolve provide the references.
 
-- MO-factor error (shared Eq. 43 setup): 1.697818e-14.
-- Static response error: 0.000000e+00.
-- Coulomb kernel error: 0.000000e+00.
-- Screened kernel error: 9.714467e-16.
-- TDA sigma error: 3.580362e-15.
-- TDA lowest-three-eigenvalue error: 0.000000e+00 hartree.
+- MO-factor error (shared Eq. 43 setup): 1.687285e-14.
+- Static response error: 7.327538e-17.
+- Coulomb kernel error: 4.419325e-16.
+- Screened kernel error: 1.179758e-15.
+- TDA sigma error: 5.773160e-15.
+- TDA lowest-three-eigenvalue error: 3.830269e-15 hartree.
+- Reloaded recorded-binary error: 2.110382e-17.
 - Passed: `True`.
 
-`build_corpus.py` requires exact literal-einsum coverage. No FHI-aims executable
-was available; verification uses independent RI constructions and a second TDA
-response/eigensolve rather than claiming package-level FHI-aims agreement.
+`build_corpus.py` checks exact binary-call coverage in the fork's
+`pyscf/pbc/gw/paper_krbse.py`. PySCF 2.14 has no native periodic-BSE driver and
+no FHI-aims executable was available; verification therefore does not claim
+package-level agreement with either program.
