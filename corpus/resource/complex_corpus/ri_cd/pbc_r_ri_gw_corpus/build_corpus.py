@@ -71,7 +71,7 @@ Eqs. (22)/(25)/(27) screened correlation self-energy, and Eq. (26) exchange
 self-energy.  The Eq. (23) AO-to-MO setup is covered by the shared six-row
 `o/v` corpus `../cd_ri_ao2mo_corpus/cases.csv`; the opt-in fork route realizes
 all six setup binaries but does not re-count them here.  The full text is
-`papers/2007.03148.pdf`.  Finite-size corrections, frequency-grid generation,
+https://doi.org/10.1021/acs.jctc.0c00704.  Finite-size corrections, frequency-grid generation,
 Pade continuation, the QP nonlinear solve, and matrix inversion are not binary
 contraction cases.
 

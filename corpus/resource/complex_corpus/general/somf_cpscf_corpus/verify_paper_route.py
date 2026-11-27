@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import hashlib
 import json
 from pathlib import Path
 
@@ -25,15 +24,10 @@ def maxdiff(a, b):
     return float(np.max(np.abs(np.asarray(a) - np.asarray(b))))
 
 
-def paper_record(filename, doi, title, pages, sha256, provenance):
-    path = BASE / 'papers' / filename
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if digest != sha256:
-        raise ValueError(f'unexpected paper PDF: {filename}')
+def paper_record(doi, title, pages, url, provenance):
     return {
-        'file': f'papers/{filename}', 'doi': doi, 'title': title,
-        'pages_opened_with_pymupdf': pages, 'sha256': digest,
-        'provenance': provenance,
+        'doi': doi, 'title': title, 'pages_opened_with_pymupdf': pages,
+        'url': url, 'provenance': provenance,
     }
 
 
@@ -115,10 +109,10 @@ def main():
 
     papers = [
         paper_record(
-            'glasbrenner_2019_somf_cpscf.pdf', '10.1063/1.5066266',
+            '10.1063/1.5066266',
             'Linear and sublinear scaling computation of the electronic g-tensor at the density functional theory level',
-            16, '7c9ee9939e85f13cb650e80cecedf2ef4a8694e215d3abbccc3b17ce1508b5b0',
-            'Complete article reprint from the author institutional thesis deposit, pages 024104-1 through 024104-16.'),
+            16, 'https://doi.org/10.1063/1.5066266',
+            'Published journal article, pages 024104-1 through 024104-16.'),
     ]
     result = {
         'pyscf': pyscf.__version__,

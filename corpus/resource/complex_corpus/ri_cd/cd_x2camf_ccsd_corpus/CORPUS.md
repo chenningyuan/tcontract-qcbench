@@ -7,7 +7,8 @@ DOI `10.1021/acs.jctc.3c01236`, Eqs. (5)–(12) and Table 2.  The Eq. (5)–(6) 
 AO-to-MO transform) is not a CCSD amplitude/intermediate binary and is not
 counted here; the AO-to-MO case table is shared from
 `../cd_ri_ao2mo_corpus/cases.csv`.  The paper
-source is `../../out/complex_paper_survey/2309.08934-source/achemso-demo.tex`. The bare
+source is https://doi.org/10.1021/acs.jctc.3c01236 (published article) and
+https://arxiv.org/abs/2309.08934 (LaTeX source and supplementary files). The bare
 binary, not an optimized integral transformation or GEMM schedule, is the benchmark
 unit.
 
@@ -106,10 +107,10 @@ uses total degree, occupied exponent, auxiliary exponent, and AO exponent. The e
 The synthetic check transforms a real-AO Cholesky tensor by a general complex unitary
 spinor basis and compares the full CD/AO residual and energy with general-spinor PySCF.
 
-- T1/T2 residual errors: 1.551584e-17, 2.860979e-17.
+- T1/T2 residual errors: 1.734723e-17, 2.860979e-17.
 - CCSD energy real-part error: 1.843144e-18 hartree.
 - DIRAC reconstructed electronic-SCF error: 5.218567e-24 hartree.
-- DIRAC X2C+AMFI CCSD correlation-energy error: 7.455756e-12 hartree.
+- DIRAC X2C+AMFI CCSD correlation-energy error: 7.455759e-12 hartree.
 - DIRAC active source spinors (1-based): [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 6, 20, 7, 21].
 - Passed: `True`.
 

@@ -17,11 +17,11 @@
     "T3": "T3_k = sum_lcd (2 W_klcd - W_kldc) s_l^cd; sigma2 subtracts sum_k T3_k t_kj^ab."
   },
   "scope": "Thirteen canonical non-DF EOM-EA binaries from Nooijen-Bartlett Eqs. (37)-(38): closed-shell spatial sigma1/sigma2 and the T3 response intermediate. No RI/DF factor, auxiliary index, or DF tensor is used.",
-  "sigma1_maxdiff": 5.551115123125783e-17,
+  "sigma1_maxdiff": 2.7755575615628914e-17,
   "sigma2_maxdiff": 4.440892098500626e-16,
   "singles_only_sigma1_maxdiff": 0.0,
   "singles_only_sigma2_maxdiff": 0.0,
-  "doubles_only_sigma1_maxdiff": 0.0,
+  "doubles_only_sigma1_maxdiff": 5.421010862427522e-20,
   "doubles_only_sigma2_maxdiff": 4.440892098500626e-16,
   "passed": true
 }

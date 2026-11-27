@@ -60,8 +60,8 @@ chemistry* (2026), arXiv `2607.28554`. Density follows Eq. (82), electronic
 energy Eq. (84), Coulomb J Eqs. (85a)–(85b), and exchange K Eq. (86b). The
 Eq. (86a) occupied transform is shared from `../cd_ri_ao2mo_corpus/cases.csv`
 and is not re-counted here. The DF factorization and integral setup are
-Eqs. (69)–(74). The validated 22-page tutorial PDF is
-`papers/2607.28554.pdf`.
+Eqs. (69)–(74). The validated 22-page tutorial is linked at
+https://arxiv.org/abs/2607.28554.
 
 Equation (84) supplies energy-route provenance, not a new normalization. The
 `energy.exchange` coefficient `-1/(2Nk)` is a retained corpus convention and is

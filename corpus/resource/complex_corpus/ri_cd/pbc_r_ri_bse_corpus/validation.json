@@ -7,16 +7,16 @@
     "ao": 26,
     "naux": 98
   },
-  "df_factor_maxdiff": 2.0020240360226252e-14,
+  "df_factor_maxdiff": 1.6978182132937792e-14,
   "response_maxdiff": 0.0,
   "coulomb_kernel_maxdiff": 0.0,
-  "screened_kernel_maxdiff": 8.187913471148677e-16,
-  "sigma_maxdiff": 4.440892098500626e-15,
+  "screened_kernel_maxdiff": 9.714466954060238e-16,
+  "sigma_maxdiff": 3.580361673049448e-15,
   "eigenvalue_maxdiff": 0.0,
   "tda_eigenvalues_first3": [
-    0.05252438845311514,
-    0.11943878826771598,
-    0.1713201431915086
+    0.052524388453013396,
+    0.11943878826767912,
+    0.17132014319132716
   ],
   "independent_package": null,
   "scope": "static RI-BSE response, screened kernels, and TDA spectrum",

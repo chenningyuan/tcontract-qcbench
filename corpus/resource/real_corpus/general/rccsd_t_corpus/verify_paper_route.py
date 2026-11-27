@@ -5,7 +5,6 @@ The four binary contractions are transcribed from the supplied paper.  Eq. (1)
 is evaluated with the compound-root correction documented by PySCF:
 [ia] >= [jb] >= [kc].  PySCF only supplies numerical reference energies.
 """
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,9 +20,6 @@ import pyscf
 from pyscf import gto, lib, scf
 from pyscf.cc import ccsd, ccsd_t, ccsd_t_slow
 lib.param.TMPDIR = str(TMP)
-
-PAPER = BASE / 'papers' / 'scuseria1991.pdf'
-
 
 def permute_ijk_abc(x):
     """The six simultaneous, positive permutations of Eq. (5)."""
@@ -185,8 +181,7 @@ def main():
     result = {
         'pyscf': pyscf.__version__,
         'paper': 'Scuseria, JCP 94, 442 (1991), DOI 10.1063/1.460359',
-        'paper_pdf': 'papers/scuseria1991.pdf',
-        'paper_pdf_sha256': hashlib.sha256(PAPER.read_bytes()).hexdigest(),
+        'paper_url': 'https://doi.org/10.1063/1.460359',
         'paper_route': 'Scuseria1991 Eqs. (1)-(6), closed-shell RHF CCSD(T)',
         'printed_equations': 'Scuseria1991 Eqs. (1)-(6)',
         'eq1_root_order': '[ia] >= [jb] >= [kc], correcting the printed Eq. (1) as documented in PySCF',

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import ast
 import csv
-import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -203,8 +202,6 @@ def main():
     assert validation['paper_route'] == 'Scuseria1991 Eqs. (1)-(6), closed-shell RHF CCSD(T)'
     assert validation['verification_fixture_uses_df'] is False
     assert validation['eq1_root_order'].startswith('[ia] >= [jb] >= [kc]')
-    paper_hash = hashlib.sha256((BASE / 'papers' / 'scuseria1991.pdf').read_bytes()).hexdigest()
-    assert validation['paper_pdf_sha256'] == paper_hash
 
     ordered = sorted(CASES, key=lambda case: (
         -case['degree'], case['o_exponent'], -case['naux_exponent'],
@@ -236,9 +233,8 @@ def main():
         'evaluation of energy gradients for the singles and doubles coupled '
         'cluster method including perturbative triple excitations: Theory and '
         'applications to FOOF and Cr2*, J. Chem. Phys. **94**, 442–447 (1991), '
-        'DOI `10.1063/1.460359`. The extraction source is '
-        '`papers/scuseria1991.pdf`, printed page 443 (PDF page 3). Any other '
-        'PDF in `papers/` is a survey reference, not a source of these cases. '
+        'DOI `10.1063/1.460359`. The published article is linked at '
+        'https://doi.org/10.1063/1.460359, printed page 443 (PDF page 3). '
         'The final Eq. (1) energy is represented by one packed compound-root '
         'row using PySCF’s corrected `[ia]>=[jb]>=[kc]` roots; its dense '
         'literal equation is recorded in `also_equations`.',

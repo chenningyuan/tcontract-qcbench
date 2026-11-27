@@ -20,20 +20,20 @@
   "synthetic_cd_full_sigma0_maxdiff": 0.0,
   "synthetic_cd_full_sigma1_maxdiff": 0.0,
   "synthetic_cd_full_sigma2_maxdiff": 2.1103821920200808e-17,
-  "synthetic_pyscf_sigma1_maxdiff": 1.4821483875836085e-17,
+  "synthetic_pyscf_sigma1_maxdiff": 1.3877787807814457e-17,
   "synthetic_pyscf_sigma2_maxdiff": 4.291468873614597e-17,
-  "dirac_ccsd_absdiff": 7.45575628145756e-12,
+  "dirac_ccsd_absdiff": 7.450884744256148e-12,
   "dirac_eom_first3": [
-    0.44901921807797673,
-    0.44901923726775805,
-    0.44901937931922425
+    0.4490192180779721,
+    0.4490192372677819,
+    0.4490193793192247
   ],
   "dirac_eom_target_first3": [
     0.449019218186,
     0.449019237376,
     0.449019379427
   ],
-  "dirac_eom_maxdiff": 1.0824197094194687e-10,
+  "dirac_eom_maxdiff": 1.0821810114691743e-10,
   "dirac_diagonalization": "dense matrix from EOM sigma calls",
   "scope": "complete EOM-EE right sigma with AO virtual ladder and DIRAC excitation energies",
   "passed": true

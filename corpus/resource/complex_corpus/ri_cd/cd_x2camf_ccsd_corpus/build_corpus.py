@@ -97,7 +97,8 @@ DOI `10.1021/acs.jctc.3c01236`, Eqs. (5)–(12) and Table 2.  The Eq. (5)–(6) 
 AO-to-MO transform) is not a CCSD amplitude/intermediate binary and is not
 counted here; the AO-to-MO case table is shared from
 `../cd_ri_ao2mo_corpus/cases.csv`.  The paper
-source is `../../out/complex_paper_survey/2309.08934-source/achemso-demo.tex`. The bare
+source is https://doi.org/10.1021/acs.jctc.3c01236 (published article) and
+https://arxiv.org/abs/2309.08934 (LaTeX source and supplementary files). The bare
 binary, not an optimized integral transformation or GEMM schedule, is the benchmark
 unit.
 

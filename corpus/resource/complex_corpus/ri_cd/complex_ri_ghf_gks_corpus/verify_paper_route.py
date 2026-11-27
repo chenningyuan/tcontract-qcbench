@@ -99,7 +99,7 @@ def main():
         'route': paper_jk.ROUTE,
         'paper': 'Armbruster, Weigend, van Wüllen, and Klopper, PCCP 10, 1748 (2008)',
         'doi': '10.1039/b717719d',
-        'pdf': 'papers/armbruster2008.pdf',
+        'url': 'https://doi.org/10.1039/b717719d',
         'pdf_pages': 9,
         'system': 'water/STO-3G with complex generalized spinors and cc-pVDZ-JKFIT',
         'dimensions': {'ao': nao, 'nso': nso, 'o': nocc, 'naux': naux},

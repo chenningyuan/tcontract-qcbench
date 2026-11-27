@@ -93,8 +93,8 @@ The method equations and physical coefficients are from Glasbrenner, Vogler, and
 Ochsenfeld, *Linear and sublinear scaling computation of the electronic g-tensor
 at the density functional theory level*, J. Chem. Phys. 150, 024104 (2019), DOI
 `10.1063/1.5066266`, Eqs. (9), (10), (18)--(20), (23), and (26). The validated
-16-page article reprint is `papers/glasbrenner_2019_somf_cpscf.pdf`, from the
-author's institutional thesis deposit; it is the only paper this corpus cites.
+16-page published article is linked at https://doi.org/10.1063/1.5066266;
+it is the only paper this corpus cites.
 
 ## Two-electron tensors
 

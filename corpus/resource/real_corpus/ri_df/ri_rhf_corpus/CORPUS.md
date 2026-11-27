@@ -2,7 +2,7 @@
 
 ## Scope and provenance
 
-This corpus contains the direct RI-HF energy contractions (setup and SCF-iteration stages) from Barca et al., *Multi-GPU RI-HF Energies and Analytic Gradients—Towards High Throughput Ab Initio Molecular Dynamics* (arXiv:2407.19614), Eqs. (4)–(18). The source PDF is `2407.19614.pdf`. There are 6 unique two-input cases and no N-ary corpus rows. The 13 analytic-gradient contractions from the same paper are catalogued in the sibling `../ri_rhf_gradient_corpus`.
+This corpus contains the direct RI-HF energy contractions (setup and SCF-iteration stages) from Barca et al., *Multi-GPU RI-HF Energies and Analytic Gradients—Towards High Throughput Ab Initio Molecular Dynamics* (arXiv:2407.19614), Eqs. (4)–(18). The published article is linked at https://doi.org/10.1021/acs.jctc.4c00877. There are 6 unique two-input cases and no N-ary corpus rows. The 13 analytic-gradient contractions from the same paper are catalogued in the sibling `../ri_rhf_gradient_corpus`.
 
 DFT is covered in the following sense: exact exchange uses the same K-build. The exchange-correlation potential and kernel require numerical quadrature and are deliberately excluded. DIIS, Roothaan solves, BFGS, and AO-integral generation are not contraction cases.
 
@@ -41,10 +41,10 @@ The `paper_term` column in `cases.csv` gives the equation-level meaning of every
 ## Verification status
 
 - Coulomb J error vs PySCF: 1.421e-14.
-- Exchange K error vs PySCF: 4.441e-15.
+- Exchange K error vs PySCF: 7.994e-15.
 - J/K agreement is therefore at machine precision.
-- Electronic-energy error vs PySCF: 1.563e-13 hartree.
-- Two-electron-energy error vs PySCF: 3.553e-14 hartree.
+- Electronic-energy error vs PySCF: 8.527e-14 hartree.
+- Two-electron-energy error vs PySCF: 2.132e-14 hartree.
 - Energy checks pass. The exchange energy uses the explicitly documented normalization derived from main Eqs. (19) and (29), not the inconsistent printed prefactors in Eq. (30). This distinction is also recorded in `validation.json`. Gradient checks live in `../ri_rhf_gradient_corpus/validation.json`.
 
 `build_corpus.py` checks that the 6 rows match the 6 literal einsums in `verify_paper_route.py`. No performance benchmark was run.

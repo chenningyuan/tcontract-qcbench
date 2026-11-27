@@ -8,7 +8,7 @@ complex corpus. The builder reads this together with the format spec
 `cases.csv` is, this file says how to prove a corpus is good. Order matters:
 Steps 1–5 (§2–§6) run in order per corpus, and no corpus is signed off with a
 step skipped. File paths in this file are written relative to the repository
-root — bare fragments such as `<group>/<corpus>/…`, `_common/…` and `papers/…`
+root — bare fragments such as `<group>/<corpus>/…` and `_common/…`
 name the layout inside a corpus directory — and every command is run from the
 repository root unless it `cd`s.
 
@@ -78,8 +78,8 @@ PY=$(conda run -n chem-bench python -c 'import sys; print(sys.executable)')
 Rules: **`PYTHONPATH` must be unset** for every corpus script (`env -u
 PYTHONPATH`), or the read-only PySCF source checkout leaks into the import
 path; thread env vars pinned to 1 for the verifiers; always run from inside
-the corpus directory (the scripts resolve `papers/`, `_common/`, and
-fixtures relative to themselves):
+the corpus directory (the scripts resolve `_common/` and fixtures relative to
+themselves):
 
 ```sh
 env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 "$PY" <script>.py
@@ -229,8 +229,9 @@ so a corpus with a single `macs` rung needs no clause of its own.
 
 Per corpus, confirm by reading (these are not lintable):
 
-- [ ] `CORPUS.md` names the paper(s) with DOI/arXiv id, and `papers/` holds
-      the archived PDF(s) the `source` keys cite.
+- [ ] `CORPUS.md` names the paper(s) and links their canonical DOI/arXiv
+      sources, which are also indexed in `paper_sources.json`; no PDF is
+      archived in the corpus.
 - [ ] `CORPUS.md` documents: the index-domain vocabulary (momentum-as-
       metadata and `component`; the `g` domain is forbidden — spec §3), the
       `stage` vocabulary, the

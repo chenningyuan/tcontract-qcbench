@@ -65,9 +65,10 @@ def main():
 periodic closed-shell spin-restricted coupled cluster, transcribed from
 **YB2024**: Hong-Zhou Ye and Timothy C. Berkelbach, *Periodic Local
 Coupled-Cluster Theory for Insulators and Metals*, J. Chem. Theory Comput.
-**20**, 8948-8959 (2024), DOI `10.1021/acs.jctc.4c00869`, arXiv
-`2407.11258`.  The archived arXiv PDF (main text plus the supplement with
-Eqs. (S1)-(S3)) is `papers/2407.11258.pdf`.  The four rows are the canonical
+**20**, 8948-8959 (2024), DOI `10.1021/acs.jctc.4c00936`, arXiv
+`2407.11258`.  The published article is linked at
+https://doi.org/10.1021/acs.jctc.4c00936; the supplement with Eqs. (S1)-(S3)
+is available through https://arxiv.org/abs/2407.11258.  The four rows are the canonical
 limit of the paper's LNO formulation (full orbital domains, where the
 LNO-CCSD(T) correlation energy converges to the canonical CCSD(T) result):
 the two connected terms and the disconnected term of the W/V intermediates of

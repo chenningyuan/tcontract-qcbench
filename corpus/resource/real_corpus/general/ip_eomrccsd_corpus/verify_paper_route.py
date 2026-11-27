@@ -93,7 +93,7 @@ def main():
     result = {
         'pyscf': '2.14.0',
         'paper': 'P. A. Pieniazek, Electronic Structure and Spectroscopy of Radicals in the Gas and Condensed Phases, PhD dissertation, University of Southern California (2008), Tables C.1-C.3',
-        'paper_pdf': 'papers/pieniazek_thesis.pdf',
+        'paper_url': 'https://iopenshell.usc.edu/people/',
         'related_article': 'Pieniazek, Bradforth, and Krylov, JCP 129, 074104 (2008), DOI 10.1063/1.2969107 (context only; does not print Tables C.1-C.3)',
         'related_doi': '10.1063/1.2969107',
         'system': 'H2O/cc-pVDZ with the existing DF tensor fixture; conventional EOM-IP equations; Table C.2 intermediates built explicitly',

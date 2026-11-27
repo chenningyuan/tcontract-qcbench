@@ -298,8 +298,9 @@ def main():
         'pyscf': '2.14.0',
         'dimensions': {'o': int(NOCC), 'v': int(NVIR), 'naux': 0, 'nk': 1},
         'synthetic_dimensions': {'o': int(NOCC), 'v': int(NVIR), 'naux': 0, 'nk': 1},
-        'paper': 'Ye & Berkelbach, JCTC 20, 8948 (2024), DOI 10.1021/acs.jctc.4c00869',
-        'paper_pdf': 'papers/2407.11258.pdf',
+        'paper': 'Ye & Berkelbach, JCTC 20, 8948 (2024), DOI 10.1021/acs.jctc.4c00936',
+        'paper_url': 'https://doi.org/10.1021/acs.jctc.4c00936',
+        'supplement_url': 'https://arxiv.org/abs/2407.11258',
         'eri_convention': 'chemists direct (pq|rs); BLOCK[K1,K2,K3][i1,i2,i3,i4] = '
                           '(i1@K1 i2@K2 | i3@K3 i4@K4), K4 = kconserv[K1,K3,K2]; '
                           'antisymmetrization at the use site',

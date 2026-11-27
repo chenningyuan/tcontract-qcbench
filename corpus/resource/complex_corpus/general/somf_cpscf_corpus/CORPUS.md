@@ -15,8 +15,8 @@ The method equations and physical coefficients are from Glasbrenner, Vogler, and
 Ochsenfeld, *Linear and sublinear scaling computation of the electronic g-tensor
 at the density functional theory level*, J. Chem. Phys. 150, 024104 (2019), DOI
 `10.1063/1.5066266`, Eqs. (9), (10), (18)--(20), (23), and (26). The validated
-16-page article reprint is `papers/glasbrenner_2019_somf_cpscf.pdf`, from the
-author's institutional thesis deposit; it is the only paper this corpus cites.
+16-page published article is linked at https://doi.org/10.1063/1.5066266;
+it is the only paper this corpus cites.
 
 ## Two-electron tensors
 
@@ -97,16 +97,16 @@ products independently check both complex pseudo-densities and the Laplace
 route. `properties.gtensor.uhf.get_jk` provides a second SOMF reference when
 available.
 
-- SOMF Coulomb error: 1.058791e-22.
-- SOMF exchange first/second errors: 1.985233e-23 / 1.323489e-23.
+- SOMF Coulomb error: 1.588187e-22.
+- SOMF exchange first/second errors: 1.985233e-23 / 1.985233e-23.
 - SOMF exchange-sum error: 2.646978e-23.
 - SOMF property-trace error: 6.567362e-14.
-- CPSCF exchange-response error: 9.813078e-18.
+- CPSCF exchange-response error: 1.110765e-17.
 - Maximum skew-response Coulomb element: 0.000000e+00.
 - Skew-response exchange norm: 3.462570e-02.
 - Two-electron SOC integral norm: 9.466617e+00.
-- Occupied/virtual pseudo-density errors: 1.136808e-16 / 2.371437e-16.
-- Laplace-response error: 1.939480e-17.
+- Occupied/virtual pseudo-density errors: 1.110359e-16 / 1.570092e-16.
+- Laplace-response error: 2.221530e-17.
 - PySCF-properties SOMF J/K error: 2.117582e-22.
 - Passed: `True`.
 

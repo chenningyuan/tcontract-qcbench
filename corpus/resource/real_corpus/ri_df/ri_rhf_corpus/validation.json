@@ -8,9 +8,9 @@
     "naux": 116
   },
   "coulomb_maxdiff": 1.4210854715202004e-14,
-  "exchange_maxdiff": 4.440892098500626e-15,
-  "electronic_energy_maxdiff": 1.5631940186722204e-13,
-  "two_electron_maxdiff": 3.552713678800501e-14,
+  "exchange_maxdiff": 7.993605777301127e-15,
+  "electronic_energy_maxdiff": 8.526512829121202e-14,
+  "two_electron_maxdiff": 2.1316282072803006e-14,
   "energy_status": "verified_with_documented_source_normalization_correction",
   "source_normalization": "Derivative of main Eqs. (19) and (29) with D=2CC; see CORPUS.md for the inconsistency in printed Eq. (30).",
   "energy_checks_passed": true,

@@ -5,8 +5,8 @@
 handed to the corpus builder/rechecker together with
 [`corpus_check_runbook.md`](corpus_check_runbook.md), which says how to verify
 a corpus against it. File paths in this file are written relative to the
-repository root; bare fragments such as `<group>/<corpus>/…`, `_common/…` and
-`papers/…` name the layout inside a corpus directory.
+repository root; bare fragments such as `<group>/<corpus>/…` and `_common/…`
+name the layout inside a corpus directory.
 
 **Why this file exists.** `cases.csv` is not documentation — it is the direct
 input from which the benchmark harness is transcribed. In the real-orbital
@@ -34,8 +34,10 @@ shared builder module.
 ## 1. The corpus unit and the hard invariants
 
 One corpus = one paper (or one tightly coupled paper set) = one directory
-with `cases.csv`, `CORPUS.md`, `build_corpus.py`, `verify_paper_route.py`,
-`validation.json`, and `papers/`. Each row of `cases.csv` is:
+with `cases.csv`, `CORPUS.md`, `build_corpus.py`, `verify_paper_route.py`, and
+`validation.json`. Cite canonical DOI/arXiv links in `CORPUS.md` and register
+them in `paper_sources.json`; do not archive paper PDFs in the repository.
+Each row of `cases.csv` is:
 
 1. **One binary contraction.** `equation` is a literal two-operand einsum
    `<A>,<B>-><C>` over single-character labels, with fixed extents per index

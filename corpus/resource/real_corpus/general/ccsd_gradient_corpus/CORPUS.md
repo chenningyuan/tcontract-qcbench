@@ -5,8 +5,8 @@
 This corpus contains 60 two-input contractions for the response-density
 CCSD analytic-gradient route of E. A. Salter, G. W. Trucks, and R. J. Bartlett,
 *Analytic energy derivatives in many-body methods. I. First derivatives*,
-J. Chem. Phys. **90**, 1752-1766 (1989), DOI 10.1063/1.456069 (source PDF
-`1752_1_online.pdf`).  Every case is a term the paper itself prints:
+J. Chem. Phys. **90**, 1752-1766 (1989), DOI 10.1063/1.456069 (published
+article: https://doi.org/10.1063/1.456069).  Every case is a term the paper itself prints:
 
 - **Table III** - the AO derivative part: the perturbation-independent
   two-particle density Gamma(mu,nu,rho,sigma) built from the r intermediates
@@ -170,7 +170,7 @@ every row, with operand-level domains and shapes.
    products) is compared with `pyscf.grad.ccsd_slow.kernel`, the
    implementation that cites this paper: H2O/cc-pVDZ, conventional
    four-index RHF reference, all-electron, PySCF 2.14.0.
-   Maximum gradient element error: 1.180e-16
+   Maximum gradient element error: 1.219e-16
    hartree/Bohr.
 
 2. **Paper-equation layer.**  The paper's Eq. (21) CPHF A matrix
@@ -179,7 +179,7 @@ every row, with operand-level domains and shapes.
    the response density of the certified route (agreement 5.196e-08,
    relative 4e-6); the Eq. (25) AO J/K contractions, the Eqs. (25,26)
    blockwise two-leg transforms, and the Eq. (34) one-electron dot products
-   are checked against the route to 2.776e-17.
+   are checked against the route to 4.857e-17.
 
 Reproduce with:
 

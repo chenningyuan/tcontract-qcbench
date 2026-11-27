@@ -69,7 +69,7 @@ Periodic Systems*, DOI `10.1021/acs.jctc.4c01245`: static response (Eq. 44),
 screened interaction (Eqs. 39–40), bare Coulomb and screened kernels
 (Eqs. 45–46), and the TDA response (Eqs. 19/23).  The Eq. (43) AO-to-MO setup
 is shared from `../cd_ri_ao2mo_corpus/cases.csv` and is not re-counted here.
-Full text: `../../out/complex_paper_survey/2406.11122.pdf`.
+Full text: https://doi.org/10.1021/acs.jctc.4c01245.
 
 ## Spin-adaptation evidence
 

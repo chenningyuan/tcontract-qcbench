@@ -2,7 +2,7 @@
 
 ## Scope and provenance
 
-This corpus transcribes the four literal binary contractions in the closed-shell CCSD(T) energy route of Gustavo E. Scuseria, *Analytic evaluation of energy gradients for the singles and doubles coupled cluster method including perturbative triple excitations: Theory and applications to FOOF and Cr2*, J. Chem. Phys. **94**, 442–447 (1991), DOI `10.1063/1.460359`. The extraction source is `papers/scuseria1991.pdf`, printed page 443 (PDF page 3). Any other PDF in `papers/` is a survey reference, not a source of these cases. The final Eq. (1) energy is represented by one packed compound-root row using PySCF’s corrected `[ia]>=[jb]>=[kc]` roots; its dense literal equation is recorded in `also_equations`.
+This corpus transcribes the four literal binary contractions in the closed-shell CCSD(T) energy route of Gustavo E. Scuseria, *Analytic evaluation of energy gradients for the singles and doubles coupled cluster method including perturbative triple excitations: Theory and applications to FOOF and Cr2*, J. Chem. Phys. **94**, 442–447 (1991), DOI `10.1063/1.460359`. The published article is linked at https://doi.org/10.1063/1.460359, printed page 443 (PDF page 3). The final Eq. (1) energy is represented by one packed compound-root row using PySCF’s corrected `[ia]>=[jb]>=[kc]` roots; its dense literal equation is recorded in `also_equations`.
 
 Scuseria explicitly presents the closed-shell restricted-HF case of Raghavachari’s CCSD(T). This is a different formulation route from Watts–Gauss–Bartlett’s later general-single-determinant spin-orbital equations. No equations, operand layouts, or coefficients are imported from that paper or from the DF-RCCSD(T) corpus.
 
@@ -84,11 +84,11 @@ The `paper_term` column records the expression transcribed for each row. `transf
 
 The test is H2O/cc-pVDZ with `o=5`, `v=19` and PySCF 2.14.0, using canonical closed-shell RHF.
 
-- Random-amplitude errors versus slow/fast PySCF: 1.754e-14 / 2.887e-15 hartree.
-- Converged-amplitude errors versus slow/fast PySCF: 2.342e-17 / 4.337e-19 hartree.
+- Random-amplitude errors versus slow/fast PySCF: 3.553e-15 / 2.220e-16 hartree.
+- Converged-amplitude errors versus slow/fast PySCF: 2.038e-17 / 4.337e-19 hartree.
 - Converged total energy difference: 4.337e-19 hartree.
 - CCSD converged: True.
-- Corrected-root energy check (verifier-only): random 1.554e-15 / converged 2.168e-18 hartree.
+- Corrected-root energy check (verifier-only): random 1.554e-15 / converged 1.735e-18 hartree.
 - Corrected root count: 147440 (dense `o^3*v^3` = 857375).
 
 Reproduce verification and corpus generation through Slurm:

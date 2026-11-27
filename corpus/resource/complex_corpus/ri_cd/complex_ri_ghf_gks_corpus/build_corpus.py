@@ -73,7 +73,7 @@ Eight complex binary cases implement the two-component RI-JK route of
 Armbruster–Weigend–van Wüllen–Klopper, *Self-consistent treatment of spin–orbit
 interactions with efficient Hartree–Fock and density functional methods*, PCCP
 10, 1748–1756 (2008), DOI `10.1039/b717719d`. The validated nine-page paper is
-`papers/armbruster2008.pdf`, the corpus's only archived source. Eqs. (3)–(6)
+linked at https://doi.org/10.1039/b717719d and is the corpus's only source. Eqs. (3)–(6)
 define the spinor and particle density, Eqs. (11)–(15) define J/K, Eq. (19)
 gives the total-energy decomposition, Eq. (22) and Sec. II B 1 give RI-J, and
 Eqs. (29)–(32) with Fig. 1 give RI-K.

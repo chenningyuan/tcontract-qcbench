@@ -5,8 +5,8 @@
 2 two-input cases implement the direct Coulomb and exchange response
 matrices from Desmarais, Erba, Flament, and Kirtman, *Perturbation Theory
 Treatment of Spin-Orbit Coupling II: A Coupled Perturbed Kohn-Sham Method*,
-DOI `10.1021/acs.jctc.1c00460`, Eqs. (15a) and (15b). The paper PDF is
-`papers/desmarais_2021_cpks.pdf` and is the only source.
+DOI `10.1021/acs.jctc.1c00460`, Eqs. (15a) and (15b). The published paper is
+linked at https://doi.org/10.1021/acs.jctc.1c00460 and is the only source.
 
 The equations define \(C(N)\) and \(K(N)\) at arbitrary perturbation order \(N\),
 so the first-order CPHF/CPKS terms are obtained directly without reinterpreting
@@ -45,11 +45,11 @@ by the opt-in `pyscf.scf.paper_jk_response` route on the `qcbench-pyscf-routes`
 fork. Independent default `GHF.get_jk` and `GKS.get_jk` calls provide references.
 All four complex exchange blocks are evaluated independently.
 
-- GHF Coulomb error: 3.996803e-15.
-- GHF exchange error: 5.773160e-15.
-- GHF `C-K` response error: 6.217522e-15.
-- GKS exchange error: 5.178926e-15.
-- Hybrid GKS `C-c_x K` Hartree/exact-exchange error: 6.661758e-15.
+- GHF Coulomb error: 5.329071e-15.
+- GHF exchange error: 4.782987e-15.
+- GHF `C-K` response error: 6.241358e-15.
+- GKS exchange error: 6.280370e-15.
+- Hybrid GKS `C-c_x K` Hartree/exact-exchange error: 5.329555e-15.
 - Coulomb spin-off-diagonal magnitude: 0.000000e+00.
 - Passed: `True`.
 

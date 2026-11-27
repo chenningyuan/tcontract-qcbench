@@ -2,7 +2,7 @@
   "pyscf": "2.14.0",
   "paper": "F. Neese and G. Olbrich, Chem. Phys. Lett. 362, 170 (2002)",
   "doi": "10.1016/S0009-2614(02)01053-9",
-  "paper_pdf": "neese2002.pdf",
+  "paper_url": "https://doi.org/10.1016/S0009-2614(02)01053-9",
   "system": "H2O/cc-pVDZ with cc-pVDZ-JKFIT",
   "dimensions": {
     "nao": 24,
@@ -13,10 +13,10 @@
   "mo_basis": true,
   "occupied_virtual_block_only": true,
   "jq_kq_only": true,
-  "j_matrix_vs_direct": 1.3800904863359165e-12,
-  "k_matrix_vs_direct": 1.5543122344752192e-15,
-  "j_df_vs_exact_mo": 0.0007126608957684988,
-  "k_df_vs_exact_mo": 0.0003134687327248642,
+  "j_matrix_vs_direct": 1.051242426441945e-12,
+  "k_matrix_vs_direct": 1.3322676295501878e-15,
+  "j_df_vs_exact_mo": 0.0008576354256642077,
+  "k_df_vs_exact_mo": 0.00036896891599995027,
   "scope": "MO RI-J/K response kernels J[Q], K[Q] (Neese Eqs. 23-24, 30-31) for the occupied-virtual block Q_jb -> ia. The metric solve, V^{-1/2} transform, XC kernel, Fock terms, and response solver are outside this binary corpus.",
   "passed": true
 }
