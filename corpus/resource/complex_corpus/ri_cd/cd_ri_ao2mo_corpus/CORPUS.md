@@ -15,11 +15,12 @@ repeated in the method corpora:
 from benchmark scope (2026-11-15); its Eq. (16) citation below stands as
 provenance. `cd_x2camf_eom_ccsd_corpus` also uses this transform internally (its
 `make_synthetic` builds the same `chol`), but its `ao.*` rows are a different
-four-index AO virtual-ladder contraction and are not this setup.  Each method's
-verifier still computes the transform internally; only the benchmark case table
-is centralized.  `real_corpus` is intentionally out of scope: it is the
-real-orbital benchmark and a given tensor contraction has a different benchmark
-role there.
+four-index AO virtual-ladder contraction and are not this setup. Method-specific
+physical verification remains separate; the canonical case table and benchmark
+data generation are centralized in the standalone PBC
+`pyscf.pbc.df.paper_ao2mo` route. `real_corpus` is intentionally out of scope:
+it is the real-orbital benchmark and a given tensor contraction has a different
+benchmark role there.
 
 ## Provenance
 
@@ -64,7 +65,9 @@ sorting.  No benchmark timings were run.
 
 ## Verification
 
-The transform is checked in
-`../pbc_r_ri_bse_corpus/verify_paper_route.py` against PySCF `_ao2mo`
-(`df_factor_maxdiff` = 2.002024e-14).  This corpus is a case
-table; it has no separate numerical verifier.
+The standalone `verify_paper_route.py` checks every ordered k-point pair against
+native PySCF `_ao2mo` (`df_factor_maxdiff` = 1.687285e-14) and
+records one pair through `pyscf.pbc.df.paper_ao2mo`. All six cases are saved;
+reloaded-binary error is 0.000000e+00. GW and BSE delegate
+their shared setup to the same implementation. X2C/spinor and method-specific
+integral construction remain outside this shared binary generator's scope.
