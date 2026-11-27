@@ -1,13 +1,27 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
+
+from pyscf.pbc.cc import paper_kccsd_t_rhf
 
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common')
               if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+from binary_case import Corpus, assert_exact_coverage, reference_dims
+
+
+def route_equations():
+    tree = ast.parse(Path(paper_kccsd_t_rhf.__file__).read_text())
+    equations = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            equations.append(paper_kccsd_t_rhf.CASES[node.args[1].value].equation)
+    return equations
 
 
 def build():
@@ -17,8 +31,9 @@ def build():
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'}},
                extents=('ao', 'o', 'v', 'naux'), reference=reference)
     antisym = ('Apply the P^abc_ijk permutation of Eq. (S3); each operand '
-               'carries crystal momenta with conservation (Gamma-centered '
-               'single-k mesh); divide by sqrt(-Delta^abc_ijk) of Eq. (S1)')
+               'carries crystal momenta with conservation; the paper '
+               'sqrt(-D) W/V scaling is evaluated through the equivalent '
+               'signed-D pw/rw energy contraction')
     c.add('T.connected.virtual', 'connected', 'YB2024(S2)',
           'sum_d V_bdai t_kcjd', 'bdai,kcjd->ijkabc', coefficient='+1',
           transform=antisym + '; V_pqrs read as the interleaved '
@@ -40,14 +55,12 @@ def build():
     c.add('T.energy.pw_rw', 'energy', 'YB2024(16,S1)',
           'E_(T) = -(1/3) sum (4w + w^bca + w^cab)(v^abc - v^cba)',
           'ijkabc,ijkabc->', coefficient='-1/3',
-          transform='A = 4w^abc + w^bca + w^cab, B = conj(v^abc - v^cba) '
-                    'over the P-symmetrized, denominator-divided '
-                    'intermediates of Eqs. (S1)-(S3); complex conjugation '
-                    'applied to the V-side operand; per-cell 1/Nk '
-                    'normalization (unity at the verified Gamma mesh)')
-    equations = literal_equations(BASE / 'verify_paper_route.py',
-                                  functions=('paper_route',))
-    assert_exact_coverage(c.cases, equations)
+          transform='Executable native-equivalent lowering: A = pw + 0.5*pv, '
+                    'B = -conj(rw), both transposed from native abcijk to '
+                    'ijkabc; coefficient -1/3 gives native +1/3 pw.rw*. '
+                    'rw uses signed D and the six permuted W sectors; '
+                    'per-cell 1/Nk normalization')
+    assert_exact_coverage(c.cases, route_equations())
     assert all(case['source'].startswith('YB2024(') for case in c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
@@ -57,6 +70,7 @@ def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v['case_count'] == len(c.cases)
     text = f'''# Periodic k-point spin-restricted CCSD(T) binary contraction corpus
 
 ## Scope and provenance
@@ -75,7 +89,10 @@ the two connected terms and the disconnected term of the W/V intermediates of
 Eq. (S2), and the Eq. (16) energy contraction.  The W/V form follows Nagy and
 Kallay, J. Chem. Phys. 146, 214106 (2017), cited by the paper.  This corpus
 contains only the (T) part; the periodic CCSD amplitudes are the sibling
-`../pbc_rccsd_corpus/` (Hirata et al. 2004).
+`../pbc_rccsd_corpus/` (Hirata et al. 2004). These four rows are complete for
+canonical restricted-HF KRCCSD(T), where `fov=0`. Native PySCF's additional
+non-HF `fov*t2` disconnected contraction is outside this corpus; the fork route
+rejects `max|fov| > {paper_kccsd_t_rhf.FOV_TOL:g}` rather than silently omitting it.
 
 Term tokens follow the cross-corpus (T) vocabulary of the real
 `rccsd_t_corpus` (`T.connected.*`, `T.disconnected`, `T.energy.*`).
@@ -101,13 +118,12 @@ is stored.  The antisymmetrization of Eq. (S2) is applied **at the use site**
 
 ## Eq. (S1)-(S3), (16): derived readings
 
-- **Denominator.**  Eq. (S1) divides by `sqrt(-D)` in the paper's local
-  (fragment) formulation, where `D` is a positive-definite gap.  The
-  canonical (supercell) form has the signed difference
-  `D = f_ii+f_jj+f_kk-f_aa-f_bb-f_cc`, so the contraction divides by `D`
-  itself, which is what the reference implementation does.  Both readings are
-  exercised by the verifier (the local `sqrt` form on the Gamma mesh, the
-  canonical `D` form on the many-k mesh).
+- **Denominator.**  Eq. (S1) divides both W and V by `sqrt(-D)` in the
+  paper's local (fragment) formulation. Their product is equivalent to the
+  canonical signed-D `pw/rw` contraction used by native PySCF. The executable
+  route uses the latter form, `A=pw+0.5*pv`, `B=-conj(rw)`, coefficient `-1/3`,
+  which gives native `+1/3 pw.rw*`; this avoids separate square-root-scaled
+  intermediates and supports native k-sector symmetry weights.
 - **Permutation.**  `P^abc_ijk` (Eq. S3) is the six *simultaneous*
   permutations.  At `Nk > 1` the k-labels must move with the orbital labels;
   the reference achieves this by re-evaluating `W` in the permuted k-sector,
@@ -153,31 +169,28 @@ module, never used to select the binaries):
   (`nk=2`, {v['multi_k_sectors']} momentum-conserving k-sextuples):
   - Eq. (16) energy: route {v['multi_k_route'][0]:+.9e} vs reference
     {v['multi_k_kccsd_t']:+.9e}, error {v['multi_k_energy_absdiff']:.6e} hartree;
-  - printed binaries, term by term, worst error over all sextuples:
-    e {v['multi_k_term_maxdiff']['e']:.6e}, d {v['multi_k_term_maxdiff']['d']:.6e},
-    m {v['multi_k_term_maxdiff']['m']:.6e}.  The e leg reads the same block on
-    both sides and is exact; d and m relate blocks evaluated in different
-    k-triples, so their agreement is bounded by the reference data's own
-    cross-block consistency, not by the contraction.  The m leg agrees under
-    the simultaneous relabeling {v['multi_k_m_term_relabeling']}.
+  - direct native W/V errors over all sextuples: W {v['multi_k_term_maxdiff']['w']:.6e},
+    V {v['multi_k_term_maxdiff']['v']:.6e};
+  - recorded contractions: {v['recorded_n_contractions']}, covering all four cases;
+    reloaded-binary error {v['recorded_binary_maxdiff']:.6e}.
 - Passed: `{v['passed']}`.
 
-`build_corpus.py` checks exact literal-einsum coverage of the verifier's
-printed binaries; the k-block relabelings that put the reference's
-chemists-direct blocks onto the paper's subscript slots are documented in
-the verifier source.
+`build_corpus.py` checks exact binary-call coverage in the fork's
+`pyscf/pbc/cc/paper_kccsd_t_rhf.py`. The verifier uses native-equivalent
+per-sector operands and the signed-D `pw/rw` energy lowering; no dense
+supercell contraction or cross-block relabeling is used.
 
 ## Reproduce (Slurm)
 
 ```
 sbatch --wait --job-name=pbc_rccsd_t --partition=pyscf --mem=8G --cpus-per-task=1 \
-  --wrap="env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
+  --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  /home/smalloperator/miniconda3/envs/chem-bench/bin/python verify_paper_route.py"
+  /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py"
 
 sbatch --wait --job-name=pbc_rccsd_t_build --partition=pyscf --mem=4G --cpus-per-task=1 \
-  --wrap="env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
-  /home/smalloperator/miniconda3/envs/chem-bench/bin/python build_corpus.py"
+  --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
+  /home/smalloperator/miniconda3/envs/py310/bin/python build_corpus.py"
 ```
 
 `--mem` is required: partition `pyscf` sets `DefMemPerCPU=1024`, so a

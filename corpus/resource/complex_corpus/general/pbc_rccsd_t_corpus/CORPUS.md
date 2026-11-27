@@ -16,7 +16,10 @@ the two connected terms and the disconnected term of the W/V intermediates of
 Eq. (S2), and the Eq. (16) energy contraction.  The W/V form follows Nagy and
 Kallay, J. Chem. Phys. 146, 214106 (2017), cited by the paper.  This corpus
 contains only the (T) part; the periodic CCSD amplitudes are the sibling
-`../pbc_rccsd_corpus/` (Hirata et al. 2004).
+`../pbc_rccsd_corpus/` (Hirata et al. 2004). These four rows are complete for
+canonical restricted-HF KRCCSD(T), where `fov=0`. Native PySCF's additional
+non-HF `fov*t2` disconnected contraction is outside this corpus; the fork route
+rejects `max|fov| > 1e-06` rather than silently omitting it.
 
 Term tokens follow the cross-corpus (T) vocabulary of the real
 `rccsd_t_corpus` (`T.connected.*`, `T.disconnected`, `T.energy.*`).
@@ -42,13 +45,12 @@ is stored.  The antisymmetrization of Eq. (S2) is applied **at the use site**
 
 ## Eq. (S1)-(S3), (16): derived readings
 
-- **Denominator.**  Eq. (S1) divides by `sqrt(-D)` in the paper's local
-  (fragment) formulation, where `D` is a positive-definite gap.  The
-  canonical (supercell) form has the signed difference
-  `D = f_ii+f_jj+f_kk-f_aa-f_bb-f_cc`, so the contraction divides by `D`
-  itself, which is what the reference implementation does.  Both readings are
-  exercised by the verifier (the local `sqrt` form on the Gamma mesh, the
-  canonical `D` form on the many-k mesh).
+- **Denominator.**  Eq. (S1) divides both W and V by `sqrt(-D)` in the
+  paper's local (fragment) formulation. Their product is equivalent to the
+  canonical signed-D `pw/rw` contraction used by native PySCF. The executable
+  route uses the latter form, `A=pw+0.5*pv`, `B=-conj(rw)`, coefficient `-1/3`,
+  which gives native `+1/3 pw.rw*`; this avoids separate square-root-scaled
+  intermediates and supports native k-sector symmetry weights.
 - **Permutation.**  `P^abc_ijk` (Eq. S3) is the six *simultaneous*
   permutations.  At `Nk > 1` the k-labels must move with the orbital labels;
   the reference achieves this by re-evaluating `W` in the permuted k-sector,
@@ -90,35 +92,32 @@ module, never used to select the binaries):
 
 - Synthetic complex fixture, Gamma mesh (Hermitian, momentum-conserving,
   `o=2`, `v=3`): Eq. (16) route
-  error 5.421011e-20 hartree.
-- Synthetic real fixture, Gamma mesh: error 2.541099e-21 hartree.
+  error 0.000000e+00 hartree.
+- Synthetic real fixture, Gamma mesh: error 0.000000e+00 hartree.
 - Physical He2/gth-dzv Gamma-point cell, converged KRCCSD amplitudes:
   route -9.631294551e-06 vs reference -9.631294591e-06,
-  error 4.012867e-14 hartree.
+  error 4.012886e-14 hartree.
 - Physical He2/gth-dzv on a **2-point mesh**, converged KRCCSD amplitudes
   (`nk=2`, 32 momentum-conserving k-sextuples):
   - Eq. (16) energy: route -7.680726365e-06 vs reference
-    -7.680726286e-06, error 7.958341e-14 hartree;
-  - printed binaries, term by term, worst error over all sextuples:
-    e 0.000000e+00, d 2.989203e-09,
-    m 7.468469e-09.  The e leg reads the same block on
-    both sides and is exact; d and m relate blocks evaluated in different
-    k-triples, so their agreement is bounded by the reference data's own
-    cross-block consistency, not by the contraction.  The m leg agrees under
-    the simultaneous relabeling [[2, 1, 0]].
+    -7.680726286e-06, error 7.939750e-14 hartree;
+  - direct native W/V errors over all sextuples: W 0.000000e+00,
+    V 0.000000e+00;
+  - recorded contractions: 544, covering all four cases;
+    reloaded-binary error 4.235165e-22.
 - Passed: `True`.
 
-`build_corpus.py` checks exact literal-einsum coverage of the verifier's
-printed binaries; the k-block relabelings that put the reference's
-chemists-direct blocks onto the paper's subscript slots are documented in
-the verifier source.
+`build_corpus.py` checks exact binary-call coverage in the fork's
+`pyscf/pbc/cc/paper_kccsd_t_rhf.py`. The verifier uses native-equivalent
+per-sector operands and the signed-D `pw/rw` energy lowering; no dense
+supercell contraction or cross-block relabeling is used.
 
 ## Reproduce (Slurm)
 
 ```
-sbatch --wait --job-name=pbc_rccsd_t --partition=pyscf --mem=8G --cpus-per-task=1   --wrap="env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   /home/smalloperator/miniconda3/envs/chem-bench/bin/python verify_paper_route.py"
+sbatch --wait --job-name=pbc_rccsd_t --partition=pyscf --mem=8G --cpus-per-task=1   --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py"
 
-sbatch --wait --job-name=pbc_rccsd_t_build --partition=pyscf --mem=4G --cpus-per-task=1   --wrap="env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1   /home/smalloperator/miniconda3/envs/chem-bench/bin/python build_corpus.py"
+sbatch --wait --job-name=pbc_rccsd_t_build --partition=pyscf --mem=4G --cpus-per-task=1   --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1   /home/smalloperator/miniconda3/envs/py310/bin/python build_corpus.py"
 ```
 
 `--mem` is required: partition `pyscf` sets `DefMemPerCPU=1024`, so a
