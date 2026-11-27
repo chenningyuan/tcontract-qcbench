@@ -1,12 +1,26 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
 
+from pyscf.df import paper_jk
+
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+from binary_case import Corpus, assert_exact_coverage, reference_dims
+
+
+def route_equations():
+    tree = ast.parse(Path(paper_jk.__file__).read_text())
+    equations = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            equations.append(paper_jk.CASES[node.args[1].value].equation)
+    return equations
 
 
 def build():
@@ -42,8 +56,7 @@ def build():
           'E = (1/2) Re Tr[(h + F) D]', 'uv,uv->', coefficient='+1/2',
           overrides=spinor_ao,
           transform='A=h+F with F=h+J-K; B=D.conj(); return real part; pure-HF factorization derived from Eqs.11/13/19, not verbatim')
-    equations = literal_equations(BASE / 'verify_paper_route.py', functions=('paper_route',))
-    assert_exact_coverage(c.cases, equations)
+    assert_exact_coverage(c.cases, route_equations())
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -125,10 +138,12 @@ The fixture is water/STO-3G with a 14-by-10 complex generalized-spinor
 coefficient matrix, real AO `int3c2e` integrals, and cc-pVDZ-JKFIT.
 Reference dimensions: `ao={v['dimensions']['ao']}`,
 `nso={v['dimensions']['nso']}`, `o={v['dimensions']['o']}`,
-`naux={v['dimensions']['naux']}`. PySCF {v['pyscf']} supplies independent
-density-fitted GHF J/K and energy references. Metric weights and whitened
-occupied factors are additionally checked against linear solves, while the
-remaining new intermediates have independent direct reference contractions.
+`naux={v['dimensions']['naux']}`. The opt-in `pyscf.df.paper_jk` route on the
+`qcbench-pyscf-routes` fork produces all route intermediates. Default PySCF
+{v['pyscf']} supplies independent density-fitted GHF J/K and energy references.
+Metric weights and whitened occupied factors are additionally checked against
+linear solves, while the remaining new intermediates have independent direct
+reference contractions.
 The spin-off-diagonal density and exchange blocks are checked to be nonzero.
 
 - Density error: {v['density_maxdiff']:.6e}.
@@ -149,9 +164,10 @@ The spin-off-diagonal density and exchange blocks are checked to be nonzero.
 - Passed: `{v['passed']}`.
 
 All error checks use a `1e-9` threshold. `build_corpus.py` requires exact
-literal-einsum coverage between the eight CSV cases and `paper_route` in
-`verify_paper_route.py`. The independent energy call receives the reference
-PySCF DF J/K matrices, and no direct-four-center terms remain in the corpus.
+binary-call coverage between the eight CSV cases and `paper_route` plus
+`energy_elec` in the fork's `pyscf/df/paper_jk.py`. The independent energy call
+receives the reference PySCF DF J/K matrices, and no direct-four-center terms
+remain in the corpus.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} Armbruster two-component RI-JK cases')

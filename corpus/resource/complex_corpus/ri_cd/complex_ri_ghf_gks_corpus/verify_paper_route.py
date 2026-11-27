@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pyscf
 from pyscf import df, gto, scf
-from pyscf.df import incore
+from pyscf.df import incore, paper_jk
 
 BASE = Path(__file__).resolve().parent
 
@@ -14,31 +14,18 @@ def maxdiff(a, b):
     return float(np.max(np.abs(np.asarray(a) - np.asarray(b))))
 
 
-def paper_route(mol, mf, coefficients, three_center,
-                metric_inverse, metric_inverse_sqrt):
-    nao = mol.nao_nr()
-    nso = coefficients.shape[0]
-    naux = three_center.shape[2]
-    density = np.einsum('ui,vi->uv', coefficients, coefficients.conj())
-    particle_density = (density[:nao, :nao] + density[nao:, nao:]).real
-    aux_density = np.einsum('uvQ,uv->Q', three_center, particle_density)
-    coulomb_weights = np.einsum('PQ,Q->P', metric_inverse, aux_density)
-    coulomb = np.einsum('uvP,P->uv', three_center, coulomb_weights)
-    three_center_spinor = np.zeros((nso, nso, naux), dtype=three_center.dtype)
-    three_center_spinor[:nao, :nao] = three_center
-    three_center_spinor[nao:, nao:] = three_center
-    occupied_transform = np.einsum('uvP,vi->iuP', three_center_spinor, coefficients)
-    exchange_factors = np.einsum('iuP,PQ->iuQ', occupied_transform,
-                                 metric_inverse_sqrt)
-    exchange = np.einsum('iuP,ivP->uv', exchange_factors, exchange_factors.conj())
-    coulomb_spinor = np.zeros_like(density)
-    coulomb_spinor[:nao, :nao] = coulomb
-    coulomb_spinor[nao:, nao:] = coulomb
+def paper_route(mf, coefficients):
+    assert mf.with_df.jk_route == 'paper'
+    density_in = mf.make_rdm1(mo_coeff=coefficients,
+                              mo_occ=np.ones(coefficients.shape[1]))
+    result = paper_jk.paper_route(mf.with_df, density_in, hermi=1)
     hcore = mf.get_hcore()
-    fock = hcore + coulomb_spinor - exchange
-    energy_raw = .5 * np.einsum('uv,uv->', hcore + fock, density.conj())
-    return (density, aux_density, coulomb_weights, coulomb, coulomb_spinor,
-            occupied_transform, exchange_factors, exchange, fock,
+    fock = hcore + result.vj - result.vk
+    energy_raw = mf.with_df.energy_elec_paper_route(
+        result.density, hcore, result.vj - result.vk)
+    return (result.density, result.aux_density, result.coulomb_weights,
+            result.coulomb, result.vj, result.occupied_transform,
+            result.exchange_factors, result.vk, fock,
             energy_raw.real, energy_raw.imag)
 
 
@@ -65,15 +52,14 @@ def main():
     assert not np.iscomplexobj(metric)
     eigenvalues, eigenvectors = np.linalg.eigh(metric)
     assert np.min(eigenvalues) > 0
-    metric_inverse = (eigenvectors / eigenvalues) @ eigenvectors.T
-    metric_inverse_sqrt = (eigenvectors / np.sqrt(eigenvalues)) @ eigenvectors.T
     metric_sqrt = (eigenvectors * np.sqrt(eigenvalues)) @ eigenvectors.T
     mf = scf.GHF(mol).density_fit(auxbasis=auxbasis)
+    route_mf = scf.GHF(mol).density_fit(auxbasis=auxbasis)
+    route_mf.with_df.jk_route = 'paper'
 
     (density, aux_density, coulomb_weights, coulomb, coulomb_spinor,
      occupied_transform, exchange_factors, exchange, fock,
-     energy, energy_imag) = paper_route(
-        mol, mf, coefficients, three_center, metric_inverse, metric_inverse_sqrt)
+     energy, energy_imag) = paper_route(route_mf, coefficients)
 
     reference_density = mf.make_rdm1(mo_coeff=coefficients,
                                     mo_occ=np.ones(nocc))
@@ -110,6 +96,7 @@ def main():
     }
     result = {
         'pyscf': pyscf.__version__,
+        'route': paper_jk.ROUTE,
         'paper': 'Armbruster, Weigend, van Wüllen, and Klopper, PCCP 10, 1748 (2008)',
         'doi': '10.1039/b717719d',
         'pdf': 'papers/armbruster2008.pdf',

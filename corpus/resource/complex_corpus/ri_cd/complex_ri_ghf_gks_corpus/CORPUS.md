@@ -80,30 +80,33 @@ The fixture is water/STO-3G with a 14-by-10 complex generalized-spinor
 coefficient matrix, real AO `int3c2e` integrals, and cc-pVDZ-JKFIT.
 Reference dimensions: `ao=7`,
 `nso=14`, `o=10`,
-`naux=116`. PySCF 2.14.0 supplies independent
-density-fitted GHF J/K and energy references. Metric weights and whitened
-occupied factors are additionally checked against linear solves, while the
-remaining new intermediates have independent direct reference contractions.
+`naux=116`. The opt-in `pyscf.df.paper_jk` route on the
+`qcbench-pyscf-routes` fork produces all route intermediates. Default PySCF
+2.14.0 supplies independent density-fitted GHF J/K and energy references.
+Metric weights and whitened occupied factors are additionally checked against
+linear solves, while the remaining new intermediates have independent direct
+reference contractions.
 The spin-off-diagonal density and exchange blocks are checked to be nonzero.
 
-- Density error: 3.332225e-16.
+- Density error: 1.734723e-16.
 - Coulomb auxiliary-density error: 7.105427e-15.
-- Coulomb metric-weight error: 3.336792e-10.
-- Coulomb matrix error: 1.419860e-10.
-- Exchange occupied-transform error: 4.965068e-16.
-- Exchange metric-factor error: 2.468884e-13.
-- Exchange matrix error: 5.240258e-14.
-- Exchange aa/ab/ba/bb errors: 5.240258e-14,
-  1.032074e-14, 1.032074e-14,
-  2.586820e-14.
-- Fock Hermiticity error: 4.440892e-16.
-- Spinor overlap error: 1.332269e-15.
-- Energy error: 4.509531e-10 hartree.
-- Imaginary energy component before taking Re: 4.440892e-16 hartree.
+- Coulomb metric-weight error: 3.370816e-10.
+- Coulomb matrix error: 1.317044e-10.
+- Exchange occupied-transform error: 4.577567e-16.
+- Exchange metric-factor error: 2.492293e-13.
+- Exchange matrix error: 7.460699e-14.
+- Exchange aa/ab/ba/bb errors: 7.460699e-14,
+  9.498177e-15, 9.498177e-15,
+  3.019809e-14.
+- Fock Hermiticity error: 2.220446e-16.
+- Spinor overlap error: 8.882008e-16.
+- Energy error: 4.093863e-10 hartree.
+- Imaginary energy component before taking Re: 1.110223e-16 hartree.
 - Maximum exchange ab magnitude: 3.824698e-01.
 - Passed: `True`.
 
 All error checks use a `1e-9` threshold. `build_corpus.py` requires exact
-literal-einsum coverage between the eight CSV cases and `paper_route` in
-`verify_paper_route.py`. The independent energy call receives the reference
-PySCF DF J/K matrices, and no direct-four-center terms remain in the corpus.
+binary-call coverage between the eight CSV cases and `paper_route` plus
+`energy_elec` in the fork's `pyscf/df/paper_jk.py`. The independent energy call
+receives the reference PySCF DF J/K matrices, and no direct-four-center terms
+remain in the corpus.
