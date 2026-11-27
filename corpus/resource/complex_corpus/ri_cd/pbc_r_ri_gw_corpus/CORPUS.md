@@ -7,17 +7,18 @@ analytic-continuation G0W0 route of Zhu and Chan, DOI
 `10.1021/acs.jctc.0c00704`: Eq. (24) polarizability,
 Eqs. (22)/(25)/(27) screened correlation self-energy, and Eq. (26) exchange
 self-energy.  The Eq. (23) AO-to-MO setup is covered by the shared six-row
-`o/v` corpus `../cd_ri_ao2mo_corpus/cases.csv`; the GW verifier assembles its
-general-MO form internally, so the two general-MO binaries are not re-counted
-here.  The full text
-is `../../out/complex_paper_survey/2007.03148.pdf`.  Finite-size corrections,
-frequency-grid generation, Pade continuation, the QP nonlinear solve, and
-matrix inversion are not binary contraction cases.
+`o/v` corpus `../cd_ri_ao2mo_corpus/cases.csv`; the opt-in fork route realizes
+all six setup binaries but does not re-count them here.  The full text is
+`papers/2007.03148.pdf`.  Finite-size corrections, frequency-grid generation,
+Pade continuation, the QP nonlinear solve, and matrix inversion are not binary
+contraction cases.
 
 Every logical multi-tensor product is lowered to named two-input intermediates.
 There is no N-ary row, q-aware fused kernel, local fitting prescription, or
-machine-specific blocking. Matrix inverses are supplied to `screened.left` as
-inputs W and Wc; inversion itself is outside the contraction layer.
+machine-specific blocking. The screened inverse is supplied to `screened.left`
+as Wc; inversion itself is outside the contraction layer. The `sigma.contract`
+output is transposed into the native W buffer before `sigma.green`, preserving
+both the CSV equation and the native orbital ordering.
 
 ## Indices and conventions
 
@@ -37,9 +38,10 @@ self-energy uses `(k,k-q)` and transfer `q`. Frequency points are call
 multiplicities, not tensor indices. All operands are `c64`.
 
 The paper Eq. (24) prefactor is `2/Nk`. PySCF 2.14's `get_rho_response` uses
-`4/Nk`; validation therefore compares `2*Pi_paper` with that routine and uses
-`2*Pi_paper` in the screened self-energy reference. The normalization conversion
-is recorded explicitly and does not change the CSV coefficient.
+`4/Nk`; validation therefore compares `2*Pi_paper` with that routine. The paper
+route applies the same explicit factor of two before its dielectric inversion,
+so the screened self-energy also matches native KRGWAC. The conversion does not
+change the CSV coefficient.
 
 ## Scaling and ordering
 
@@ -58,15 +60,23 @@ concrete extents; no benchmark timings were run.
 
 ## Numerical verification
 
-Diamond/GTH-DZVP/GTH-PADE at two off-Gamma k points is compared with PySCF
-2.14.0 KRGWAC using the same GDF tensors and no finite-size correction.
+Diamond/GTH-DZVP/GTH-PADE at two off-Gamma k points is evaluated through the
+opt-in `pyscf.pbc.gw.paper_krgw_ac` route on the `qcbench-pyscf-routes` fork and
+compared with native PySCF 2.14.0 KRGWAC. Both use full complex self-energies,
+the same GDF tensors, and no finite-size correction. Recording around the whole
+paper kernel captures 808 contractions and all five
+GW plus six shared AO-to-MO case types.
 
-- MO-factor error (shared Eq. 23 setup): 2.002024e-14.
-- Polarizability error after the documented `4/Nk` code normalization: 2.775588e-16.
-- Exchange self-energy error: 7.092872e-16.
-- Maximum imaginary-grid correlation self-energy error: 2.126363e-17.
+- MO-factor error (shared Eq. 23 setup): 1.687285e-14.
+- Polarizability error after the documented `4/Nk` code normalization: 2.775608e-16.
+- Exchange self-energy error: 7.771561e-16.
+- Maximum imaginary-grid correlation self-energy error: 1.467087e-16.
+- Quasiparticle-energy error: 2.606582e-11.
+- Reloaded recorded-binary error: 5.551116e-17.
 - Grid count and frequency count: 2, 12.
 - Passed: `True`.
 
-`build_corpus.py` checks exact literal-einsum coverage. The comparison exercises
-actual KRGWAC routines and complex off-Gamma tensors, not only synthetic imports.
+`build_corpus.py` checks exact binary-call coverage in the fork's
+`pyscf/pbc/gw/paper_krgw_ac.py`. The comparison exercises actual KRGWAC kernels
+and complex off-Gamma tensors, not local equation transcriptions, monkeypatches,
+or synthetic imports.

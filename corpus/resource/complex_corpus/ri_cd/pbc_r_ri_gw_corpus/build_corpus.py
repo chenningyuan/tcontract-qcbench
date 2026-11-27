@@ -1,12 +1,28 @@
 #!/usr/bin/env python3
+import ast
 import json
 import sys
 from pathlib import Path
 
+from pyscf.pbc.gw import paper_krgw_ac
+
 BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
-from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
+from binary_case import Corpus, assert_exact_coverage, reference_dims
+
+
+def route_equations():
+    tree = ast.parse(Path(paper_krgw_ac.__file__).read_text())
+    equations = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'binary' and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)):
+            case = paper_krgw_ac.CASES[node.args[1].value]
+            if case.corpus == paper_krgw_ac.CORPUS:
+                equations.append(case.equation)
+    return equations
 
 
 def build():
@@ -25,18 +41,16 @@ def build():
           'X_P^{mn_prime} = sum_Q (I-Pi)_PQ^{-1} v_Q^{mn_prime}; same binary for Wc=(I-Pi)^-1-I',
           'Pnm,PQ->Qnm', transform='A=v_nm.conj()')
     c.add('sigma.contract', 'self_energy', 'ZC2021(22,25,27)',
-          'W_mnl = sum_Q X_Q^{mn} v_Q^{ln}; G0 subsequently contracts m',
-          'mnQ,nQl->mnl', overrides={'l': 'ao'})
+          'W_mnl = sum_Q X_Q^{mn} v_Q^{nl}; C is transposed to the native W buffer before G0 contracts m',
+          'mnQ,nQl->mnl', overrides={'l': 'ao'},
+          transform='A=left.transpose(2,1,0); B=v_nQl; C.transpose(1,0,2) is W_mnl for sigma.green')
     c.add('sigma.green', 'self_energy', 'ZC2021(27)',
           'Sigma_c_nl = -sum_m W_mnl G0_m/(pi*Nk)',
           'mnl,m->nl', coefficient='-1/(pi*Nk)', overrides={'l': 'ao'})
     c.add('sigma.exchange', 'self_energy', 'ZC2021(26)',
           'Sigma_x_nn_prime(k) = -Nk^-1 sum_q,iP v_P(q)^ni v_P(-q)^in_prime',
           'Pip,Piq->pq', coefficient='-1/Nk', transform='A=v_ip.conj(); B=v_iq')
-    equations = literal_equations(BASE / 'verify_paper_route.py',
-                                  functions=('paper_route', 'paper_self_energy'))
-    equations += ['mnQ,nQl->mnl', 'mnl,m->nl']
-    assert_exact_coverage(c.cases, equations)
+    assert_exact_coverage(c.cases, route_equations())
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -45,6 +59,7 @@ def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v['case_count'] == len(c.cases)
     text = f'''# Periodic Gaussian-based G0W0 binary contraction corpus
 
 ## Scope and provenance
@@ -54,17 +69,18 @@ analytic-continuation G0W0 route of Zhu and Chan, DOI
 `10.1021/acs.jctc.0c00704`: Eq. (24) polarizability,
 Eqs. (22)/(25)/(27) screened correlation self-energy, and Eq. (26) exchange
 self-energy.  The Eq. (23) AO-to-MO setup is covered by the shared six-row
-`o/v` corpus `../cd_ri_ao2mo_corpus/cases.csv`; the GW verifier assembles its
-general-MO form internally, so the two general-MO binaries are not re-counted
-here.  The full text
-is `../../out/complex_paper_survey/2007.03148.pdf`.  Finite-size corrections,
-frequency-grid generation, Pade continuation, the QP nonlinear solve, and
-matrix inversion are not binary contraction cases.
+`o/v` corpus `../cd_ri_ao2mo_corpus/cases.csv`; the opt-in fork route realizes
+all six setup binaries but does not re-count them here.  The full text is
+`papers/2007.03148.pdf`.  Finite-size corrections, frequency-grid generation,
+Pade continuation, the QP nonlinear solve, and matrix inversion are not binary
+contraction cases.
 
 Every logical multi-tensor product is lowered to named two-input intermediates.
 There is no N-ary row, q-aware fused kernel, local fitting prescription, or
-machine-specific blocking. Matrix inverses are supplied to `screened.left` as
-inputs W and Wc; inversion itself is outside the contraction layer.
+machine-specific blocking. The screened inverse is supplied to `screened.left`
+as Wc; inversion itself is outside the contraction layer. The `sigma.contract`
+output is transposed into the native W buffer before `sigma.green`, preserving
+both the CSV equation and the native orbital ordering.
 
 ## Indices and conventions
 
@@ -84,9 +100,10 @@ self-energy uses `(k,k-q)` and transfer `q`. Frequency points are call
 multiplicities, not tensor indices. All operands are `c64`.
 
 The paper Eq. (24) prefactor is `2/Nk`. PySCF 2.14's `get_rho_response` uses
-`4/Nk`; validation therefore compares `2*Pi_paper` with that routine and uses
-`2*Pi_paper` in the screened self-energy reference. The normalization conversion
-is recorded explicitly and does not change the CSV coefficient.
+`4/Nk`; validation therefore compares `2*Pi_paper` with that routine. The paper
+route applies the same explicit factor of two before its dielectric inversion,
+so the screened self-energy also matches native KRGWAC. The conversion does not
+change the CSV coefficient.
 
 ## Scaling and ordering
 
@@ -99,18 +116,26 @@ concrete extents; no benchmark timings were run.
 
 ## Numerical verification
 
-Diamond/GTH-DZVP/GTH-PADE at two off-Gamma k points is compared with PySCF
-2.14.0 KRGWAC using the same GDF tensors and no finite-size correction.
+Diamond/GTH-DZVP/GTH-PADE at two off-Gamma k points is evaluated through the
+opt-in `pyscf.pbc.gw.paper_krgw_ac` route on the `qcbench-pyscf-routes` fork and
+compared with native PySCF 2.14.0 KRGWAC. Both use full complex self-energies,
+the same GDF tensors, and no finite-size correction. Recording around the whole
+paper kernel captures {v['recorded_n_contractions']} contractions and all five
+GW plus six shared AO-to-MO case types.
 
 - MO-factor error (shared Eq. 23 setup): {v['df_factor_maxdiff']:.6e}.
 - Polarizability error after the documented `4/Nk` code normalization: {v['response_maxdiff']:.6e}.
 - Exchange self-energy error: {v['sigma_exchange_maxdiff']:.6e}.
 - Maximum imaginary-grid correlation self-energy error: {v['sigma_correlation_maxdiff']:.6e}.
+- Quasiparticle-energy error: {v['quasiparticle_energy_maxdiff']:.6e}.
+- Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - Grid count and frequency count: {v['nk']}, {v['nw']}.
 - Passed: `{v['passed']}`.
 
-`build_corpus.py` checks exact literal-einsum coverage. The comparison exercises
-actual KRGWAC routines and complex off-Gamma tensors, not only synthetic imports.
+`build_corpus.py` checks exact binary-call coverage in the fork's
+`pyscf/pbc/gw/paper_krgw_ac.py`. The comparison exercises actual KRGWAC kernels
+and complex off-Gamma tensors, not local equation transcriptions, monkeypatches,
+or synthetic imports.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} periodic GW cases')
