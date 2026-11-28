@@ -10,6 +10,8 @@ BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
 import dirac_spinor as ds
+from dirac_route_runner import dirac_recording
+from verify_dirac_route import verify as verify_dirac_manifest
 from x2camf_paper import (denominator, make_synthetic, maxdiff, paper_energy,
                           paper_residual)
 
@@ -52,11 +54,22 @@ def main():
     keys = ('synthetic_t1_residual_maxdiff', 'synthetic_t2_residual_maxdiff',
             'synthetic_energy_real_absdiff', 'dirac_scf_electronic_absdiff',
             'dirac_ccsd_correlation_absdiff')
-    result['passed'] = bool(cc.converged and d['conflicts'] == 0
-                            and result['dirac_fock_diagonal_maxdiff'] < 1e-7
-                            and all(result[key] < 1e-8 for key in keys))
-    (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
-    print(json.dumps(result, indent=2))
+    result['reference_passed'] = bool(
+        cc.converged and d['conflicts'] == 0
+        and result['dirac_fock_diagonal_maxdiff'] < 1e-7
+        and all(result[key] < 1e-8 for key in keys))
+    with dirac_recording(method='ccsd') as manifest_path:
+        route_result = verify_dirac_manifest(manifest_path)
+    result.update(route_result)
+    result['software_route_passed'] = bool(route_result['dirac_route_passed'])
+    result['recorded_n_contractions'] = route_result['dirac_route_n_contractions']
+    result['recorded_binary_maxdiff'] = route_result['dirac_route_binary_maxdiff']
+    result['passed'] = bool(result['reference_passed'] and result['software_route_passed'])
+    validation_path = BASE / 'validation.json'
+    validation = json.loads(validation_path.read_text()) if validation_path.exists() else {}
+    validation.update(result)
+    validation_path.write_text(json.dumps(validation, indent=2) + '\n')
+    print(json.dumps(validation, indent=2))
     if not result['passed']:
         raise SystemExit(1)
 

@@ -40,8 +40,7 @@ multiplicities, not tensor indices. All operands are `c64`.
 The paper Eq. (24) prefactor is `2/Nk`. PySCF 2.14's `get_rho_response` uses
 `4/Nk`; validation therefore compares `2*Pi_paper` with that routine. The paper
 route applies the same explicit factor of two before its dielectric inversion,
-so the screened self-energy also matches native KRGWAC. The conversion does not
-change the CSV coefficient.
+so the screened self-energy also matches native KRGWAC.
 
 ## Scaling and ordering
 
@@ -60,23 +59,34 @@ concrete extents; no benchmark timings were run.
 
 ## Numerical verification
 
+Run the single verification command from this directory:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
 Diamond/GTH-DZVP/GTH-PADE at two off-Gamma k points is evaluated through the
 opt-in `pyscf.pbc.gw.paper_krgw_ac` route on the `qcbench-pyscf-routes` fork and
 compared with native PySCF 2.14.0 KRGWAC. Both use full complex self-energies,
-the same GDF tensors, and no finite-size correction. Recording around the whole
-paper kernel captures 808 contractions and all five
-GW plus six shared AO-to-MO case types.
+the same GDF tensors, and no finite-size correction. A fresh temporary recording
+of the whole paper kernel saves and replays all 808
+contractions, covering all five GW plus six shared AO-to-MO case types.
 
-- MO-factor error (shared Eq. 23 setup): 1.023181e-14.
-- Polarizability error after the documented `4/Nk` code normalization: 3.330699e-16.
-- Exchange self-energy error: 7.204608e-16.
-- Maximum imaginary-grid correlation self-energy error: 1.523240e-16.
-- Quasiparticle-energy error: 7.621059e-11.
-- Reloaded recorded-binary error: 6.938894e-17.
+- MO-factor error (shared Eq. 23 setup): 1.752106e-14.
+- Polarizability error after the documented `4/Nk` code normalization: 2.775561e-16.
+- Exchange self-energy error: 1.201005e-15.
+- Maximum imaginary-grid correlation self-energy error: 1.989178e-16.
+- Quasiparticle-energy error: 6.409673e-11.
+- Reloaded recorded-binary error: 1.110223e-16.
 - Grid count and frequency count: 2, 12.
-- Passed: `True`.
+- Reference passed: `True`; software route passed: `True`.
+- Final passed: `True`.
 
-`build_corpus.py` checks exact binary-call coverage in the fork's
+Every recorded call is checked against `cases.csv` (or the shared route case
+table for AO-to-MO), including its equation, coefficient, indices, shapes,
+`complex128` dtype, exact call multiplicity, and reloaded numerical output.
+`build_corpus.py` requires both acceptance stages and this recording contract,
+and checks exact binary-call coverage in the fork's
 `pyscf/pbc/gw/paper_krgw_ac.py`. The comparison exercises actual KRGWAC kernels
 and complex off-Gamma tensors, not local equation transcriptions, monkeypatches,
 or synthetic imports.

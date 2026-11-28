@@ -76,6 +76,12 @@ provided by the shared corpus builder.
 
 ## Numerical verification
 
+Run the complete verification from this directory with the single command:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
 The fixture is water/STO-3G with a 14-by-10 complex generalized-spinor
 coefficient matrix, real AO `int3c2e` integrals, and cc-pVDZ-JKFIT.
 Reference dimensions: `ao=7`,
@@ -85,28 +91,39 @@ Reference dimensions: `ao=7`,
 2.14.0 supplies independent density-fitted GHF J/K and energy references.
 Metric weights and whitened occupied factors are additionally checked against
 linear solves, while the remaining new intermediates have independent direct
-reference contractions.
-The spin-off-diagonal density and exchange blocks are checked to be nonzero.
+reference contractions. The spin-off-diagonal density and exchange blocks are
+checked to be nonzero.
 
-- Density error: 4.441021e-16.
-- Coulomb auxiliary-density error: 7.105427e-15.
-- Coulomb metric-weight error: 3.468433e-10.
-- Coulomb matrix error: 2.714895e-10.
-- Exchange occupied-transform error: 4.742875e-16.
-- Exchange metric-factor error: 2.462792e-13.
-- Exchange matrix error: 4.796169e-14.
-- Exchange aa/ab/ba/bb errors: 4.796169e-14,
-  1.208201e-14, 1.208201e-14,
-  2.575717e-14.
+The same command records the opt-in route in a fresh temporary directory and
+reloads every saved operand and output. `cases.csv` determines the expected
+case coverage, equations, coefficients, and shapes; the recording also checks
+dtypes and per-case call counts. Recomputed outputs must match every recorded
+output. No pre-existing recording is accepted.
+
+- Density error: 2.222196e-16.
+- Coulomb auxiliary-density error: 1.421085e-14.
+- Coulomb metric-weight error: 4.954099e-10.
+- Coulomb matrix error: 2.089156e-10.
+- Exchange occupied-transform error: 4.965068e-16.
+- Exchange metric-factor error: 9.566042e-14.
+- Exchange matrix error: 5.062617e-14.
+- Exchange aa/ab/ba/bb errors: 5.062617e-14,
+  8.233459e-15, 8.233459e-15,
+  1.243450e-14.
 - Fock Hermiticity error: 4.440892e-16.
-- Spinor overlap error: 1.110257e-15.
-- Energy error: 8.575540e-10 hartree.
-- Imaginary energy component before taking Re: 2.775558e-17 hartree.
+- Spinor overlap error: 8.882990e-16.
+- Energy error: 5.131113e-10 hartree.
+- Imaginary energy component before taking Re: 3.330669e-16 hartree.
 - Maximum exchange ab magnitude: 3.824698e-01.
-- Passed: `True`.
+- Recorded contractions: 8 across 8 cases.
+- Reloaded recorded-binary error: 0.000000e+00.
+- Independent reference checks passed: `True`.
+- Software route and recording checks passed: `True`.
+- Passed: `True` (requires both reference and software acceptance).
 
-All error checks use a `1e-9` threshold. `build_corpus.py` requires exact
-binary-call coverage between the eight CSV cases and `paper_route` plus
-`energy_elec` in the fork's `pyscf/df/paper_jk.py`. The independent energy call
-receives the reference PySCF DF J/K matrices, and no direct-four-center terms
-remain in the corpus.
+All error checks use a `1e-9` threshold. `build_corpus.py` requires both
+verification stages, the fresh-recording contract, and exact binary-call
+coverage between the eight CSV cases and `paper_route` plus `energy_elec` in the
+fork's `pyscf/df/paper_jk.py`. The independent energy call receives the
+reference PySCF DF J/K matrices, and no direct-four-center terms remain in the
+corpus.

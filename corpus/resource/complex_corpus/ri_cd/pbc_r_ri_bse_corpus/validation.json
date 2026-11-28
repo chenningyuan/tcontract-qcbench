@@ -11,16 +11,16 @@
   },
   "nk": 2,
   "spin_channel_alpha": 1.0,
-  "df_factor_maxdiff": 1.687285423524215e-14,
-  "response_maxdiff": 7.327538492811857e-17,
-  "coulomb_kernel_maxdiff": 4.419325092008465e-16,
-  "screened_kernel_maxdiff": 1.1797576057254924e-15,
-  "sigma_maxdiff": 5.773159728050814e-15,
-  "eigenvalue_maxdiff": 3.83026943495679e-15,
+  "df_factor_maxdiff": 1.751557303357662e-14,
+  "response_maxdiff": 6.92587125763933e-17,
+  "coulomb_kernel_maxdiff": 2.0648894067623738e-16,
+  "screened_kernel_maxdiff": 1.757528100686656e-15,
+  "sigma_maxdiff": 5.3475422218306674e-15,
+  "eigenvalue_maxdiff": 1.27675647831893e-15,
   "tda_eigenvalues_first3": [
-    0.05252438845309241,
-    0.11943878826771448,
-    0.17132014319146738
+    0.05252438845303759,
+    0.11943878826768795,
+    0.17132014319137176
   ],
   "recorded_cases": [
     "bse.coulomb",
@@ -55,8 +55,11 @@
     "bse.screened": 4,
     "bse.sigma": 4
   },
-  "recorded_binary_maxdiff": 2.1103821920200808e-17,
+  "recorded_binary_maxdiff": 2.0837071103098846e-17,
   "independent_package": null,
   "scope": "static RI-BSE response, screened kernels, and TDA spectrum",
-  "passed": true
+  "passed": true,
+  "software_route_errors": [],
+  "reference_passed": true,
+  "software_route_passed": true
 }

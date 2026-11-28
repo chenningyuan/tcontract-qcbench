@@ -23,7 +23,7 @@
   "synthetic_complex_kccsd_t": -0.00031119676472358303,
   "synthetic_complex_route": [
     -0.00031119676472358303,
-    -2.0223339050228027e-05
+    0.0
   ],
   "synthetic_complex_absdiff": 0.0,
   "synthetic_real_kccsd_t": -6.310640283211398e-06,
@@ -32,23 +32,23 @@
     0.0
   ],
   "synthetic_real_absdiff": 0.0,
-  "physical_gamma_kccsd_t": -9.631294590831316e-06,
+  "physical_gamma_kccsd_t": -9.63129459083114e-06,
   "physical_gamma_route": [
-    -9.631294550702452e-06,
+    -9.631294550702298e-06,
     0.0
   ],
-  "physical_gamma_absdiff": 4.012886350253028e-14,
+  "physical_gamma_absdiff": 4.0128841479673653e-14,
   "physical_dimensions": {
     "o": 2,
     "v": 2,
     "nk": 1
   },
-  "multi_k_kccsd_t": -7.680726285589559e-06,
+  "multi_k_kccsd_t": -7.680726285589608e-06,
   "multi_k_route": [
-    -7.680726364987056e-06,
-    -2.9653148636696585e-22
+    -7.680726364987061e-06,
+    0.0
   ],
-  "multi_k_energy_absdiff": 7.939749728448804e-14,
+  "multi_k_energy_absdiff": 7.939745323877478e-14,
   "multi_k_term_maxdiff": {
     "w": 0.0,
     "v": 0.0
@@ -67,12 +67,14 @@
   ],
   "recorded_n_contractions": 544,
   "recorded_n_calls_per_case": {
-    "T.connected.virtual": 240,
     "T.connected.occupied": 240,
+    "T.connected.virtual": 240,
     "T.disconnected": 48,
     "T.energy.pw_rw": 16
   },
-  "recorded_binary_maxdiff": 4.235164736271502e-22,
+  "recorded_binary_maxdiff": 6.352747104407253e-22,
   "scope": "Canonical Eqs. (16),(S1)-(S3) against PySCF kccsd_t_rhf_slow: synthetic and physical Gamma energies, and on a two-k-point mesh direct native W/V comparisons at every momentum sextuple plus energy and recording",
-  "passed": true
+  "passed": true,
+  "reference_passed": true,
+  "software_route_passed": true
 }

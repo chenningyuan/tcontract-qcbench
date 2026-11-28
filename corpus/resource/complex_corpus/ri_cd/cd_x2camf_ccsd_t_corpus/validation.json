@@ -40,18 +40,18 @@
   ],
   "dirac_integral_symmetry_conflicts": 0,
   "dirac_mp2_absdiff": 2.0252614689464377e-13,
-  "dirac_ccsd_absdiff": 7.450892767352224e-12,
+  "dirac_ccsd_absdiff": 7.450882792692237e-12,
   "dirac_ccsd_converged": true,
   "dirac_triples_route": [
-    -1.624195728697825e-05,
-    -9.591131123048435e-31
+    -1.6241957286977755e-05,
+    -1.73218139198188e-30
   ],
   "dirac_triples_pyscf": [
-    -1.6241957286978256e-05,
-    -7.458163709639571e-31
+    -1.6241957286977758e-05,
+    -1.5479661928012408e-30
   ],
   "dirac_triples_target": -1.6241957510487737e-05,
-  "dirac_triples_absdiff": 2.2350948742093542e-13,
+  "dirac_triples_absdiff": 2.2350998208817661e-13,
   "dirac_reference": "ri_cd/_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o",
   "scope": "Eq. (14) CD chains and integral reconstructions, Eq. (13) energy with the Watts-Gauss-Bartlett antisymmetrization; DIRAC target is the printed 4th+5th order (T) sum",
   "passed": true,
@@ -68,5 +68,9 @@
     0.0
   ],
   "dirac_route_triples_native_absdiff": 1.6940658945086007e-20,
-  "dirac_route_triples_passed": true
+  "dirac_route_triples_passed": true,
+  "reference_passed": true,
+  "software_route_passed": true,
+  "recorded_n_contractions": 11,
+  "recorded_binary_maxdiff": 7.453889935837843e-20
 }

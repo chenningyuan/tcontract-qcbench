@@ -24,9 +24,22 @@ def route_equations():
     return equations
 
 
+def validate_acceptance(v, cases):
+    case_ids = {case['case_id'] for case in cases}
+    assert v.get('reference_passed') is True
+    assert v.get('software_route_passed') is True
+    assert v.get('passed') is True
+    assert v['case_count'] == len(cases)
+    assert v['recorded_cases'] == sorted(case_ids)
+    counts = v['recorded_n_calls_per_case']
+    assert set(counts) == case_ids
+    assert all(isinstance(count, int) and count > 0 for count in counts.values())
+    assert v['recorded_n_contractions'] == sum(counts.values())
+    assert 0 <= v['recorded_binary_maxdiff'] < 1e-8
+
+
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'}},
                extents=('ao', 'o', 'v', 'naux'), reference=reference)
@@ -62,6 +75,7 @@ def build():
                     'per-cell 1/Nk normalization')
     assert_exact_coverage(c.cases, route_equations())
     assert all(case['source'].startswith('YB2024(') for case in c.cases)
+    validate_acceptance(v, c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -69,8 +83,7 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v['case_count'] == len(c.cases)
+    validate_acceptance(v, c.cases)
     text = f'''# Periodic k-point spin-restricted CCSD(T) binary contraction corpus
 
 ## Scope and provenance
@@ -171,32 +184,35 @@ module, never used to select the binaries):
     {v['multi_k_kccsd_t']:+.9e}, error {v['multi_k_energy_absdiff']:.6e} hartree;
   - direct native W/V errors over all sextuples: W {v['multi_k_term_maxdiff']['w']:.6e},
     V {v['multi_k_term_maxdiff']['v']:.6e};
-  - recorded contractions: {v['recorded_n_contractions']}, covering all four cases;
-    reloaded-binary error {v['recorded_binary_maxdiff']:.6e}.
-- Passed: `{v['passed']}`.
+  - fresh recording from the opt-in `cc.ccsd_t` route:
+    {v['recorded_n_contractions']} contractions, covering every call of all four cases;
+    reloaded-binary error {v['recorded_binary_maxdiff']:.6e}. Each call is checked against
+    `cases.csv` for case identity, equation, coefficient, shapes, complex dtype, and output.
+- Reference passed: `{v['reference_passed']}`.
+- Software route and recording passed: `{v['software_route_passed']}`.
+- Passed: `{v['passed']}` (requires both stages).
 
 `build_corpus.py` checks exact binary-call coverage in the fork's
-`pyscf/pbc/cc/paper_kccsd_t_rhf.py`. The verifier uses native-equivalent
+`pyscf/pbc/cc/paper_kccsd_t_rhf.py` and requires both verification stages plus
+complete, numerically valid recording metrics. The verifier uses native-equivalent
 per-sector operands and the signed-D `pw/rw` energy lowering; no dense
 supercell contraction or cross-block relabeling is used.
 
-## Reproduce (Slurm)
+## Reproduce
+
+Run the single verification command from this directory:
 
 ```
-sbatch --wait --job-name=pbc_rccsd_t --partition=pyscf --mem=8G --cpus-per-task=1 \
-  --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
-  OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py"
-
-sbatch --wait --job-name=pbc_rccsd_t_build --partition=pyscf --mem=4G --cpus-per-task=1 \
-  --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 \
-  /home/smalloperator/miniconda3/envs/py310/bin/python build_corpus.py"
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
 ```
 
-`--mem` is required: partition `pyscf` sets `DefMemPerCPU=1024`, so a
-submission without `--mem` is granted one gigabyte per allocated CPU and the
-verifier is killed by the OOM reaper (`slurmstepd: Detected 1 oom_kill
-event`), which looks like a verification failure but is a memory limit.
+It executes the native-reference and opt-in software-route stages and creates a
+fresh temporary recording on every run. After it passes, regenerate the corpus
+table and this document with:
+
+```
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python build_corpus.py
+```
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} periodic spin-restricted CCSD(T) cases')

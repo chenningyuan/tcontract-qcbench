@@ -98,10 +98,12 @@ correction printed by RELCCSD (fourth-order plus fifth-order (T)).
 - (T) energy, CD route vs PySCF gccsd_t: 5.463198e-20 hartree.
 - (T) energy, full route vs PySCF gccsd_t: 4.065758e-20 hartree.
 - DIRAC MP2 correlation-energy error: 2.025261e-13 hartree.
-- DIRAC CCSD correlation-energy error: 7.450893e-12 hartree.
-- DIRAC (T) correction error: 2.235095e-13 hartree (target -1.624195751049e-05, route -1.624195728698e-05).
+- DIRAC CCSD correlation-energy error: 7.450883e-12 hartree.
+- DIRAC (T) correction error: 2.235100e-13 hartree (target -1.624195751049e-05, route -1.624195728698e-05).
 - DIRAC active source spinors (1-based): [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 6, 20, 7, 21].
-- Passed: `True`.
+- Reference passed: `True`.
+- Software route passed: `True`.
+- Passed: `True` (requires both reference and software-route acceptance).
 
 The DIRAC run is `_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o` (`.X2C`,
 AMFI included by default; ten occupied and four virtual spinors).  The DIRAC
@@ -111,12 +113,14 @@ arm.
 
 ## Native DIRAC generator
 
-The opt-in EXACORR route shares `src/exacorr/qcbench_x2camf.F90` with the CCSD
-sibling. With `.MOINT_SCHEME` set to `43`, perturbative triples requested, and
-`QCBENCH_RECORD_DIR` set to an absolute directory, DIRAC writes the 49 CCSD calls
-followed by these 11 triples calls in one manifest. Each corpus verifier selects
-its own rows. Native `t3_energy` supplies the same-amplitude fourth-order plus
-fifth-order `(T)` reference for the paper route.
+The main verifier uses the shared `dirac_route_runner.dirac_recording(method='ccsd_t')`
+context to execute a fresh, compact DIRAC run and validate its manifest before the
+temporary run directory is removed; it never accepts a pre-existing recording. The
+opt-in EXACORR route shares `src/exacorr/qcbench_x2camf.F90` with the CCSD sibling.
+With `.MOINT_SCHEME` set to `43`, perturbative triples requested, and the runner's
+fresh absolute `QCBENCH_RECORD_DIR`, DIRAC writes the 49 CCSD calls followed by these
+11 triples calls in one manifest. Native `t3_energy` supplies the same-amplitude
+fourth-order plus fifth-order `(T)` reference for the paper route.
 
 - Recorded contractions: 11 (one full call per corpus case).
 - Recorded-binary error: 7.453890e-20.
@@ -124,12 +128,11 @@ fifth-order `(T)` reference for the paper route.
 - Native EXACORR `(T)` error: 1.694066e-20 hartree (paper -1.624195734349e-05, native -1.624195734349e-05).
 - Native route passed: `True`.
 
-From the qcbench checkout, run the baseline first because it regenerates the shared
-`validation.json`, then add native acceptance and regenerate this document:
+From the qcbench checkout, run the single verification command to execute both the
+independent baseline and a fresh native DIRAC recording, then regenerate this document:
 
 ```bash
 CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_t_corpus
-PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
-python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+DIRAC_PAM=/path/to/dirac/build_qcbench/pam PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
 python3 "$CORPUS/build_corpus.py"
 ```

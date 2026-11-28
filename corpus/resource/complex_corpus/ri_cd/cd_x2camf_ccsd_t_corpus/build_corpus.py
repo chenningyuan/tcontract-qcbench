@@ -10,10 +10,21 @@ sys.path.insert(0, str(COMMON))
 from binary_case import Corpus, assert_exact_coverage, literal_equations, reference_dims
 
 
+def require_acceptance(v):
+    reference_passed = v.get('reference_passed') is True
+    software_route_passed = v.get('software_route_passed') is True
+    assert reference_passed and software_route_passed
+    assert v.get('passed') == (reference_passed and software_route_passed)
+    assert v.get('dirac_route_triples_passed') is True
+    assert v.get('recorded_n_contractions') == v.get('dirac_route_triples_n_contractions')
+    binary_maxdiff = v.get('recorded_binary_maxdiff')
+    assert binary_maxdiff == v.get('dirac_route_triples_binary_maxdiff')
+    assert isinstance(binary_maxdiff, (int, float)) and 0 <= binary_maxdiff < 1e-10
+
+
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v.get('dirac_route_triples_passed', False)
+    require_acceptance(v)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'},
                 'P': 'naux', 'Q': 'naux'}, extents=('o', 'v', 'naux'),
@@ -76,8 +87,8 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v['dirac_route_triples_n_contractions'] == len(c.cases)
+    require_acceptance(v)
+    assert v['recorded_n_contractions'] == len(c.cases)
     text = f'''# X2CAMF-CCSD(T) complex binary contraction corpus
 
 ## Scope and provenance
@@ -169,7 +180,9 @@ correction printed by RELCCSD (fourth-order plus fifth-order (T)).
 - DIRAC CCSD correlation-energy error: {v['dirac_ccsd_absdiff']:.6e} hartree.
 - DIRAC (T) correction error: {v['dirac_triples_absdiff']:.6e} hartree (target {v['dirac_triples_target']:.12e}, route {v['dirac_triples_route'][0]:.12e}).
 - DIRAC active source spinors (1-based): {v['dirac_source_indices_1based']}.
-- Passed: `{v['passed']}`.
+- Reference passed: `{v['reference_passed']}`.
+- Software route passed: `{v['software_route_passed']}`.
+- Passed: `{v['passed']}` (requires both reference and software-route acceptance).
 
 The DIRAC run is `_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o` (`.X2C`,
 AMFI included by default; ten occupied and four virtual spinors).  The DIRAC
@@ -179,26 +192,28 @@ arm.
 
 ## Native DIRAC generator
 
-The opt-in EXACORR route shares `src/exacorr/qcbench_x2camf.F90` with the CCSD
-sibling. With `.MOINT_SCHEME` set to `43`, perturbative triples requested, and
-`QCBENCH_RECORD_DIR` set to an absolute directory, DIRAC writes the 49 CCSD calls
-followed by these 11 triples calls in one manifest. Each corpus verifier selects
-its own rows. Native `t3_energy` supplies the same-amplitude fourth-order plus
-fifth-order `(T)` reference for the paper route.
+The main verifier uses the shared `dirac_route_runner.dirac_recording(method='ccsd_t')`
+context to execute a fresh, compact DIRAC run and validate its manifest before the
+temporary run directory is removed; it never accepts a pre-existing recording. The
+opt-in EXACORR route shares `src/exacorr/qcbench_x2camf.F90` with the CCSD sibling.
+With `.MOINT_SCHEME` set to `43`, perturbative triples requested, and the runner's
+fresh absolute `QCBENCH_RECORD_DIR`, DIRAC writes the 49 CCSD calls followed by these
+11 triples calls in one manifest. Native `t3_energy` supplies the same-amplitude
+fourth-order plus fifth-order `(T)` reference for the paper route.
 
-- Recorded contractions: {v['dirac_route_triples_n_contractions']} (one full call per corpus case).
-- Recorded-binary error: {v['dirac_route_triples_binary_maxdiff']:.6e}.
+- Recorded contractions: {v['recorded_n_contractions']} (one full call per corpus case).
+- Recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - Whole-route assembly and energy-operand errors: {v['dirac_route_triples_assembly_maxdiff']:.6e}, {v['dirac_route_triples_energy_operand_maxdiff']:.6e}.
 - Native EXACORR `(T)` error: {v['dirac_route_triples_native_absdiff']:.6e} hartree (paper {v['dirac_route_triples_route'][0]:.12e}, native {v['dirac_route_triples_native'][0]:.12e}).
 - Native route passed: `{v['dirac_route_triples_passed']}`.
 
-From the qcbench checkout, run the baseline first because it regenerates the shared
-`validation.json`, then add native acceptance and regenerate this document:
+From the qcbench checkout, run the single verification command to execute both the
+independent baseline and a fresh native DIRAC recording, then regenerate this document:
 
 ```bash
 CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_t_corpus
-PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
-python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+DIRAC_PAM=/path/to/dirac/build_qcbench/pam PYTHONPATH=/path/to/pyscf \
+python3 "$CORPUS/verify_paper_route.py"
 python3 "$CORPUS/build_corpus.py"
 ```
 '''

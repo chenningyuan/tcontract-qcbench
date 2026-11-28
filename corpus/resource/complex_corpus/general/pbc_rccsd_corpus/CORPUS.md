@@ -116,24 +116,35 @@ sorted by degree, occupied exponent, auxiliary exponent, and AO exponent. Exact
 
 ## Numerical verification
 
+Run the independent native-reference checks and the fresh software-route
+recording from this directory with one command:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
 The verifier uses deterministic, momentum-conserving complex closed-shell
 full-integral tensors with `o=2` occupied and `v=3` virtual spatial orbitals per
 k point. The opt-in `pyscf.pbc.cc.paper_kccsd_rhf` route on the
 `qcbench-pyscf-routes` fork is compared with native PySCF 2.14.0
 `kccsd_rhf.update_amps` at `Nk=1` and `Nk=2`, including off-diagonal momentum
 blocks. It also compares the real correlation energy with `kccsd_rhf.energy`.
-Recording the two-k-point update and energy captures
-376 contractions and all 40 cases.
+A newly created two-k-point recording captures and reloads all
+376 contractions covering all 40 cases.
 
 - Unit-weight T1/T2 update errors: 3.686287e-18, 7.208110e-18.
 - Unit-weight real-energy error: 5.421011e-20 hartree.
 - Two-k-point T1/T2 update errors: 2.356114e-18, 3.604055e-18.
 - Two-k-point real-energy error: 2.168404e-19 hartree.
-- Reloaded recorded-binary error: 0.000000e+00.
+- Reloaded recorded-binary error: 3.388132e-21.
 - Dimensions (`o`, `v`, `naux`, `Nk`): 4, 6, 0, 2.
-- Passed: `True` (energy criteria use the real part).
+- Native reference passed: `True` (energy criteria use the real part).
+- Fresh software-route recording passed: `True`.
+- Passed: `True` (requires both stages).
 
-`build_corpus.py` validates every case, executable binary call, CSV equation,
-and expanded alias in the fork's `pyscf/pbc/cc/paper_kccsd_rhf.py`. The runtime
-manifest separately verifies that all 40 cases are actually recorded with
-per-cell orbital shapes and momentum tuples stored as metadata.
+`build_corpus.py` requires both verification stages and the recording contract,
+then validates every case, executable binary call, CSV equation, coefficient,
+and expanded alias in the fork's `pyscf/pbc/cc/paper_kccsd_rhf.py`. The main
+verifier reloads the fresh manifest and every saved array, checking exact
+per-case call counts, equations and aliases, per-cell shapes, complex dtype,
+CSV coefficients, and numerical outputs.

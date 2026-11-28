@@ -23,9 +23,21 @@ def route_equations():
     return equations
 
 
+def require_validation(v, cases):
+    expected = sorted(case['case_id'] for case in cases)
+    assert v['reference_passed']
+    assert v['software_route_passed']
+    assert v['passed'] == (v['reference_passed'] and v['software_route_passed'])
+    assert v['case_count'] == len(cases)
+    assert v['recorded_cases'] == expected
+    assert v['recorded_n_contractions'] == len(cases)
+    assert v['recorded_n_calls_per_case'] == {case_id: 1 for case_id in expected}
+    assert v['recorded_binary_maxdiff'] < 1e-9
+    assert not v['recording_errors']
+
+
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ij'}, **{x: 'ao' for x in 'uv'},
                 'P': 'naux', 'Q': 'naux'}, reference=reference)
@@ -57,6 +69,7 @@ def build():
           overrides=spinor_ao,
           transform='A=h+F with F=h+J-K; B=D.conj(); return real part; pure-HF factorization derived from Eqs.11/13/19, not verbatim')
     assert_exact_coverage(c.cases, route_equations())
+    require_validation(v, c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -64,7 +77,7 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
+    require_validation(v, c.cases)
     text = f'''# Armbruster two-component RI-JK binary contraction corpus
 
 ## Scope and provenance
@@ -134,6 +147,12 @@ provided by the shared corpus builder.
 
 ## Numerical verification
 
+Run the complete verification from this directory with the single command:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
 The fixture is water/STO-3G with a 14-by-10 complex generalized-spinor
 coefficient matrix, real AO `int3c2e` integrals, and cc-pVDZ-JKFIT.
 Reference dimensions: `ao={v['dimensions']['ao']}`,
@@ -143,8 +162,14 @@ Reference dimensions: `ao={v['dimensions']['ao']}`,
 {v['pyscf']} supplies independent density-fitted GHF J/K and energy references.
 Metric weights and whitened occupied factors are additionally checked against
 linear solves, while the remaining new intermediates have independent direct
-reference contractions.
-The spin-off-diagonal density and exchange blocks are checked to be nonzero.
+reference contractions. The spin-off-diagonal density and exchange blocks are
+checked to be nonzero.
+
+The same command records the opt-in route in a fresh temporary directory and
+reloads every saved operand and output. `cases.csv` determines the expected
+case coverage, equations, coefficients, and shapes; the recording also checks
+dtypes and per-case call counts. Recomputed outputs must match every recorded
+output. No pre-existing recording is accepted.
 
 - Density error: {v['density_maxdiff']:.6e}.
 - Coulomb auxiliary-density error: {v['coulomb_aux_density_maxdiff']:.6e}.
@@ -161,13 +186,18 @@ The spin-off-diagonal density and exchange blocks are checked to be nonzero.
 - Energy error: {v['energy_absdiff']:.6e} hartree.
 - Imaginary energy component before taking Re: {v['energy_imag_abs']:.6e} hartree.
 - Maximum exchange ab magnitude: {v['exchange_ab_maxabs']:.6e}.
-- Passed: `{v['passed']}`.
+- Recorded contractions: {v['recorded_n_contractions']} across {v['case_count']} cases.
+- Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
+- Independent reference checks passed: `{v['reference_passed']}`.
+- Software route and recording checks passed: `{v['software_route_passed']}`.
+- Passed: `{v['passed']}` (requires both reference and software acceptance).
 
-All error checks use a `1e-9` threshold. `build_corpus.py` requires exact
-binary-call coverage between the eight CSV cases and `paper_route` plus
-`energy_elec` in the fork's `pyscf/df/paper_jk.py`. The independent energy call
-receives the reference PySCF DF J/K matrices, and no direct-four-center terms
-remain in the corpus.
+All error checks use a `1e-9` threshold. `build_corpus.py` requires both
+verification stages, the fresh-recording contract, and exact binary-call
+coverage between the eight CSV cases and `paper_route` plus `energy_elec` in the
+fork's `pyscf/df/paper_jk.py`. The independent energy call receives the
+reference PySCF DF J/K matrices, and no direct-four-center terms remain in the
+corpus.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} Armbruster two-component RI-JK cases')

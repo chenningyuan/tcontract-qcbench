@@ -102,9 +102,12 @@
     "energy.t1_fov": 2,
     "energy.w": 8
   },
-  "recorded_binary_maxdiff": 0.0,
+  "recorded_binary_maxdiff": 3.3881317890172014e-21,
   "integral_route": "direct full-integral evaluation without an RI/DF approximation",
   "scope": "spin-restricted non-RI periodic CCSD residual and correlation energy",
   "literature_source": "HPTB2004 Eqs. (23), (32), and (35)-(45)",
-  "passed": true
+  "passed": true,
+  "software_route_errors": [],
+  "reference_passed": true,
+  "software_route_passed": true
 }

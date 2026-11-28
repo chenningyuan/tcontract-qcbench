@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import ast
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -23,9 +24,28 @@ def route_equations():
     return equations
 
 
+def require_verification(v, cases):
+    reference_passed = v.get('reference_passed') is True
+    software_route_passed = v.get('software_route_passed') is True
+    assert reference_passed, 'native reference verification has not passed'
+    assert software_route_passed, 'software-route recording verification has not passed'
+    assert v.get('passed') is True
+    assert v['passed'] == (reference_passed and software_route_passed)
+    assert v.get('case_count') == len(cases)
+    assert sorted(v.get('recorded_cases', [])) == sorted(case['case_id'] for case in cases)
+    assert v.get('recorded_n_contractions') == len(cases)
+    counts = v.get('recorded_n_calls_per_case', {})
+    assert set(counts) == set(paper_ao2mo.CASES)
+    assert all(count == 1 for count in counts.values())
+    assert sum(counts.values()) == v['recorded_n_contractions']
+    assert not v.get('recording_errors')
+    assert math.isfinite(v['df_factor_maxdiff']) and v['df_factor_maxdiff'] < 1e-9
+    assert (math.isfinite(v['recorded_binary_maxdiff'])
+            and v['recorded_binary_maxdiff'] < 1e-9)
+
+
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ij'}, **{x: 'v' for x in 'ab'},
                 **{x: 'ao' for x in 'mn'}, 'P': 'naux'},
@@ -53,6 +73,7 @@ def build():
           'C~^P_{a b}(k1,k2) = sum_n X^P_{a n}(k1,k2) c_{n b}(k2)',
           'Pan,nb->Pab', transform='B=C_virt(k2)')
     assert_exact_coverage(c.cases, route_equations())
+    require_verification(v, c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -60,8 +81,6 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v['case_count'] == len(c.cases)
     text = f'''# Shared complex-orbital AO-to-MO setup corpus
 
 ## Scope
@@ -122,12 +141,30 @@ sorting.  No benchmark timings were run.
 
 ## Verification
 
-The standalone `verify_paper_route.py` checks every ordered k-point pair against
-native PySCF `_ao2mo` (`df_factor_maxdiff` = {v['df_factor_maxdiff']:.6e}) and
-records one pair through `pyscf.pbc.df.paper_ao2mo`. All six cases are saved;
-reloaded-binary error is {v['recorded_binary_maxdiff']:.6e}. GW and BSE delegate
-their shared setup to the same implementation. X2C/spinor and method-specific
-integral construction remain outside this shared binary generator's scope.
+Run the combined native-reference and fresh-recording verification from this
+directory with the single command:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
+The command checks every ordered k-point pair against independent native PySCF
+`_ao2mo` (`df_factor_maxdiff` = {v['df_factor_maxdiff']:.6e}) and executes the
+opt-in `pyscf.pbc.df.paper_ao2mo` route in a new temporary recording directory.
+Using `cases.csv` as the expected case table, it validates every fresh call's
+case, equation, operand and output shapes, complex dtype, coefficient, and call
+count, then reloads all arrays and recomputes every binary. No pre-existing
+recording is read.
+
+- Reference stage passed: `{v['reference_passed']}`.
+- Software-route stage passed: `{v['software_route_passed']}`.
+- Fresh contractions recorded: {v['recorded_n_contractions']} across all {v['case_count']} cases.
+- Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
+- Overall passed: `{v['passed']}` (requires both stages).
+
+GW and BSE delegate their shared setup to the same implementation. X2C/spinor
+and method-specific integral construction remain outside this shared binary
+generator's scope.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} shared AO-to-MO cases')

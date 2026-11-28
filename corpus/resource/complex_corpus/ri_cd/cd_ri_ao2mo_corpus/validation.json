@@ -11,7 +11,7 @@
   },
   "nk": 2,
   "dimensions_source": "standalone canonical PBC GDFAO2MO reference; ao=nmo=o+v per k point",
-  "df_factor_maxdiff": 1.687285423524215e-14,
+  "df_factor_maxdiff": 1.805861002895234e-14,
   "recorded_cases": [
     "df.mo_occ_left",
     "df.mo_oo_right",
@@ -32,5 +32,8 @@
   "recorded_binary_maxdiff": 0.0,
   "canonical_periodic_owner": true,
   "scope": "shared Eq. (43)/Z2023(5,6) binary AO-to-MO setup; method-specific integral construction remains outside scope",
-  "passed": true
+  "passed": true,
+  "recording_errors": [],
+  "reference_passed": true,
+  "software_route_passed": true
 }

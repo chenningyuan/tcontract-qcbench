@@ -35,8 +35,13 @@ DELEGATED = [
 
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
+    assert v.get('reference_passed', False)
+    assert v.get('software_route_passed', False)
     assert v.get('dirac_route_eom_passed', False)
+    assert v.get('passed', False)
+    assert v['recorded_n_contractions'] == v['dirac_route_eom_n_contractions']
+    assert v['recorded_binary_maxdiff'] == v['dirac_route_eom_binary_maxdiff']
+    assert 0 <= v['recorded_binary_maxdiff'] < 1e-10
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'},
                 **{x: 'ao' for x in 'uvrs'}, 'P': 'naux', 'Q': 'naux'},
@@ -111,8 +116,11 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v['dirac_route_eom_n_contractions'] == len(c.cases) + len(DELEGATED)
+    assert v['passed'] and v['reference_passed'] and v['software_route_passed']
+    assert v['recorded_n_contractions'] == len(c.cases) + len(DELEGATED)
+    assert v['recorded_n_contractions'] == v['dirac_route_eom_n_contractions']
+    assert v['recorded_binary_maxdiff'] == v['dirac_route_eom_binary_maxdiff']
+    assert 0 <= v['recorded_binary_maxdiff'] < 1e-10
     delegated_table = '\n'.join(
         f'| `{case_id}` | `{eq}` | {coef} | `{owner}` |'
         for case_id, eq, coef, owner in DELEGATED)
@@ -188,7 +196,7 @@ corpus's subject, and here those tensors are named inputs.
 - DIRAC CCSD correlation-energy error: {v['dirac_ccsd_absdiff']:.6e} hartree.
 - DIRAC EOM-EE first-three-root maximum error: {v['dirac_eom_maxdiff']:.6e} hartree.
 - DIRAC roots: {v['dirac_eom_first3']}.
-- Passed: `{v['passed']}`.
+- Independent reference passed: `{v['reference_passed']}`.
 
 The DIRAC spectrum is checked against `_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o`.
 The reference eigenvalues are obtained by dense diagonalization of a matrix built from
@@ -202,19 +210,26 @@ and paper right sigma on the same deterministic complex response vector. The sha
 manifest appends these 22 owned calls and 14 delegated call sites after the ground-state
 rows; per-call route and call-site metadata keep every delegation unambiguous.
 
-- Recorded EOM contractions: {v['dirac_route_eom_n_contractions']} ({v['dirac_route_eom_owned_cases']} owned, {v['dirac_route_eom_delegated_calls']} delegated).
-- Recorded-binary error: {v['dirac_route_eom_binary_maxdiff']:.6e}.
+- Recorded EOM contractions: {v['recorded_n_contractions']} ({v['dirac_route_eom_owned_cases']} owned, {v['dirac_route_eom_delegated_calls']} delegated).
+- Recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - Paper sigma0/sigma1/sigma2 assembly errors: {v['dirac_route_eom_paper_sigma0_absdiff']:.6e}, {v['dirac_route_eom_paper_sigma1_maxdiff']:.6e}, {v['dirac_route_eom_paper_sigma2_maxdiff']:.6e}.
 - Native EXACORR sigma1/sigma2 differences: {v['dirac_route_eom_native_sigma1_maxdiff']:.6e}, {v['dirac_route_eom_native_sigma2_maxdiff']:.6e}.
-- Native route passed: `{v['dirac_route_eom_passed']}`.
+- Fresh software route passed: `{v['software_route_passed']}`.
+- Overall passed (reference and software route): `{v['passed']}`.
 
-From the qcbench checkout, run the baseline first because it regenerates the shared
-`validation.json`, then add native acceptance and regenerate this document:
+The main verifier uses the shared `dirac_recording(method="eom")` runner to create a
+fresh real DIRAC run and recording in a temporary directory. It validates every recorded
+call and the native sigma output before the runner removes the temporary run; no
+pre-existing manifest is accepted.
+
+From the qcbench checkout, run the single two-stage verification command, then regenerate
+this document:
 
 ```bash
 CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus
-PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
-python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+DIRAC_PAM=/path/to/dirac/build_qcbench/pam \
+PYTHONPATH=/path/to/pyscf \
+python3 "$CORPUS/verify_paper_route.py"
 python3 "$CORPUS/build_corpus.py"
 ```
 '''

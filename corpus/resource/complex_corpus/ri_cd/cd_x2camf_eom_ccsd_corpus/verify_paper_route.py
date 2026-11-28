@@ -10,6 +10,8 @@ BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
 import dirac_spinor as ds
+from dirac_route_runner import dirac_recording
+from verify_dirac_route import verify as verify_dirac_manifest
 from x2camf_paper import make_synthetic, maxdiff
 from x2camf_eom_paper import (paper_sigma_cd, paper_sigma_full, reference_inputs)
 
@@ -57,13 +59,23 @@ def main():
         'dirac_diagonalization': dirac_eom.diagonalization,
         'scope': 'complete EOM-EE right sigma with AO virtual ladder and DIRAC excitation energies',
     }
-    result['passed'] = bool(dirac_cc.converged and all(result[key] < 1e-8 for key in
-                            ('synthetic_cd_full_sigma0_maxdiff', 'synthetic_cd_full_sigma1_maxdiff',
-                             'synthetic_cd_full_sigma2_maxdiff', 'synthetic_pyscf_sigma1_maxdiff',
-                             'synthetic_pyscf_sigma2_maxdiff', 'dirac_ccsd_absdiff',
-                             'dirac_eom_maxdiff')))
-    (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
-    print(json.dumps(result, indent=2))
+    result['reference_passed'] = bool(
+        dirac_cc.converged and all(result[key] < 1e-8 for key in
+        ('synthetic_cd_full_sigma0_maxdiff', 'synthetic_cd_full_sigma1_maxdiff',
+         'synthetic_cd_full_sigma2_maxdiff', 'synthetic_pyscf_sigma1_maxdiff',
+         'synthetic_pyscf_sigma2_maxdiff', 'dirac_ccsd_absdiff',
+         'dirac_eom_maxdiff')))
+    with dirac_recording(method='eom') as manifest_path:
+        result.update(verify_dirac_manifest(manifest_path))
+    result['software_route_passed'] = result['dirac_route_eom_passed']
+    result['recorded_n_contractions'] = result['dirac_route_eom_n_contractions']
+    result['recorded_binary_maxdiff'] = result['dirac_route_eom_binary_maxdiff']
+    result['passed'] = bool(result['reference_passed'] and result['software_route_passed'])
+    validation_path = BASE / 'validation.json'
+    validation = json.loads(validation_path.read_text()) if validation_path.exists() else {}
+    validation.update(result)
+    validation_path.write_text(json.dumps(validation, indent=2) + '\n')
+    print(json.dumps(validation, indent=2))
     if not result['passed']:
         raise SystemExit(1)
 

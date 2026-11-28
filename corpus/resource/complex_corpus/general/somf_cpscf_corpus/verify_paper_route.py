@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
+import csv
 import json
+import tempfile
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +32,112 @@ def paper_record(doi, title, pages, url, provenance):
         'doi': doi, 'title': title, 'pages_opened_with_pymupdf': pages,
         'url': url, 'provenance': provenance,
     }
+
+
+def load_cases():
+    with (BASE / 'cases.csv').open(newline='') as handle:
+        return list(csv.DictReader(handle))
+
+
+def expected_shape(row, role, dimensions):
+    shape = row[f'{role}_shape']
+    if shape == 'scalar':
+        return ()
+    return tuple(dimensions[label] for label in shape.split(','))
+
+
+def validate_recording(outdir, recorder, rows, dimensions):
+    outdir = Path(outdir)
+    manifest = json.loads((outdir / 'manifest.json').read_text())
+    calls = manifest['calls']
+    by_id = {row['case_id']: row for row in rows}
+    expected_counts = {
+        row['case_id']: len(LAPLACE_POINTS) if row['stage'] == 'cpscf' else 3
+        for row in rows
+    }
+    actual_counts = Counter(call.get('case') for call in calls)
+    recorded_cases = sorted(call['corpus_case'] for call in calls)
+    unique_cases = sorted(set(recorded_cases))
+    errors = []
+
+    def check(condition, message):
+        if not condition:
+            errors.append(message)
+
+    check(not manifest['truncated'], 'recording was truncated')
+    check(len(calls) == sum(expected_counts.values()),
+          f'expected {sum(expected_counts.values())} saved calls, got {len(calls)}')
+    check(manifest['n_contractions'] == recorder.n_calls == len(calls),
+          'manifest, recorder, and saved-call totals differ')
+    check(dict(actual_counts) == expected_counts,
+          f'call counts differ: expected {expected_counts}, got {dict(actual_counts)}')
+    check(manifest['n_calls_per_case'] == expected_counts,
+          'manifest per-case counts differ from the route schedule')
+    check(dict(recorder.n_calls_per_case) == expected_counts,
+          'recorder per-case counts differ from the route schedule')
+    check(unique_cases == sorted(by_id),
+          f'case coverage differs: expected {sorted(by_id)}, got {unique_cases}')
+
+    recorded_error = 0.0
+    for position, call in enumerate(calls, 1):
+        case_id = call.get('case')
+        row = by_id.get(case_id)
+        if row is None:
+            errors.append(f'call {position} has unknown case {case_id!r}')
+            continue
+        prefix = f'call {position} ({case_id})'
+        check(call.get('n_call') == position, f'{prefix}: non-sequential call number')
+        check(call.get('corpus_case') == case_id, f'{prefix}: corpus case mismatch')
+        check(call.get('corpus') == 'somf_cpscf_corpus', f'{prefix}: corpus mismatch')
+        check(call.get('equation') == row['equation'], f'{prefix}: equation mismatch')
+        check(call.get('coefficient') == row['coefficient'],
+              f'{prefix}: coefficient mismatch')
+        component = call.get('component')
+        laplace = call.get('laplace')
+        if row['stage'] == 'cpscf':
+            check(component is None and laplace in range(len(LAPLACE_POINTS)),
+                  f'{prefix}: invalid Laplace marker')
+        else:
+            check(component in range(3) and laplace is None,
+                  f'{prefix}: invalid SOC component marker')
+
+        arrays = {}
+        for role in ('A', 'B', 'C'):
+            metadata = call[role]
+            array = np.load(outdir / metadata['file'])
+            arrays[role] = array
+            shape = expected_shape(row, role, dimensions)
+            check(tuple(metadata['shape']) == shape == array.shape,
+                  f'{prefix}: {role} shape mismatch')
+            check(metadata['indices'] == row[f'{role}_indices'],
+                  f'{prefix}: {role} indices mismatch')
+            check(np.dtype(metadata['dtype']) == array.dtype == np.dtype(np.complex128),
+                  f'{prefix}: {role} dtype mismatch')
+        check(call.get('dtype') == str(arrays['C'].dtype), f'{prefix}: output dtype mismatch')
+        check(call.get('macs') == int(row['macs_ref']), f'{prefix}: MAC count mismatch')
+        evaluated = np.einsum(row['equation'], arrays['A'], arrays['B'])
+        error = maxdiff(evaluated, arrays['C'])
+        recorded_error = max(recorded_error, error)
+        check(error < 1e-9, f'{prefix}: recorded output error {error:.3e}')
+
+    for case_id, row in by_id.items():
+        case_calls = [call for call in calls if call.get('case') == case_id]
+        if row['stage'] == 'cpscf':
+            markers = [(call.get('component'), call.get('laplace')) for call in case_calls]
+            expected_markers = [(None, index) for index in range(len(LAPLACE_POINTS))]
+        else:
+            markers = [(call.get('component'), call.get('laplace')) for call in case_calls]
+            expected_markers = [(index, None) for index in range(3)]
+        check(markers == expected_markers, f'{case_id}: component/Laplace schedule mismatch')
+
+    result = {
+        'recorded_cases': unique_cases,
+        'recorded_n_contractions': manifest['n_contractions'],
+        'recorded_n_calls_per_case': manifest['n_calls_per_case'],
+        'recorded_binary_maxdiff': recorded_error,
+        'recording_errors': errors,
+    }
+    return result
 
 
 def main():
@@ -61,8 +170,13 @@ def main():
     route = paper_somf_cpscf.SOMFCPSCF(
         mf, mo_coeff=coefficients, exchange_fraction=EXCHANGE_FRACTION,
         electron_spin=ELECTRON_SPIN)
-    evaluated = paper_somf_cpscf.paper_route(
-        route, LAPLACE_POINTS, h_bp, response_density, spin_response)
+    rows = load_cases()
+    with tempfile.TemporaryDirectory(prefix='somf-cpscf-recording-') as tmp:
+        with route.record_binary(tmp, all_calls=True, print_calls=False) as recorder:
+            evaluated = paper_somf_cpscf.paper_route(
+                route, LAPLACE_POINTS, h_bp, response_density, spin_response)
+        recording = validate_recording(tmp, recorder, rows,
+                                       {'ao': nao, 'o': nocc, 'v': nvir})
 
     factor_j = -ALPHA**2 * GPRIME / 4
     factor_k = 3 * ALPHA**2 * GPRIME / 8
@@ -118,7 +232,7 @@ def main():
         'pyscf': pyscf.__version__,
         'route': paper_somf_cpscf.ROUTE,
         'system': 'water/STO-3G with direct PySCF ERI and two-electron SOC integrals',
-        'case_count': 9,
+        'case_count': len(rows),
         'dimensions': {'ao': nao, 'o': nocc, 'v': nvir},
         'laplace_points': [{'tau': tau, 'weight': weight}
                            for tau, weight in LAPLACE_POINTS],
@@ -153,13 +267,22 @@ def main():
     }
     error_keys = [key for key in result
                   if key.endswith(('maxdiff', 'absdiff', 'maxabs'))]
-    result['passed'] = (all(result[key] < 1e-9 for key in error_keys)
+    reference_passed = (all(result[key] < 1e-9 for key in error_keys)
                         and (properties_error is None or properties_error < 1e-9)
                         and result['cpscf_exchange_norm'] > 1e-8
                         and result['soc_integral_norm'] > 1e-8)
-    (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
-    print(json.dumps(result, indent=2))
-    if not result['passed']:
+    software_route_passed = (not recording['recording_errors']
+                             and recording['recorded_binary_maxdiff'] < 1e-9)
+    result.update(recording)
+    result.update(reference_passed=bool(reference_passed),
+                  software_route_passed=bool(software_route_passed),
+                  passed=bool(reference_passed and software_route_passed))
+    validation_path = BASE / 'validation.json'
+    previous = json.loads(validation_path.read_text()) if validation_path.exists() else {}
+    merged = {**previous, **result}
+    validation_path.write_text(json.dumps(merged, indent=2) + '\n')
+    print(json.dumps(merged, indent=2))
+    if not merged['passed']:
         raise SystemExit(1)
 
 

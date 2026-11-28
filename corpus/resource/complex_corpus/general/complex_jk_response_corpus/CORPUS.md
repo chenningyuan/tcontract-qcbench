@@ -43,16 +43,30 @@ bare Coulomb output is real, and spinor assembly preserves the density dtype.
 Water/cc-pVDZ with a general complex Hermitian spinor response matrix is evaluated
 by the opt-in `pyscf.scf.paper_jk_response` route on the `qcbench-pyscf-routes`
 fork. Independent default `GHF.get_jk` and `GKS.get_jk` calls provide references.
-All four complex exchange blocks are evaluated independently.
+All four complex exchange blocks are evaluated independently. Fresh GHF and GKS
+recordings capture 10 contractions across all
+2 cases. Every saved call is checked against `cases.csv` for case,
+equation, coefficient, shapes, dtypes, and call count, and its output is recomputed
+from the saved operands. Temporary recordings are never reused.
+
+Run the complete verification from this directory with:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
 
 - GHF Coulomb error: 5.329071e-15.
-- GHF exchange error: 4.782987e-15.
-- GHF `C-K` response error: 6.241358e-15.
-- GKS exchange error: 6.280370e-15.
-- Hybrid GKS `C-c_x K` Hartree/exact-exchange error: 5.329555e-15.
+- GHF exchange error: 4.213000e-15.
+- GHF `C-K` response error: 6.241889e-15.
+- GKS Coulomb error: 4.773959e-15.
+- GKS exchange error: 4.645572e-15.
+- Hybrid GKS `C-c_x K` Hartree/exact-exchange error: 7.105800e-15.
 - Coulomb spin-off-diagonal magnitude: 0.000000e+00.
-- Passed: `True`.
+- Reloaded recorded-binary error: 0.000000e+00.
+- Reference passed: `True`; software route passed: `True`.
+- Passed: `True` (requires both stages).
 
 `full_gks_verified` is false because the noncollinear XC kernel is excluded.
 `build_corpus.py` checks exact binary-call coverage against `paper_route` in the
-fork's `pyscf/scf/paper_jk_response.py`.
+fork's `pyscf/scf/paper_jk_response.py` and requires both verification stages and
+complete recording summary fields before generating this document.

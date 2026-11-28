@@ -25,9 +25,7 @@ partial integration as second derivatives of standard electron repulsion
 integrals (their Ref. 52, King--Furlani). This corpus does not factorize or
 reconstruct either tensor: `int2e_p1vxp1` supplies `G^q_uvrs` and `int2e`
 supplies `(uv|rs)` for Eq. (22), so the density contractions are the benchmark
-binaries and the integral representation is exactly the paper's. An earlier
-draft reconstructed these tensors from an auxiliary factorization; that is not a
-GVO equation and has been removed.
+binaries and the integral representation is exactly the paper's.
 
 ## GVO contractions and coefficients
 
@@ -97,20 +95,38 @@ products independently check both complex pseudo-densities and the Laplace
 route. `properties.gtensor.uhf.get_jk` provides a second SOMF reference when
 available.
 
-- SOMF Coulomb error: 1.588187e-22.
-- SOMF exchange first/second errors: 1.985233e-23 / 1.985233e-23.
+Run both independent-reference and software-route recording verification with:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
+The command creates a new temporary all-call recording on every run; no existing
+recording is accepted. Each saved call is checked against `cases.csv` for case
+coverage, equation, operand and output shapes, `complex128` dtypes, coefficient,
+MAC count, and numerical output. The component/Laplace schedule, per-case call
+counts, and total contraction count are also checked. The temporary recording is
+removed after validation.
+
+- SOMF Coulomb error: 1.058791e-22.
+- SOMF exchange first/second errors: 1.985233e-23 / 1.323489e-23.
 - SOMF exchange-sum error: 2.646978e-23.
 - SOMF property-trace error: 6.567362e-14.
-- CPSCF exchange-response error: 1.110765e-17.
+- CPSCF exchange-response error: 9.813078e-18.
 - Maximum skew-response Coulomb element: 0.000000e+00.
 - Skew-response exchange norm: 3.462570e-02.
 - Two-electron SOC integral norm: 9.466617e+00.
-- Occupied/virtual pseudo-density errors: 1.110359e-16 / 1.570092e-16.
-- Laplace-response error: 2.221530e-17.
-- PySCF-properties SOMF J/K error: 2.117582e-22.
-- Passed: `True`.
+- Occupied/virtual pseudo-density errors: 1.128347e-16 / 2.237726e-16.
+- Laplace-response error: 1.684112e-17.
+- PySCF-properties SOMF J/K error: 1.058791e-22.
+- Reloaded recorded-binary error: 0.000000e+00.
+- Independent reference passed: `True`.
+- Fresh software-route recording passed: `True`.
+- Recorded contractions: 22 across 9 cases.
+- Passed: `True` (requires both reference and software-route acceptance).
 
 `build_corpus.py` checks exact binary-call coverage of the GVO density
-contractions in the fork's `pyscf/scf/paper_somf_cpscf.py`. This is a verified
+contractions in the fork's `pyscf/scf/paper_somf_cpscf.py` and requires both
+verification stages plus the complete recording contract. This is a verified
 transcription of the direct SOMF/CPSCF density-contraction route, not a claim
 of a complete g-tensor calculation.

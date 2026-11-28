@@ -65,9 +65,27 @@ sorting.  No benchmark timings were run.
 
 ## Verification
 
-The standalone `verify_paper_route.py` checks every ordered k-point pair against
-native PySCF `_ao2mo` (`df_factor_maxdiff` = 1.687285e-14) and
-records one pair through `pyscf.pbc.df.paper_ao2mo`. All six cases are saved;
-reloaded-binary error is 0.000000e+00. GW and BSE delegate
-their shared setup to the same implementation. X2C/spinor and method-specific
-integral construction remain outside this shared binary generator's scope.
+Run the combined native-reference and fresh-recording verification from this
+directory with the single command:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
+The command checks every ordered k-point pair against independent native PySCF
+`_ao2mo` (`df_factor_maxdiff` = 1.805861e-14) and executes the
+opt-in `pyscf.pbc.df.paper_ao2mo` route in a new temporary recording directory.
+Using `cases.csv` as the expected case table, it validates every fresh call's
+case, equation, operand and output shapes, complex dtype, coefficient, and call
+count, then reloads all arrays and recomputes every binary. No pre-existing
+recording is read.
+
+- Reference stage passed: `True`.
+- Software-route stage passed: `True`.
+- Fresh contractions recorded: 6 across all 6 cases.
+- Reloaded recorded-binary error: 0.000000e+00.
+- Overall passed: `True` (requires both stages).
+
+GW and BSE delegate their shared setup to the same implementation. X2C/spinor
+and method-specific integral construction remain outside this shared binary
+generator's scope.

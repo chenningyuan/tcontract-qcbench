@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import csv
 import json
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -9,9 +11,114 @@ from pyscf.df import incore, paper_jk
 
 BASE = Path(__file__).resolve().parent
 
+EXPECTED_DTYPES = {
+    'density.occupied': ('complex128', 'complex128', 'complex128'),
+    'coulomb.aux_density': ('float64', 'float64', 'float64'),
+    'coulomb.metric': ('float64', 'float64', 'float64'),
+    'coulomb.matrix': ('float64', 'float64', 'float64'),
+    'exchange.occupied_transform': ('float64', 'complex128', 'complex128'),
+    'exchange.metric': ('complex128', 'float64', 'complex128'),
+    'exchange.matrix': ('complex128', 'complex128', 'complex128'),
+    'energy.trace': ('complex128', 'complex128', 'complex128'),
+}
+
 
 def maxdiff(a, b):
     return float(np.max(np.abs(np.asarray(a) - np.asarray(b))))
+
+
+def read_cases():
+    with (BASE / 'cases.csv').open(newline='') as handle:
+        return list(csv.DictReader(handle))
+
+
+def check_recording(outdir, rec, cases, dimensions):
+    errors = []
+    expected = {row['case_id']: row for row in cases}
+    expected_ids = sorted(expected)
+    expected_counts = {case_id: 1 for case_id in expected_ids}
+
+    def expect(condition, message):
+        if not condition:
+            errors.append(message)
+
+    expect(set(expected) == set(paper_jk.CASES),
+           'cases.csv and pyscf.df.paper_jk.CASES differ')
+    expect(not rec.truncated, 'the recording was truncated')
+    expect(rec.n_calls == len(cases),
+           f'expected {len(cases)} contractions, recorded {rec.n_calls}')
+    expect(dict(rec.n_calls_per_case) == expected_counts,
+           f'expected one call per case, got {dict(rec.n_calls_per_case)}')
+    expect(len(rec.calls) == rec.n_calls,
+           'not every contraction was saved')
+    expect(sorted(call.get('case') for call in rec.calls) == expected_ids,
+           'recorded case coverage differs from cases.csv')
+
+    manifest_path = Path(outdir) / 'manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    expect(manifest['n_contractions'] == rec.n_calls,
+           'manifest contraction count differs from the recorder')
+    expect(manifest['n_calls_per_case'] == dict(rec.n_calls_per_case),
+           'manifest per-case counts differ from the recorder')
+    expect(len(manifest['calls']) == len(rec.calls),
+           'manifest does not contain every saved call')
+    expect(not manifest['truncated'], 'manifest reports a truncated recording')
+
+    recorded_error = 0.0
+    case_errors = {}
+    for call in rec.calls:
+        case_id = call.get('case')
+        row = expected.get(case_id)
+        if row is None:
+            continue
+        expect(call.get('corpus') == paper_jk.CORPUS,
+               f'{case_id}: wrong corpus')
+        expect(call.get('corpus_case') == case_id,
+               f'{case_id}: wrong corpus_case')
+        expect(call.get('equation') == row['equation'],
+               f'{case_id}: equation differs from cases.csv')
+        expect(call.get('coefficient') == row['coefficient'],
+               f'{case_id}: coefficient differs from cases.csv')
+
+        arrays = {}
+        for role, expected_dtype in zip(('A', 'B', 'C'), EXPECTED_DTYPES[case_id]):
+            info = call[role]
+            array = np.load(Path(outdir) / info['file'], allow_pickle=False)
+            arrays[role] = array
+            shape = row[f'{role}_shape']
+            expected_shape = ([] if shape in ('', 'scalar') else
+                              [dimensions[name] for name in shape.split(',')])
+            expect(info['indices'] == row[f'{role}_indices'],
+                   f'{case_id}: {role} indices differ from cases.csv')
+            expect(list(array.shape) == expected_shape,
+                   f'{case_id}: {role} shape {list(array.shape)} != {expected_shape}')
+            expect(info['shape'] == list(array.shape),
+                   f'{case_id}: {role} manifest shape differs from the array')
+            expect(array.dtype == np.dtype(expected_dtype),
+                   f'{case_id}: {role} dtype {array.dtype} != {expected_dtype}')
+            expect(info['dtype'] == str(array.dtype),
+                   f'{case_id}: {role} manifest dtype differs from the array')
+
+        evaluated = np.einsum(call['equation'], arrays['A'], arrays['B'])
+        error = maxdiff(evaluated, arrays['C'])
+        case_errors[case_id] = error
+        if np.isfinite(error):
+            recorded_error = max(recorded_error, error)
+        else:
+            recorded_error = float('inf')
+            expect(False, f'{case_id}: non-finite recorded-binary error')
+
+    expect(np.isfinite(recorded_error) and recorded_error < 1e-9,
+           f'reloaded binary error {recorded_error} exceeds 1e-9')
+    return {
+        'recorded_cases': sorted(call.get('case') for call in rec.calls),
+        'recorded_n_contractions': rec.n_calls,
+        'recorded_n_calls_per_case': dict(rec.n_calls_per_case),
+        'recorded_binary_maxdiff': recorded_error,
+        'recorded_case_maxdiff': case_errors,
+        'recording_errors': errors,
+        'software_route_passed': not errors,
+    }
 
 
 def paper_route(mf, coefficients):
@@ -48,18 +155,27 @@ def main():
     auxmol = df.addons.make_auxmol(mol, auxbasis)
     three_center = np.asarray(incore.aux_e2(mol, auxmol, intor='int3c2e', aosym='s1'))
     metric = np.asarray(auxmol.intor('int2c2e'))
+    naux = three_center.shape[2]
     assert not np.iscomplexobj(three_center)
     assert not np.iscomplexobj(metric)
     eigenvalues, eigenvectors = np.linalg.eigh(metric)
     assert np.min(eigenvalues) > 0
     metric_sqrt = (eigenvectors * np.sqrt(eigenvalues)) @ eigenvectors.T
     mf = scf.GHF(mol).density_fit(auxbasis=auxbasis)
+    assert mf.with_df.jk_route == 'pyscf'
     route_mf = scf.GHF(mol).density_fit(auxbasis=auxbasis)
     route_mf.with_df.jk_route = 'paper'
 
-    (density, aux_density, coulomb_weights, coulomb, coulomb_spinor,
-     occupied_transform, exchange_factors, exchange, fock,
-     energy, energy_imag) = paper_route(route_mf, coefficients)
+    cases = read_cases()
+    dimensions = {'ao': nao, 'nso': nso, 'o': nocc, 'naux': naux}
+    with tempfile.TemporaryDirectory(prefix='complex_ri_ghf_gks_recording_') as tmp:
+        with route_mf.with_df.record_binary(
+                tmp, all_calls=True, print_calls=False,
+                system={'basis': 'sto-3g', 'auxbasis': auxbasis}) as rec:
+            (density, aux_density, coulomb_weights, coulomb, coulomb_spinor,
+             occupied_transform, exchange_factors, exchange, fock,
+             energy, energy_imag) = paper_route(route_mf, coefficients)
+        recording = check_recording(tmp, rec, cases, dimensions)
 
     reference_density = mf.make_rdm1(mo_coeff=coefficients,
                                     mo_occ=np.ones(nocc))
@@ -70,7 +186,6 @@ def main():
     reference_coulomb_weights = np.linalg.solve(metric, reference_aux_density)
     reference_j, reference_k = mf.get_jk(mol, reference_density, hermi=1)
 
-    naux = three_center.shape[2]
     three_center_spinor = np.zeros((nso, nso, naux))
     three_center_spinor[:nao, :nao] = three_center
     three_center_spinor[nao:, nao:] = three_center
@@ -102,7 +217,8 @@ def main():
         'url': 'https://doi.org/10.1039/b717719d',
         'pdf_pages': 9,
         'system': 'water/STO-3G with complex generalized spinors and cc-pVDZ-JKFIT',
-        'dimensions': {'ao': nao, 'nso': nso, 'o': nocc, 'naux': naux},
+        'case_count': len(cases),
+        'dimensions': dimensions,
         'coulomb_metric_condition': float(np.max(eigenvalues) / np.min(eigenvalues)),
         'density_maxdiff': maxdiff(density, reference_density),
         'coulomb_aux_density_maxdiff': maxdiff(aux_density, reference_aux_density),
@@ -134,6 +250,7 @@ def main():
         'scope': 'Armbruster two-component RI-JK, pure-HF energy; no XC quadrature or SCF solver',
         'energy_trace': 'Derived from Eqs. (11), (13), and (19); not a verbatim printed equation',
         'fig1_lowering': 'Fig. 1 real/imaginary assembly is the complex iuP,ivP->uv product with the second factor conjugated',
+        **recording,
     }
     error_keys = (
         'density_maxdiff', 'coulomb_aux_density_maxdiff',
@@ -148,10 +265,15 @@ def main():
     nonzero_keys = ('coefficient_imag_maxabs', 'density_ab_maxabs',
                     'exchange_ab_maxabs', 'exchange_ba_maxabs',
                     'exchange_imag_maxabs')
-    result['passed'] = bool(all(result[key] < 1e-9 for key in error_keys)
-                            and all(result[key] > 1e-8 for key in nonzero_keys))
-    (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
-    print(json.dumps(result, indent=2))
+    result['reference_passed'] = bool(
+        all(result[key] < 1e-9 for key in error_keys)
+        and all(result[key] > 1e-8 for key in nonzero_keys))
+    result['passed'] = bool(result['reference_passed'] and result['software_route_passed'])
+    validation_path = BASE / 'validation.json'
+    previous = json.loads(validation_path.read_text()) if validation_path.exists() else {}
+    merged = {**previous, **result}
+    validation_path.write_text(json.dumps(merged, indent=2) + '\n')
+    print(json.dumps(merged, indent=2))
     if not result['passed']:
         raise SystemExit(1)
 
