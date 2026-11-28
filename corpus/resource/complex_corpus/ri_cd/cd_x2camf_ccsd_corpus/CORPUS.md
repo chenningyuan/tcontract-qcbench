@@ -44,6 +44,14 @@ MO coefficients are AO by general-spinor matrices. Bra transformations conjugate
 coefficient; the AO amplitude transformations do not conjugate the virtual coefficients.
 All tensors are `c64`. Permutations and conjugations are transforms outside the binary.
 
+The native DIRAC route represents the two spinor components by stacking their
+coefficients on a spinor-AO axis and embedding the scalar-AO Cholesky tensor in the
+two equal diagonal blocks. This is the tensor form of the native α–α plus β–β MO
+transform; adding α+β into one scalar-AO coefficient matrix introduces cross terms,
+while separate scalar-AO ladders omit independent component pairs. Consequently the
+native recording's `ao` extent is twice DIRAC's scalar-AO count. The synthetic reference
+extents above are unchanged.
+
 ## Scaling and ordering
 
 MACs are products of distinct extents, including every output and summed index. Sorting
@@ -107,13 +115,44 @@ uses total degree, occupied exponent, auxiliary exponent, and AO exponent. The e
 The synthetic check transforms a real-AO Cholesky tensor by a general complex unitary
 spinor basis and compares the full CD/AO residual and energy with general-spinor PySCF.
 
-- T1/T2 residual errors: 1.734723e-17, 2.860979e-17.
-- CCSD energy real-part error: 1.843144e-18 hartree.
+- T1/T2 residual errors: 2.501854e-17, 4.046036e-17.
+- CCSD energy real-part error: 1.951564e-18 hartree.
 - DIRAC reconstructed electronic-SCF error: 5.218567e-24 hartree.
-- DIRAC X2C+AMFI CCSD correlation-energy error: 7.455759e-12 hartree.
+- DIRAC X2C+AMFI CCSD correlation-energy error: 7.455760e-12 hartree.
 - DIRAC active source spinors (1-based): [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 6, 20, 7, 21].
 - Passed: `True`.
 
 The DIRAC run is `_common/dirac_reference/x2camf_h2o.out`; it uses `.X2C`, which includes
 AMFI by default. The active set contains ten occupied spinors and four virtual spinors,
 reordered from Kramers-partner blocks rather than taking the first fourteen file indices.
+
+The opt-in native DIRAC scheme 43 independently verifies the recorded paper route on a
+compact H2O/STO-3G X2C+AMFI system:
+
+- Recorded contractions: 49 (one full call per corpus case).
+- Recorded-binary error: 4.336809e-18.
+- AO-to-MO Cholesky and AO virtual-projection errors: 9.992007e-16, 2.138047e-16.
+- Native T1/T2 residual errors: 1.734723e-18, 2.035047e-16.
+- Native dimensions: {'o': 10, 'v': 4, 'ao': 42, 'naux': 158}.
+- Native route passed: `True`.
+
+The generator is implemented in `src/exacorr/qcbench_x2camf.F90` on the DIRAC fork's
+`qcbench-dirac-routes` branch. Set `.MOINT_SCHEME` to `43` in `**EXACC` and set
+`QCBENCH_RECORD_DIR` to an absolute output directory to record a calculation:
+
+```bash
+QCBENCH_RECORD_DIR=/absolute/path/to/recorded pam --inp=input.inp --mol=geometry.xyz
+```
+
+Leaving `QCBENCH_RECORD_DIR` unset runs the paper route without writing corpus files.
+Native CCSD continues to use TALSH; paper binaries are evaluated through TAPP.
+
+From the qcbench checkout, run the baseline first because it regenerates the shared
+`validation.json`, then add native acceptance and regenerate this document:
+
+```bash
+CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_corpus
+PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
+python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+python3 "$CORPUS/build_corpus.py"
+```

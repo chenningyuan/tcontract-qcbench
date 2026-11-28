@@ -12,6 +12,7 @@ from binary_case import Corpus, assert_exact_coverage, literal_equations, refere
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v.get('dirac_route_passed', False)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'},
                 **{x: 'ao' for x in 'uv'}, 'P': 'naux', 'Q': 'naux'},
@@ -88,6 +89,7 @@ def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v['dirac_route_n_contractions'] == len(c.cases)
     text = f'''# X2CAMF-CCSD complex binary contraction corpus
 
 ## Scope and provenance
@@ -134,6 +136,14 @@ MO coefficients are AO by general-spinor matrices. Bra transformations conjugate
 coefficient; the AO amplitude transformations do not conjugate the virtual coefficients.
 All tensors are `c64`. Permutations and conjugations are transforms outside the binary.
 
+The native DIRAC route represents the two spinor components by stacking their
+coefficients on a spinor-AO axis and embedding the scalar-AO Cholesky tensor in the
+two equal diagonal blocks. This is the tensor form of the native α–α plus β–β MO
+transform; adding α+β into one scalar-AO coefficient matrix introduces cross terms,
+while separate scalar-AO ladders omit independent component pairs. Consequently the
+native recording's `ao` extent is twice DIRAC's scalar-AO count. The synthetic reference
+extents above are unchanged.
+
 ## Scaling and ordering
 
 MACs are products of distinct extents, including every output and summed index. Sorting
@@ -157,6 +167,37 @@ spinor basis and compares the full CD/AO residual and energy with general-spinor
 The DIRAC run is `_common/dirac_reference/x2camf_h2o.out`; it uses `.X2C`, which includes
 AMFI by default. The active set contains ten occupied spinors and four virtual spinors,
 reordered from Kramers-partner blocks rather than taking the first fourteen file indices.
+
+The opt-in native DIRAC scheme 43 independently verifies the recorded paper route on a
+compact H2O/STO-3G X2C+AMFI system:
+
+- Recorded contractions: {v['dirac_route_n_contractions']} (one full call per corpus case).
+- Recorded-binary error: {v['dirac_route_binary_maxdiff']:.6e}.
+- AO-to-MO Cholesky and AO virtual-projection errors: {v['dirac_route_ao_to_mo_cholesky_maxdiff']:.6e}, {v['dirac_route_ao_virtual_projection_maxdiff']:.6e}.
+- Native T1/T2 residual errors: {v['dirac_route_t1_residual_maxdiff']:.6e}, {v['dirac_route_t2_residual_maxdiff']:.6e}.
+- Native dimensions: {v['dirac_route_dimensions']}.
+- Native route passed: `{v['dirac_route_passed']}`.
+
+The generator is implemented in `src/exacorr/qcbench_x2camf.F90` on the DIRAC fork's
+`qcbench-dirac-routes` branch. Set `.MOINT_SCHEME` to `43` in `**EXACC` and set
+`QCBENCH_RECORD_DIR` to an absolute output directory to record a calculation:
+
+```bash
+QCBENCH_RECORD_DIR=/absolute/path/to/recorded pam --inp=input.inp --mol=geometry.xyz
+```
+
+Leaving `QCBENCH_RECORD_DIR` unset runs the paper route without writing corpus files.
+Native CCSD continues to use TALSH; paper binaries are evaluated through TAPP.
+
+From the qcbench checkout, run the baseline first because it regenerates the shared
+`validation.json`, then add native acceptance and regenerate this document:
+
+```bash
+CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_corpus
+PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
+python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+python3 "$CORPUS/build_corpus.py"
+```
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} X2CAMF-CCSD cases')
