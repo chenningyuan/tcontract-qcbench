@@ -118,9 +118,9 @@ spinor basis and compares the full CD/AO residual and energy with general-spinor
 - T1/T2 residual errors: 2.501854e-17, 4.046036e-17.
 - CCSD energy real-part error: 1.951564e-18 hartree.
 - DIRAC reconstructed electronic-SCF error: 5.218567e-24 hartree.
-- DIRAC X2C+AMFI CCSD correlation-energy error: 7.455760e-12 hartree.
+- DIRAC X2C+AMFI CCSD correlation-energy error: 7.450906e-12 hartree.
 - DIRAC active source spinors (1-based): [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 6, 20, 7, 21].
-- Passed: `True`.
+- Independent reference passed: `True`.
 
 The DIRAC run is `_common/dirac_reference/x2camf_h2o.out`; it uses `.X2C`, which includes
 AMFI by default. The active set contains ten occupied spinors and four virtual spinors,
@@ -134,7 +134,8 @@ compact H2O/STO-3G X2C+AMFI system:
 - AO-to-MO Cholesky and AO virtual-projection errors: 9.992007e-16, 2.138047e-16.
 - Native T1/T2 residual errors: 1.734723e-18, 2.035047e-16.
 - Native dimensions: {'o': 10, 'v': 4, 'ao': 42, 'naux': 158}.
-- Native route passed: `True`.
+- Software route passed: `True` (native manifest checks: `True`).
+- Overall passed: `True` (requires both independent reference and software route).
 
 The generator is implemented in `src/exacorr/qcbench_x2camf.F90` on the DIRAC fork's
 `qcbench-dirac-routes` branch. Set `.MOINT_SCHEME` to `43` in `**EXACC` and set
@@ -147,12 +148,13 @@ QCBENCH_RECORD_DIR=/absolute/path/to/recorded pam --inp=input.inp --mol=geometry
 Leaving `QCBENCH_RECORD_DIR` unset runs the paper route without writing corpus files.
 Native CCSD continues to use TALSH; paper binaries are evaluated through TAPP.
 
-From the qcbench checkout, run the baseline first because it regenerates the shared
-`validation.json`, then add native acceptance and regenerate this document:
+From the qcbench checkout, run the independent reference checks and a fresh opt-in
+native DIRAC recording with one verification command, then regenerate this document.
+The runner creates a fresh temporary DIRAC calculation and removes it after native
+manifest verification:
 
 ```bash
 CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_corpus
-PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
-python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+DIRAC_PAM=/path/to/dirac/build_qcbench/pam PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
 python3 "$CORPUS/build_corpus.py"
 ```

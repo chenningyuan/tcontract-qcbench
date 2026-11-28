@@ -25,9 +25,32 @@ def route_equations():
     return equations
 
 
+def require_validation(v, cases=None):
+    assert v.get('reference_passed') is True
+    assert v.get('software_route_passed') is True
+    assert v.get('passed') is True
+    recorded_n = v.get('recorded_n_contractions')
+    assert isinstance(recorded_n, int) and recorded_n > 0
+    recorded_error = v.get('recorded_binary_maxdiff')
+    assert isinstance(recorded_error, (int, float)) and 0 <= recorded_error < 1e-9
+    counts = v.get('recorded_n_calls_per_case')
+    assert isinstance(counts, dict) and counts
+    assert all(isinstance(count, int) and count > 0 for count in counts.values())
+    assert sum(counts.values()) == recorded_n
+    shared = v.get('recorded_shared_ao2mo_cases')
+    expected_shared = {case_id for case_id, case in paper_krbse.CASES.items()
+                       if case.corpus == paper_krbse.AO2MO_CORPUS}
+    assert isinstance(shared, list) and len(shared) == len(set(shared))
+    assert set(shared) == expected_shared
+    if cases is not None:
+        assert v.get('case_count') == len(cases)
+        assert sorted(v.get('recorded_cases', [])) == sorted(case['case_id'] for case in cases)
+        assert set(counts) == set(v['recorded_cases']) | set(shared)
+
+
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
+    require_validation(v)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ij'}, **{x: 'v' for x in 'ab'},
                 'P': 'naux', 'Q': 'naux', 'R': 'naux'},
@@ -60,6 +83,7 @@ def build():
           'sigma_ia(k1) = sum_jb,k2 A_iajb(k1,k2) X_jb(k2)',
           'iajb,jb->ia')
     assert_exact_coverage(c.cases, route_equations())
+    require_validation(v, c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -67,8 +91,7 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v['case_count'] == len(c.cases)
+    require_validation(v, c.cases)
     dim = v['dimensions']
     common = dim['o']**2 * dim['v']**2 * dim['naux']
     occ = dim['o']**2 * dim['naux']**2
@@ -153,10 +176,19 @@ common final step).
 
 The diamond/GTH-DZVP/GTH-PADE reference has two off-Gamma k points and is
 evaluated through the opt-in `pyscf.pbc.gw.paper_krbse` route on the
-`qcbench-pyscf-routes` fork. Recording around response, screening, kernel
-construction, and TDA sigma captures {v['recorded_n_contractions']} contractions
-and all seven BSE plus six shared AO-to-MO case types. Independent RI
-constructions and a second TDA response/eigensolve provide the references.
+`qcbench-pyscf-routes` fork. Independent RI constructions and a second TDA
+response/eigensolve provide the references. Run both verification stages from
+this directory with:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
+Every run creates a fresh temporary recording around response, screening, kernel
+construction, and TDA sigma. All {v['recorded_n_contractions']} calls are saved,
+reloaded, and checked for case coverage, equation, index extents, shapes,
+complex128 dtype, coefficients, call counts, and numerical outputs across all
+seven BSE plus six shared AO-to-MO case types. No pre-existing recording is read.
 
 - MO-factor error (shared Eq. 43 setup): {v['df_factor_maxdiff']:.6e}.
 - Static response error: {v['response_maxdiff']:.6e}.
@@ -165,9 +197,12 @@ constructions and a second TDA response/eigensolve provide the references.
 - TDA sigma error: {v['sigma_maxdiff']:.6e}.
 - TDA lowest-three-eigenvalue error: {v['eigenvalue_maxdiff']:.6e} hartree.
 - Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
-- Passed: `{v['passed']}`.
+- Independent reference stage passed: `{v['reference_passed']}`.
+- Fresh software-route recording stage passed: `{v['software_route_passed']}`.
+- Final passed (requires both stages): `{v['passed']}`.
 
-`build_corpus.py` checks exact binary-call coverage in the fork's
+`build_corpus.py` requires both stages and the complete recording contract, and
+checks exact binary-call coverage in the fork's
 `pyscf/pbc/gw/paper_krbse.py`. PySCF 2.14 has no native periodic-BSE driver and
 no FHI-aims executable was available; verification therefore does not claim
 package-level agreement with either program.

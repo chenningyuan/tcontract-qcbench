@@ -11,7 +11,11 @@ from binary_case import Corpus, assert_exact_coverage, literal_equations, refere
 
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
+    reference_passed = v.get('reference_passed', False)
+    software_route_passed = v.get('software_route_passed', False)
+    assert reference_passed
+    assert software_route_passed
+    assert v['passed'] == (reference_passed and software_route_passed)
     assert v.get('dirac_route_passed', False)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'},
@@ -88,8 +92,12 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
+    assert v['passed'] == (v['reference_passed'] and v['software_route_passed'])
     assert v['passed']
-    assert v['dirac_route_n_contractions'] == len(c.cases)
+    assert v['recorded_n_contractions'] == len(c.cases)
+    assert v['recorded_n_contractions'] == v['dirac_route_n_contractions']
+    assert v['recorded_binary_maxdiff'] == v['dirac_route_binary_maxdiff']
+    assert 0.0 <= v['recorded_binary_maxdiff'] < 1e-10
     text = f'''# X2CAMF-CCSD complex binary contraction corpus
 
 ## Scope and provenance
@@ -162,7 +170,7 @@ spinor basis and compares the full CD/AO residual and energy with general-spinor
 - DIRAC reconstructed electronic-SCF error: {v['dirac_scf_electronic_absdiff']:.6e} hartree.
 - DIRAC X2C+AMFI CCSD correlation-energy error: {v['dirac_ccsd_correlation_absdiff']:.6e} hartree.
 - DIRAC active source spinors (1-based): {v['dirac_source_indices_1based']}.
-- Passed: `{v['passed']}`.
+- Independent reference passed: `{v['reference_passed']}`.
 
 The DIRAC run is `_common/dirac_reference/x2camf_h2o.out`; it uses `.X2C`, which includes
 AMFI by default. The active set contains ten occupied spinors and four virtual spinors,
@@ -171,12 +179,13 @@ reordered from Kramers-partner blocks rather than taking the first fourteen file
 The opt-in native DIRAC scheme 43 independently verifies the recorded paper route on a
 compact H2O/STO-3G X2C+AMFI system:
 
-- Recorded contractions: {v['dirac_route_n_contractions']} (one full call per corpus case).
-- Recorded-binary error: {v['dirac_route_binary_maxdiff']:.6e}.
+- Recorded contractions: {v['recorded_n_contractions']} (one full call per corpus case).
+- Recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - AO-to-MO Cholesky and AO virtual-projection errors: {v['dirac_route_ao_to_mo_cholesky_maxdiff']:.6e}, {v['dirac_route_ao_virtual_projection_maxdiff']:.6e}.
 - Native T1/T2 residual errors: {v['dirac_route_t1_residual_maxdiff']:.6e}, {v['dirac_route_t2_residual_maxdiff']:.6e}.
 - Native dimensions: {v['dirac_route_dimensions']}.
-- Native route passed: `{v['dirac_route_passed']}`.
+- Software route passed: `{v['software_route_passed']}` (native manifest checks: `{v['dirac_route_passed']}`).
+- Overall passed: `{v['passed']}` (requires both independent reference and software route).
 
 The generator is implemented in `src/exacorr/qcbench_x2camf.F90` on the DIRAC fork's
 `qcbench-dirac-routes` branch. Set `.MOINT_SCHEME` to `43` in `**EXACC` and set
@@ -189,13 +198,16 @@ QCBENCH_RECORD_DIR=/absolute/path/to/recorded pam --inp=input.inp --mol=geometry
 Leaving `QCBENCH_RECORD_DIR` unset runs the paper route without writing corpus files.
 Native CCSD continues to use TALSH; paper binaries are evaluated through TAPP.
 
-From the qcbench checkout, run the baseline first because it regenerates the shared
-`validation.json`, then add native acceptance and regenerate this document:
+From the qcbench checkout, run the independent reference checks and a fresh opt-in
+native DIRAC recording with one verification command, then regenerate this document.
+The runner creates a fresh temporary DIRAC calculation and removes it after native
+manifest verification:
 
 ```bash
 CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_corpus
-PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
-python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+DIRAC_PAM=/path/to/dirac/build_qcbench/pam \
+PYTHONPATH=/path/to/pyscf \
+python3 "$CORPUS/verify_paper_route.py"
 python3 "$CORPUS/build_corpus.py"
 ```
 '''

@@ -85,21 +85,33 @@ common final step).
 
 The diamond/GTH-DZVP/GTH-PADE reference has two off-Gamma k points and is
 evaluated through the opt-in `pyscf.pbc.gw.paper_krbse` route on the
-`qcbench-pyscf-routes` fork. Recording around response, screening, kernel
-construction, and TDA sigma captures 72 contractions
-and all seven BSE plus six shared AO-to-MO case types. Independent RI
-constructions and a second TDA response/eigensolve provide the references.
+`qcbench-pyscf-routes` fork. Independent RI constructions and a second TDA
+response/eigensolve provide the references. Run both verification stages from
+this directory with:
 
-- MO-factor error (shared Eq. 43 setup): 1.687285e-14.
-- Static response error: 7.327538e-17.
-- Coulomb kernel error: 4.419325e-16.
-- Screened kernel error: 1.179758e-15.
-- TDA sigma error: 5.773160e-15.
-- TDA lowest-three-eigenvalue error: 3.830269e-15 hartree.
-- Reloaded recorded-binary error: 2.110382e-17.
-- Passed: `True`.
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
 
-`build_corpus.py` checks exact binary-call coverage in the fork's
+Every run creates a fresh temporary recording around response, screening, kernel
+construction, and TDA sigma. All 72 calls are saved,
+reloaded, and checked for case coverage, equation, index extents, shapes,
+complex128 dtype, coefficients, call counts, and numerical outputs across all
+seven BSE plus six shared AO-to-MO case types. No pre-existing recording is read.
+
+- MO-factor error (shared Eq. 43 setup): 1.751557e-14.
+- Static response error: 6.925871e-17.
+- Coulomb kernel error: 2.064889e-16.
+- Screened kernel error: 1.757528e-15.
+- TDA sigma error: 5.347542e-15.
+- TDA lowest-three-eigenvalue error: 1.276756e-15 hartree.
+- Reloaded recorded-binary error: 2.083707e-17.
+- Independent reference stage passed: `True`.
+- Fresh software-route recording stage passed: `True`.
+- Final passed (requires both stages): `True`.
+
+`build_corpus.py` requires both stages and the complete recording contract, and
+checks exact binary-call coverage in the fork's
 `pyscf/pbc/gw/paper_krbse.py`. PySCF 2.14 has no native periodic-BSE driver and
 no FHI-aims executable was available; verification therefore does not claim
 package-level agreement with either program.

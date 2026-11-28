@@ -102,11 +102,11 @@ corpus's subject, and here those tensors are named inputs.
 ## Numerical verification
 
 - Synthetic CD/AO versus full sigma2 error: 2.194271e-17.
-- Synthetic PySCF sigma1/sigma2 errors: 1.387779e-17, 4.166949e-17.
-- DIRAC CCSD correlation-energy error: 7.450895e-12 hartree.
-- DIRAC EOM-EE first-three-root maximum error: 1.082253e-10 hartree.
-- DIRAC roots: [0.4490192180779878, 0.44901923726777476, 0.4490193793192215].
-- Passed: `True`.
+- Synthetic PySCF sigma1/sigma2 errors: 6.992894e-18, 4.166949e-17.
+- DIRAC CCSD correlation-energy error: 7.450886e-12 hartree.
+- DIRAC EOM-EE first-three-root maximum error: 1.082345e-10 hartree.
+- DIRAC roots: [0.4490192180780033, 0.44901923726776555, 0.4490193793192285].
+- Independent reference passed: `True`.
 
 The DIRAC spectrum is checked against `_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o`.
 The reference eigenvalues are obtained by dense diagonalization of a matrix built from
@@ -124,14 +124,19 @@ rows; per-call route and call-site metadata keep every delegation unambiguous.
 - Recorded-binary error: 6.992894e-18.
 - Paper sigma0/sigma1/sigma2 assembly errors: 0.000000e+00, 6.992894e-18, 6.776264e-21.
 - Native EXACORR sigma1/sigma2 differences: 2.775558e-17, 6.856205e-17.
-- Native route passed: `True`.
+- Fresh software route passed: `True`.
+- Overall passed (reference and software route): `True`.
 
-From the qcbench checkout, run the baseline first because it regenerates the shared
-`validation.json`, then add native acceptance and regenerate this document:
+The main verifier uses the shared `dirac_recording(method="eom")` runner to create a
+fresh real DIRAC run and recording in a temporary directory. It validates every recorded
+call and the native sigma output before the runner removes the temporary run; no
+pre-existing manifest is accepted.
+
+From the qcbench checkout, run the single two-stage verification command, then regenerate
+this document:
 
 ```bash
 CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus
-PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
-python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+DIRAC_PAM=/path/to/dirac/build_qcbench/pam PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
 python3 "$CORPUS/build_corpus.py"
 ```

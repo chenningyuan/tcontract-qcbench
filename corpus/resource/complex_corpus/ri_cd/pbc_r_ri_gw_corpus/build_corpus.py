@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import ast
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -10,6 +11,7 @@ BASE = Path(__file__).resolve().parent
 COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common') if p.is_dir())
 sys.path.insert(0, str(COMMON))
 from binary_case import Corpus, assert_exact_coverage, reference_dims
+from verify_paper_route import AO2MO_CASES, expected_call_counts
 
 
 def route_equations():
@@ -25,9 +27,41 @@ def route_equations():
     return equations
 
 
-def build():
+def accepted_validation():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
+    assert v['reference_passed'] is True
+    assert v['software_route_passed'] is True
+    assert v['passed'] is True
+    assert v.get('recorded_truncated', False) is False
+    recorded_n = v['recorded_n_contractions']
+    assert type(recorded_n) is int and recorded_n > 0
+    recorded_error = v['recorded_binary_maxdiff']
+    assert type(recorded_error) in (int, float) and math.isfinite(recorded_error)
+    assert 0 <= recorded_error < 1e-9
+    counts = v['recorded_n_calls_per_case']
+    assert isinstance(counts, dict)
+    assert all(type(count) is int and count > 0 for count in counts.values())
+    expected_gw_cases = {case_id for case_id, case in paper_krgw_ac.CASES.items()
+                         if case.corpus == paper_krgw_ac.CORPUS}
+    expected_shared_cases = set(AO2MO_CASES)
+    assert len(expected_gw_cases) == 5 and len(expected_shared_cases) == 6
+    assert set(counts) == expected_gw_cases | expected_shared_cases
+    expected_counts = expected_call_counts(v['nk'], v['nw'])
+    assert counts == expected_counts
+    assert recorded_n == sum(counts.values()) == sum(expected_counts.values())
+    recorded_cases = v['recorded_cases']
+    assert (isinstance(recorded_cases, list)
+            and len(recorded_cases) == len(set(recorded_cases))
+            and set(recorded_cases) == expected_gw_cases)
+    recorded_shared = v['recorded_shared_ao2mo_cases']
+    assert (isinstance(recorded_shared, list)
+            and len(recorded_shared) == len(set(recorded_shared))
+            and set(recorded_shared) == expected_shared_cases)
+    return v
+
+
+def build():
+    v = accepted_validation()
     reference = reference_dims(v)
     # nmo = nao per k point in this route, so general MOs ride the ao extent
     c = Corpus({**{x: 'o' for x in 'ij'}, **{x: 'v' for x in 'ab'},
@@ -51,15 +85,15 @@ def build():
           'Sigma_x_nn_prime(k) = -Nk^-1 sum_q,iP v_P(q)^ni v_P(-q)^in_prime',
           'Pip,Piq->pq', coefficient='-1/Nk', transform='A=v_ip.conj(); B=v_iq')
     assert_exact_coverage(c.cases, route_equations())
+    assert v['case_count'] == len(c.cases)
+    assert sorted(v['recorded_cases']) == sorted(case['case_id'] for case in c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
 
 
 def main():
     c = build()
-    v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v['case_count'] == len(c.cases)
+    v = accepted_validation()
     text = f'''# Periodic Gaussian-based G0W0 binary contraction corpus
 
 ## Scope and provenance
@@ -102,8 +136,7 @@ multiplicities, not tensor indices. All operands are `c64`.
 The paper Eq. (24) prefactor is `2/Nk`. PySCF 2.14's `get_rho_response` uses
 `4/Nk`; validation therefore compares `2*Pi_paper` with that routine. The paper
 route applies the same explicit factor of two before its dielectric inversion,
-so the screened self-energy also matches native KRGWAC. The conversion does not
-change the CSV coefficient.
+so the screened self-energy also matches native KRGWAC.
 
 ## Scaling and ordering
 
@@ -116,12 +149,18 @@ concrete extents; no benchmark timings were run.
 
 ## Numerical verification
 
+Run the single verification command from this directory:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
 Diamond/GTH-DZVP/GTH-PADE at two off-Gamma k points is evaluated through the
 opt-in `pyscf.pbc.gw.paper_krgw_ac` route on the `qcbench-pyscf-routes` fork and
 compared with native PySCF 2.14.0 KRGWAC. Both use full complex self-energies,
-the same GDF tensors, and no finite-size correction. Recording around the whole
-paper kernel captures {v['recorded_n_contractions']} contractions and all five
-GW plus six shared AO-to-MO case types.
+the same GDF tensors, and no finite-size correction. A fresh temporary recording
+of the whole paper kernel saves and replays all {v['recorded_n_contractions']}
+contractions, covering all five GW plus six shared AO-to-MO case types.
 
 - MO-factor error (shared Eq. 23 setup): {v['df_factor_maxdiff']:.6e}.
 - Polarizability error after the documented `4/Nk` code normalization: {v['response_maxdiff']:.6e}.
@@ -130,9 +169,14 @@ GW plus six shared AO-to-MO case types.
 - Quasiparticle-energy error: {v['quasiparticle_energy_maxdiff']:.6e}.
 - Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - Grid count and frequency count: {v['nk']}, {v['nw']}.
-- Passed: `{v['passed']}`.
+- Reference passed: `{v['reference_passed']}`; software route passed: `{v['software_route_passed']}`.
+- Final passed: `{v['passed']}`.
 
-`build_corpus.py` checks exact binary-call coverage in the fork's
+Every recorded call is checked against `cases.csv` (or the shared route case
+table for AO-to-MO), including its equation, coefficient, indices, shapes,
+`complex128` dtype, exact call multiplicity, and reloaded numerical output.
+`build_corpus.py` requires both acceptance stages and this recording contract,
+and checks exact binary-call coverage in the fork's
 `pyscf/pbc/gw/paper_krgw_ac.py`. The comparison exercises actual KRGWAC kernels
 and complex off-Gamma tensors, not local equation transcriptions, monkeypatches,
 or synthetic imports.

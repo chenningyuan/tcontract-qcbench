@@ -8,13 +8,31 @@
   },
   "ghf_coulomb_maxdiff": 5.329070518200751e-15,
   "ghf_coulomb_offdiagonal_maxabs": 0.0,
-  "ghf_exchange_maxdiff": 4.782987168225453e-15,
-  "ghf_response_maxdiff": 6.241357805753609e-15,
-  "gks_coulomb_maxdiff": 7.993605777301127e-15,
-  "gks_exchange_maxdiff": 6.2803698347351005e-15,
-  "gks_hybrid_hf_part_maxdiff": 5.329554708783125e-15,
+  "ghf_exchange_maxdiff": 4.213000162292041e-15,
+  "ghf_response_maxdiff": 6.241888951903439e-15,
+  "gks_coulomb_maxdiff": 4.773959005888173e-15,
+  "gks_exchange_maxdiff": 4.645571732216376e-15,
+  "gks_hybrid_hf_part_maxdiff": 7.105799785221655e-15,
   "density_convention": "Coulomb uses Re(P_aa+P_bb); exchange evaluates full complex aa, bb, ab, and ba blocks independently.",
   "scope": "DEFK2021 Eqs. (15a)-(15b) at general perturbation order N; direct AO J/K response only, with no DF factorization, orbital transforms, response solver, derivative integrals, or XC kernel.",
   "full_gks_verified": false,
-  "passed": true
+  "passed": true,
+  "case_count": 2,
+  "recorded_cases": [
+    "response.coulomb.matrix",
+    "response.exchange.matrix"
+  ],
+  "recorded_n_contractions": 10,
+  "recorded_n_calls_per_case": {
+    "response.coulomb.matrix": 2,
+    "response.exchange.matrix": 8
+  },
+  "recorded_n_calls_per_route": {
+    "ghf": 5,
+    "gks": 5
+  },
+  "recorded_binary_maxdiff": 0.0,
+  "reference_passed": true,
+  "software_route_passed": true,
+  "recording_errors": []
 }

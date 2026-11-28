@@ -2,14 +2,16 @@
 """Verify the CD-based X2CAMF-CCSD(T) route of Zhang et al., JCTC 2023,
 DOI 10.1021/acs.jctc.3c01236, Eqs. (13)-(14).
 
-Three independent bars (runbook step 1):
+Four verification layers (runbook step 1):
   1. synthetic complex fixture: the CD route (Cholesky chains) against the
      full-integral twin route, element by element on the triples arrays;
   2. synthetic: the same energies against PySCF's Watts-Gauss-Bartlett
      `gccsd_t` kernel (a third-party implementation of the same physics);
   3. DIRAC 26.1 X2C+AMFI fixture: the full-integral route on converged
      general-spinor CCSD amplitudes against the (T) correction printed by
-     DIRAC's RELCCSD (4th + 5th order (T) contributions).
+     DIRAC's RELCCSD (4th + 5th order (T) contributions);
+  4. fresh opt-in DIRAC recording: every corpus binary, the assembled route,
+     and the native (T) energy from the same amplitudes.
 """
 import json
 import sys
@@ -23,6 +25,8 @@ COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common
               if p.is_dir())
 sys.path.insert(0, str(COMMON))
 import dirac_spinor as ds
+from dirac_route_runner import dirac_recording
+from verify_dirac_route import verify as verify_dirac_manifest
 from x2camf_paper import make_synthetic
 
 DIRAC_TRIPLES_TARGET = -73.712339893974502 + 73.712323652016991
@@ -149,9 +153,20 @@ def main():
             'synthetic_cd_full_absdiff', 'synthetic_cd_pyscf_absdiff',
             'synthetic_full_pyscf_absdiff', 'dirac_mp2_absdiff',
             'dirac_ccsd_absdiff', 'dirac_triples_absdiff')
-    result['passed'] = bool(cc.converged and d['conflicts'] == 0
-                            and all(result[key] < 1e-8 for key in keys))
-    (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
+    result['reference_passed'] = bool(
+        cc.converged and d['conflicts'] == 0
+        and all(result[key] < 1e-8 for key in keys))
+    with dirac_recording(method='ccsd_t') as manifest_path:
+        recorded = verify_dirac_manifest(manifest_path)
+    result.update(recorded)
+    result['software_route_passed'] = bool(recorded['dirac_route_triples_passed'])
+    result['recorded_n_contractions'] = recorded['dirac_route_triples_n_contractions']
+    result['recorded_binary_maxdiff'] = recorded['dirac_route_triples_binary_maxdiff']
+    result['passed'] = bool(result['reference_passed'] and result['software_route_passed'])
+    validation_path = BASE / 'validation.json'
+    validation = json.loads(validation_path.read_text()) if validation_path.exists() else {}
+    validation.update(result)
+    validation_path.write_text(json.dumps(validation, indent=2) + '\n')
     print(json.dumps(result, indent=2))
     if not result['passed']:
         raise SystemExit(1)

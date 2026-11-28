@@ -96,31 +96,39 @@ module, never used to select the binaries):
 - Synthetic real fixture, Gamma mesh: error 0.000000e+00 hartree.
 - Physical He2/gth-dzv Gamma-point cell, converged KRCCSD amplitudes:
   route -9.631294551e-06 vs reference -9.631294591e-06,
-  error 4.012886e-14 hartree.
+  error 4.012884e-14 hartree.
 - Physical He2/gth-dzv on a **2-point mesh**, converged KRCCSD amplitudes
   (`nk=2`, 32 momentum-conserving k-sextuples):
   - Eq. (16) energy: route -7.680726365e-06 vs reference
-    -7.680726286e-06, error 7.939750e-14 hartree;
+    -7.680726286e-06, error 7.939745e-14 hartree;
   - direct native W/V errors over all sextuples: W 0.000000e+00,
     V 0.000000e+00;
-  - recorded contractions: 544, covering all four cases;
-    reloaded-binary error 4.235165e-22.
-- Passed: `True`.
+  - fresh recording from the opt-in `cc.ccsd_t` route:
+    544 contractions, covering every call of all four cases;
+    reloaded-binary error 6.352747e-22. Each call is checked against
+    `cases.csv` for case identity, equation, coefficient, shapes, complex dtype, and output.
+- Reference passed: `True`.
+- Software route and recording passed: `True`.
+- Passed: `True` (requires both stages).
 
 `build_corpus.py` checks exact binary-call coverage in the fork's
-`pyscf/pbc/cc/paper_kccsd_t_rhf.py`. The verifier uses native-equivalent
+`pyscf/pbc/cc/paper_kccsd_t_rhf.py` and requires both verification stages plus
+complete, numerically valid recording metrics. The verifier uses native-equivalent
 per-sector operands and the signed-D `pw/rw` energy lowering; no dense
 supercell contraction or cross-block relabeling is used.
 
-## Reproduce (Slurm)
+## Reproduce
+
+Run the single verification command from this directory:
 
 ```
-sbatch --wait --job-name=pbc_rccsd_t --partition=pyscf --mem=8G --cpus-per-task=1   --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1   /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py"
-
-sbatch --wait --job-name=pbc_rccsd_t_build --partition=pyscf --mem=4G --cpus-per-task=1   --wrap="env PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1   /home/smalloperator/miniconda3/envs/py310/bin/python build_corpus.py"
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
 ```
 
-`--mem` is required: partition `pyscf` sets `DefMemPerCPU=1024`, so a
-submission without `--mem` is granted one gigabyte per allocated CPU and the
-verifier is killed by the OOM reaper (`slurmstepd: Detected 1 oom_kill
-event`), which looks like a verification failure but is a memory limit.
+It executes the native-reference and opt-in software-route stages and creates a
+fresh temporary recording on every run. After it passes, regenerate the corpus
+table and this document with:
+
+```
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python build_corpus.py
+```

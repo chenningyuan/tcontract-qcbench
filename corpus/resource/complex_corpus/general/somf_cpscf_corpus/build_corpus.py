@@ -23,9 +23,33 @@ def route_equations():
     return equations
 
 
+def require_validation(v, cases=None):
+    assert v.get('reference_passed') is True
+    assert v.get('software_route_passed') is True
+    assert v.get('passed') is True
+    n_recorded = v.get('recorded_n_contractions')
+    assert type(n_recorded) is int and n_recorded > 0
+    assert 0 <= v.get('recorded_binary_maxdiff') < 1e-9
+    counts = v.get('recorded_n_calls_per_case')
+    assert isinstance(counts, dict) and counts
+    assert all(type(count) is int and count > 0 for count in counts.values())
+    assert sum(counts.values()) == n_recorded
+    recorded_cases = v.get('recorded_cases')
+    assert isinstance(recorded_cases, list)
+    assert sorted(recorded_cases) == sorted(counts)
+    if cases is not None:
+        expected_counts = {
+            row['case_id']: len(v['laplace_points']) if row['stage'] == 'cpscf' else 3
+            for row in cases
+        }
+        assert v['case_count'] == len(cases)
+        assert counts == expected_counts
+        assert sorted(recorded_cases) == sorted(expected_counts)
+
+
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
+    require_validation(v)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ij'}, **{x: 'v' for x in 'ab'},
                 **{x: 'ao' for x in 'uvrskl'}}, extents=('ao', 'o', 'v'), reference=reference)
@@ -62,6 +86,7 @@ def build():
           'uv,uv->', coefficient='-1/4',
           transform='A=perturbed spin density; B=named SOMF-J intermediate from GVO Eq. 9; take the physical real part; times the paper constants alpha*gprime/S')
     assert_exact_coverage(c.cases, route_equations())
+    require_validation(v, c.cases)
     c.write_csv(BASE / 'cases.csv')
     return c
 
@@ -69,8 +94,7 @@ def build():
 def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
-    assert v['case_count'] == len(c.cases)
+    require_validation(v, c.cases)
     if v['properties_available']:
         properties_report = ("- PySCF-properties SOMF J/K error: "
                              f"{v['properties_somf_jk_maxdiff']:.6e}.")
@@ -103,9 +127,7 @@ partial integration as second derivatives of standard electron repulsion
 integrals (their Ref. 52, King--Furlani). This corpus does not factorize or
 reconstruct either tensor: `int2e_p1vxp1` supplies `G^q_uvrs` and `int2e`
 supplies `(uv|rs)` for Eq. (22), so the density contractions are the benchmark
-binaries and the integral representation is exactly the paper's. An earlier
-draft reconstructed these tensors from an auxiliary factorization; that is not a
-GVO equation and has been removed.
+binaries and the integral representation is exactly the paper's.
 
 ## GVO contractions and coefficients
 
@@ -157,13 +179,26 @@ numerically, so the normalization changes no arithmetic.
 
 Water/STO-3G is used with one numerical thread. The opt-in
 `pyscf.scf.paper_somf_cpscf` route on the `qcbench-pyscf-routes` fork evaluates
-three SOC components and two Laplace points (22 contractions). Independent
+three SOC components and two Laplace points ({v['recorded_n_contractions']} contractions). Independent
 tensordot expressions check every SOMF density contraction and the property
 trace. PySCF `get_k` checks the CPSCF exchange and its prefactor with a complex
 skew-transpose response; the complex Coulomb response remains zero. Matrix
 products independently check both complex pseudo-densities and the Laplace
 route. `properties.gtensor.uhf.get_jk` provides a second SOMF reference when
 available.
+
+Run both independent-reference and software-route recording verification with:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
+The command creates a new temporary all-call recording on every run; no existing
+recording is accepted. Each saved call is checked against `cases.csv` for case
+coverage, equation, operand and output shapes, `complex128` dtypes, coefficient,
+MAC count, and numerical output. The component/Laplace schedule, per-case call
+counts, and total contraction count are also checked. The temporary recording is
+removed after validation.
 
 - SOMF Coulomb error: {v['somf_coulomb_maxdiff']:.6e}.
 - SOMF exchange first/second errors: {v['somf_exchange_first_maxdiff']:.6e} / {v['somf_exchange_second_maxdiff']:.6e}.
@@ -176,10 +211,15 @@ available.
 - Occupied/virtual pseudo-density errors: {v['pseudo_density_occupied_maxdiff']:.6e} / {v['pseudo_density_virtual_maxdiff']:.6e}.
 - Laplace-response error: {v['laplace_response_maxdiff']:.6e}.
 {properties_report}
-- Passed: `{v['passed']}`.
+- Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
+- Independent reference passed: `{v['reference_passed']}`.
+- Fresh software-route recording passed: `{v['software_route_passed']}`.
+- Recorded contractions: {v['recorded_n_contractions']} across {v['case_count']} cases.
+- Passed: `{v['passed']}` (requires both reference and software-route acceptance).
 
 `build_corpus.py` checks exact binary-call coverage of the GVO density
-contractions in the fork's `pyscf/scf/paper_somf_cpscf.py`. This is a verified
+contractions in the fork's `pyscf/scf/paper_somf_cpscf.py` and requires both
+verification stages plus the complete recording contract. This is a verified
 transcription of the direct SOMF/CPSCF density-contraction route, not a claim
 of a complete g-tensor calculation.
 '''

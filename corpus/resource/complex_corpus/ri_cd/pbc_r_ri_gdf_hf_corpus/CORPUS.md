@@ -14,9 +14,10 @@ https://arxiv.org/abs/2607.28554.
 
 Equation (84) supplies energy-route provenance, not a new normalization. The
 `energy.exchange` coefficient `-1/(2Nk)` is a retained corpus convention and is
-not printed as that term's coefficient in the tutorial. All seven binary
-equations and their coefficients, including `exchange.matrix` `+2/Nk`, are
-unchanged.
+not printed as that term's coefficient in the tutorial. The software route uses
+the printed `-1/(4Nk)` and stores the corpus value as an explicit override. All
+seven binary equations and their CSV coefficients, including `exchange.matrix`
+`+2/Nk`, are unchanged.
 
 No real-space blocking, local-RI prescription, lattice truncation, quaternion
 arithmetic, time-reversal reduction, or explicit GEMM mapping is part of the
@@ -45,9 +46,11 @@ preserved. In particular, exchange uses the shared occupied transform
 untransposed density. These conventions are not interchangeable with naïve
 molecular real-orbital products. All tensors are promoted to `c64`.
 
-The energy comparison uses the same explicitly constructed GDF J/K. The default
-converged SCF total also includes an exchange-divergence/finite-size treatment;
-that separate correction is not hidden in any corpus contraction.
+The energy comparison uses software-route and native GDF J/K built from the same
+converged density. The native electronic energy uses the closed-shell Fock
+combination `J-K/2`. The default converged SCF total also includes an
+exchange-divergence/finite-size treatment; that separate correction is not
+hidden in any corpus contraction.
 
 ## Scaling and ordering
 
@@ -71,16 +74,39 @@ column for ordering at concrete extents. No timing measurement was made.
 
 The reference is diamond/GTH-DZVP/GTH-PADE at two off-Gamma k points with the
 Weigend auxiliary basis. It has nonzero imaginary MO and DF entries. PySCF
-2.14.0 supplies the independently converged KRHF density and `GDF.get_jk`
-matrices.
+2.14.0 supplies the independently converged KRHF density and native
+`GDF.get_jk` matrices. The verifier opts into `pyscf.pbc.df.paper_jk` with
+`jk_route = 'paper'` and creates a fresh recording in a new empty temporary
+directory on every run.
 
 - Maximum complex MO-imaginary magnitude: 2.426143e+00.
-- Coulomb J error: 2.696864e-13.
-- Exchange K error: 3.715958e-12.
-- Electronic-energy error: 1.998401e-12 hartree.
-- Total-energy error: 2.000178e-12 hartree.
+- Density error: 2.220530e-16.
+- Coulomb J error: 2.696994e-13.
+- Exchange K error: 3.716205e-12.
+- Electronic-energy error: 1.001865e-12 hartree.
+- Total-energy error: 1.001865e-12 hartree.
+- Two-electron-energy error: 1.002975e-12 hartree.
+- Executed contractions: 20; saved calls: 14.
+- Reloaded recorded-binary error: 1.776772e-15.
+- Reference passed: `True`; software route passed: `True`.
 - Passed: `True`.
 
-`build_corpus.py` requires exact literal-einsum coverage between the CSV and
-`paper_route` in `verify_paper_route.py`. The metric-whitened DF factors are
-inputs, so their construction is deliberately not an unverified extra case.
+From the repository root, run the complete native-reference and fresh-recording
+verification with a checkout of the `qcbench-pyscf-routes` fork:
+
+```bash
+PYTHONPATH=/path/to/qcbench-pyscf-routes python3   corpus/resource/complex_corpus/ri_cd/pbc_r_ri_gdf_hf_corpus/verify_paper_route.py
+```
+
+Every saved call is checked against `cases.csv` and the actual
+`pyscf.pbc.df.paper_jk.CASES` table for case coverage, equation, operand shapes,
+complex dtype, route and corpus coefficients, momentum tuple, and call count.
+Saved operands are replayed through `numpy.tensordot`, independently of the
+route's `numpy.einsum` execution. The shared `ao2mo.occupied` calls are checked
+as part of the route but are not added to this corpus's seven CSV rows.
+
+`build_corpus.py` requires both acceptance stages, exact recording counts,
+complete case coverage, and a numerical recording check before writing the CSV
+or this document. Case equations and coefficients come from the fork's actual
+route case table. The metric-whitened DF factors are inputs, so their
+construction is deliberately not an unverified extra case.

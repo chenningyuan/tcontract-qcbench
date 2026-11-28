@@ -5,7 +5,7 @@ The four-case route implements Ye & Berkelbach, arXiv:2407.11258 / JCTC 20,
 8948 (2024), Eqs. (16) and (S1)-(S3), against kccsd_t_rhf_slow. Synthetic
 complex/real and physical Gamma energies are checked. On a physical two-k-point
 mesh every native W/V sector is compared directly, the full energy is evaluated,
-and all four recorded binaries are reloaded. The route is restricted to canonical
+and every recorded binary is reloaded. The route is restricted to canonical
 HF references; native PySCF's non-HF fov*t2 term is outside the four-row corpus.
 
 ERI convention: blocks are chemists direct (pq|rs),
@@ -14,10 +14,11 @@ ERI convention: blocks are chemists direct (pq|rs),
 Antisymmetrization and simultaneous momentum/orbital permutations are explicit
 in the route. The energy uses the equivalent signed-D pw/rw lowering.
 """
+import csv
 import itertools
 import json
-import os
 import tempfile
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,9 +28,16 @@ from pyscf.pbc import gto as pgto, scf as pscf, cc as pcc
 from pyscf.pbc.cc import kccsd_rhf, kccsd_t_rhf_slow, paper_kccsd_t_rhf
 from pyscf.pbc.lib import kpts_helper
 
+BASE = Path(__file__).resolve().parent
 NOCC, NVIR = 2, 3
 NMO = NOCC + NVIR
 SIX = [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)]
+EXPECTED_CALL_COUNTS = {
+    'T.connected.virtual': 240,
+    'T.connected.occupied': 240,
+    'T.disconnected': 48,
+    'T.energy.pw_rw': 16,
+}
 
 
 def P6(x):
@@ -153,7 +161,8 @@ def synthetic_arm(complex_data):
     t2k = np.zeros((1, 1, 1) + t2.shape, dtype=complex)
     t2k[0, 0, 0] = t2
     ref = kccsd_t_rhf_slow.kernel(cc, eris=eris, t1=t1[None], t2=t2k, verbose=0)
-    route = paper_kccsd_t_rhf.kernel_complex(cc, eris, t1[None], t2k, verbose=0)
+    cc.ccsd_t_route = 'paper'
+    route = complex(cc.ccsd_t(eris=eris, t1=t1[None], t2=t2k))
     return abs(route.real - ref), ref, route
 
 
@@ -196,21 +205,70 @@ def physical_gamma_arm():
     cc, eris, t1k, t2k = converged_krccsd(he2_cell(1), 1)
     ref = kccsd_t_rhf_slow.kernel(cc, eris=eris, t1=t1k, t2=t2k, verbose=0)
     nocc, nvir = eris.oooo.shape[3], eris.vovv.shape[3]
-    route = paper_kccsd_t_rhf.kernel_complex(cc, eris, t1k, t2k, verbose=0)
+    cc.ccsd_t_route = 'paper'
+    route = complex(cc.ccsd_t(eris=eris, t1=t1k, t2=t2k))
     return abs(route.real - ref), ref, route, nocc, nvir
 
 
 # --------------------------------------------------------------------------
 # arm 4: two-point mesh
 # --------------------------------------------------------------------------
-def recorded_binary_error(outdir, calls):
-    error = 0.0
+def verify_recording(outdir, rec, nocc, nvir):
+    outdir = Path(outdir)
+    manifest_path = outdir / 'manifest.json'
+    assert manifest_path.is_file(), 'The opt-in route did not create a fresh manifest'
+    manifest = json.loads(manifest_path.read_text())
+    with (BASE / 'cases.csv').open(newline='') as handle:
+        rows = list(csv.DictReader(handle))
+    cases = {row['case_id']: row for row in rows}
+    assert len(cases) == len(rows)
+    assert set(cases) == set(paper_kccsd_t_rhf.CASES)
+    assert set(cases) == set(EXPECTED_CALL_COUNTS)
+    assert manifest['route'] == paper_kccsd_t_rhf.ROUTE
+    assert not manifest['truncated']
+
+    calls = manifest['calls']
+    assert calls == rec.calls
+    assert [call['n_call'] for call in calls] == list(range(1, len(calls) + 1))
+    counts = Counter(call['case'] for call in calls)
+    assert dict(counts) == EXPECTED_CALL_COUNTS
+    assert counts == Counter(call['corpus_case'] for call in calls)
+    assert rec.n_calls_per_case == dict(counts)
+    assert manifest['n_calls_per_case'] == dict(counts)
+    assert rec.n_calls == manifest['n_contractions'] == len(calls)
+    assert len(calls) == sum(EXPECTED_CALL_COUNTS.values())
+
+    dimensions = {'o': nocc, 'v': nvir}
+    binary_error = 0.0
     for call in calls:
-        arrays = [np.load(os.path.join(outdir, call[role]['file']))
-                  for role in ('A', 'B', 'C')]
-        evaluated = np.einsum(call['equation'], arrays[0], arrays[1])
-        error = max(error, float(np.max(np.abs(evaluated - arrays[2]))))
-    return error
+        case_id = call['case']
+        row = cases[case_id]
+        assert call['equation'] == row['equation'], case_id
+        assert call['coefficient'] == row['coefficient'], case_id
+        assert call['dtype'] == 'complex128', case_id
+        arrays = []
+        for role in ('A', 'B', 'C'):
+            metadata = call[role]
+            shape_field = row[f'{role}_shape']
+            shape = (() if shape_field == 'scalar' else
+                     tuple(dimensions[domain] for domain in shape_field.split(',')))
+            assert metadata['indices'] == row[f'{role}_indices'], (case_id, role)
+            assert tuple(metadata['shape']) == shape, (case_id, role)
+            assert metadata['dtype'] == 'complex128', (case_id, role)
+            array = np.load(outdir / metadata['file'], allow_pickle=False)
+            assert array.shape == shape, (case_id, role)
+            assert array.dtype == np.complex128, (case_id, role)
+            arrays.append(array)
+        evaluated = np.einsum(row['equation'], arrays[0], arrays[1])
+        error = float(np.max(np.abs(evaluated - arrays[2])))
+        assert error < 1e-8, (case_id, call['n_call'], error)
+        binary_error = max(binary_error, error)
+    return {
+        'recorded_cases': sorted(counts),
+        'recorded_n_contractions': len(calls),
+        'recorded_n_calls_per_case': dict(sorted(counts.items())),
+        'recorded_binary_maxdiff': binary_error,
+    }
 
 
 def multi_k_arm():
@@ -218,16 +276,18 @@ def multi_k_arm():
     cell = he2_cell(nk)
     cc, eris, t1k, t2k = converged_krccsd(cell, nk)
     ref = kccsd_t_rhf_slow.kernel(cc, eris=eris, t1=t1k, t2=t2k, verbose=0)
+    nocc, nvir = eris.oooo.shape[3], eris.vovv.shape[3]
+    cc.ccsd_t_route = 'paper'
     with tempfile.TemporaryDirectory() as tmp:
-        with paper_kccsd_t_rhf.BinaryRecorder(cc, tmp, print_calls=False) as rec:
-            route = paper_kccsd_t_rhf.kernel_complex(cc, eris, t1k, t2k, verbose=0)
-        recorded_error = recorded_binary_error(tmp, rec.calls)
-        recorded_cases = sorted(call['case'] for call in rec.calls)
-        recorded_counts = dict(rec.n_calls_per_case)
+        outdir = Path(tmp) / 'fresh-recording'
+        assert not outdir.exists(), 'Recording directory must not pre-exist'
+        with cc.record_binary(outdir, route='ccsd_t', kptij='all',
+                              print_calls=False) as rec:
+            route = complex(cc.ccsd_t(eris=eris, t1=t1k, t2=t2k))
+        recording = verify_recording(outdir, rec, nocc, nvir)
 
     kc = np.asarray(cc.khelper.kconserv)
     kpts = cc.kpts
-    nocc, nvir = eris.oooo.shape[3], eris.vovv.shape[3]
     worst = {'w': 0.0, 'v': 0.0}
     sectors = 0
     for ki, kj, kk, ka, kb in itertools.product(range(nk), repeat=5):
@@ -252,15 +312,14 @@ def multi_k_arm():
                 np.asarray(eris.oovv[ki, kj, ka]).conj())
         worst['v'] = max(worst['v'], float(np.max(np.abs(paper_v - native_v))))
     return (worst, sectors, abs(route.real - ref), ref, route, nocc, nvir,
-            recorded_cases, rec.n_calls, recorded_counts, recorded_error)
+            recording)
 
 
 def main():
     syn_c, ref_c, route_c = synthetic_arm(True)
     syn_r, ref_r, route_r = synthetic_arm(False)
     phys_g, ref_g, route_g, nocc_g, nvir_g = physical_gamma_arm()
-    (sector, nsec, multi, ref_m, route_m, nocc_m, nvir_m, recorded_cases,
-     recorded_n, recorded_counts, recorded_error) = multi_k_arm()
+    sector, nsec, multi, ref_m, route_m, nocc_m, nvir_m, recording = multi_k_arm()
     result = {
         'pyscf': pyscf.__version__,
         'route': paper_kccsd_t_rhf.ROUTE,
@@ -291,27 +350,30 @@ def main():
         'multi_k_term_maxdiff': {k: float(v) for k, v in sector.items()},
         'multi_k_sectors': int(nsec),
         'multi_k_dimensions': {'o': int(nocc_m), 'v': int(nvir_m), 'nk': 2},
-        'recorded_cases': recorded_cases,
-        'recorded_n_contractions': int(recorded_n),
-        'recorded_n_calls_per_case': recorded_counts,
-        'recorded_binary_maxdiff': float(recorded_error),
+        **recording,
         'scope': 'Canonical Eqs. (16),(S1)-(S3) against PySCF kccsd_t_rhf_slow: '
                  'synthetic and physical Gamma energies, and on a two-k-point mesh '
                  'direct native W/V comparisons at every momentum sextuple plus energy and recording',
         'passed': False,
     }
-    result['passed'] = bool(
+    result['reference_passed'] = bool(
         all(result[k] < 1e-8 for k in ('synthetic_complex_absdiff',
                                        'synthetic_real_absdiff',
                                        'physical_gamma_absdiff',
-                                       'multi_k_energy_absdiff',
-                                       'recorded_binary_maxdiff'))
-        and max(sector.values()) < 1e-8
-        and recorded_cases == sorted(paper_kccsd_t_rhf.CASES))
-    base = Path(__file__).resolve().parent
-    (base / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
-    print(json.dumps(result, indent=2))
-    if not result['passed']:
+                                       'multi_k_energy_absdiff'))
+        and max(sector.values()) < 1e-8)
+    result['software_route_passed'] = bool(
+        result['recorded_binary_maxdiff'] < 1e-8
+        and result['recorded_cases'] == sorted(EXPECTED_CALL_COUNTS)
+        and result['recorded_n_calls_per_case'] == EXPECTED_CALL_COUNTS
+        and result['recorded_n_contractions'] == sum(EXPECTED_CALL_COUNTS.values()))
+    result['passed'] = bool(result['reference_passed'] and result['software_route_passed'])
+    validation_path = BASE / 'validation.json'
+    validation = json.loads(validation_path.read_text()) if validation_path.exists() else {}
+    validation.update(result)
+    validation_path.write_text(json.dumps(validation, indent=2) + '\n')
+    print(json.dumps(validation, indent=2))
+    if not validation['passed']:
         raise SystemExit(1)
 
 

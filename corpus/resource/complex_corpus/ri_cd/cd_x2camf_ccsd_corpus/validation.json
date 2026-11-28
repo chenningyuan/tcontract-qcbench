@@ -42,8 +42,8 @@
   "dirac_scf_electronic": -91.07629341514738,
   "dirac_scf_total": -73.7105913907566,
   "dirac_scf_electronic_absdiff": 5.2185667223357004e-24,
-  "dirac_ccsd_correlation": -0.0017322612678467603,
-  "dirac_ccsd_correlation_absdiff": 7.455760401425815e-12,
+  "dirac_ccsd_correlation": -0.0017322612678419057,
+  "dirac_ccsd_correlation_absdiff": 7.450905777778294e-12,
   "dirac_ccsd_converged": true,
   "dirac_ccsd_iterations": 14,
   "scope": "CD/AO paper residual on complex tensors and full X2C+AMFI DIRAC Hamiltonian",
@@ -60,5 +60,9 @@
   "dirac_route_ao_virtual_projection_maxdiff": 2.1380466841414147e-16,
   "dirac_route_t1_residual_maxdiff": 1.734723475976807e-18,
   "dirac_route_t2_residual_maxdiff": 2.0350474777552918e-16,
-  "dirac_route_passed": true
+  "dirac_route_passed": true,
+  "reference_passed": true,
+  "software_route_passed": true,
+  "recorded_n_contractions": 49,
+  "recorded_binary_maxdiff": 4.336808689942018e-18
 }

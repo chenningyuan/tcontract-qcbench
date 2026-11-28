@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
+import csv
 import io
 import json
-import os
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -158,17 +159,162 @@ def native_inputs(full, fock, t1, t2, mo_energy, table):
     return cc, eris, nt1, nt2
 
 
-def recorded_binary_error(outdir, calls):
-    error = 0.0
-    for call in calls:
-        arrays = [np.load(os.path.join(outdir, call[role]['file']))
-                  for role in ('A', 'B', 'C')]
-        evaluated = np.einsum(call['equation'], arrays[0], arrays[1])
-        error = max(error, maxdiff(evaluated, arrays[2]))
-    return error
+def case_table():
+    with (BASE / 'cases.csv').open(newline='') as fh:
+        rows = list(csv.DictReader(fh))
+    cases = {row['case_id']: row for row in rows}
+    if len(cases) != len(rows):
+        raise RuntimeError('cases.csv contains duplicate case IDs')
+    return cases
 
 
-def check_fixture(nkpts, record=False):
+def expected_call_counts(nkpts):
+    if nkpts != 2:
+        raise ValueError('The exhaustive recording contract is defined for Nk=2')
+    k = nkpts
+    triangular = k * (k + 1) // 2
+    return {
+        'tau.t1_outer': 2 * k**2 + triangular * k + 4 * k**3 + k + k**2,
+        'fki.tau': k**3,
+        'fac.tau': k**3,
+        'fkc.t1': k**2,
+        'lki.fock_t1': k,
+        'lki.w': k**2,
+        'lac.fock_t1': k,
+        'lac.vovv': k**2,
+        'woooo.t1': 2 * triangular * k,
+        'woooo.tau': triangular * k**2,
+        'wvvvv.t1': 2 * triangular * k,
+        'wvoov.t1_virtual': k**3,
+        'wvoov.t1_occupied': k**3,
+        'wvoov.tau': k**4,
+        'wvoov.exchange': k**4,
+        'wvovo.t1_virtual': k**3,
+        'wvovo.t1_occupied': k**3,
+        'wvovo.tau': k**4,
+        't2.vvvv': k**4,
+        't2.virtual_dress': k**3,
+        't2.occupied_dress': k**3,
+        't2.lvv': k**3,
+        't2.loo': k**3,
+        't2.virtual': k**3,
+        't2.occupied': k**3,
+        't2.wvoov_exchange': k**4,
+        't2.wvovo_exchange': k**4,
+        't2.oooo': k**4,
+        't2.wvoov_wvovo': k**4,
+        'energy.w': k**3,
+        'energy.t1_fov': k,
+        't1.outer_sv': k**2,
+        't1.outer_so': k**2,
+        't1.fock_t1t1': k,
+        't1.fvv': k,
+        't1.foo': k,
+        't1.fov_theta': k**2,
+        't1.w': k**2,
+        't1.svovv': k**3,
+        't1.sooov': k**3,
+    }
+
+
+def validate_recording(outdir, rec, cases, nkpts, expected_dtype):
+    errors = []
+
+    def check(condition, message):
+        if not condition:
+            errors.append(message)
+
+    manifest_path = outdir / 'manifest.json'
+    if not manifest_path.is_file():
+        return {
+            'recorded_cases': [],
+            'recorded_n_contractions': 0,
+            'recorded_n_calls_per_case': {},
+            'recorded_binary_maxdiff': 0.0,
+            'software_route_passed': False,
+            'software_route_errors': ['Fresh recording did not produce manifest.json'],
+        }
+    manifest = json.loads(manifest_path.read_text())
+    calls = manifest['calls']
+    counts = Counter(call.get('case') for call in calls)
+    recorded_counts = dict(counts)
+    expected_counts = expected_call_counts(nkpts)
+    dimensions = {'o': 2, 'v': 3}
+    expected_dtype = np.dtype(expected_dtype)
+    recorded_error = 0.0
+
+    check(manifest.get('route') == paper_kccsd_rhf.ROUTE, 'Recording route mismatch')
+    check(manifest.get('truncated') is False, 'Recording was truncated')
+    check(not rec.truncated, 'Recorder was truncated')
+    check(manifest.get('n_contractions') == rec.n_calls == len(calls),
+          'Not every route call was saved in the fresh manifest')
+    check(recorded_counts == manifest.get('n_calls_per_case'),
+          'Manifest per-case call counts do not match the saved calls')
+    check(recorded_counts == expected_counts,
+          f'Per-case call counts differ from the Nk=2 contract: {recorded_counts}')
+    check(set(cases) == set(paper_kccsd_rhf.CASES),
+          'cases.csv and the software route define different case sets')
+    check(set(counts) == set(cases), 'Recorded cases do not cover cases.csv exactly')
+
+    for position, call in enumerate(calls, 1):
+        case_id = call.get('case')
+        label = f'call {position} ({case_id})'
+        check(call.get('n_call') == position, f'{label}: non-sequential call number')
+        row = cases.get(case_id)
+        if row is None:
+            check(False, f'{label}: case is absent from cases.csv')
+            continue
+        check(call.get('corpus') == paper_kccsd_rhf.CORPUS, f'{label}: corpus mismatch')
+        check(call.get('corpus_case') == case_id, f'{label}: corpus_case mismatch')
+        aliases = [x for x in row.get('also_equations', '').split('|') if '->' in x]
+        check(call.get('equation') in {row['equation'], *aliases},
+              f'{label}: equation is not declared in cases.csv')
+        check(call.get('coefficient') == row['coefficient'],
+              f'{label}: coefficient differs from cases.csv')
+
+        arrays = {}
+        for role in ('A', 'B', 'C'):
+            metadata = call.get(role, {})
+            shape = row[f'{role}_shape']
+            expected_shape = (() if shape == 'scalar' else
+                              tuple(dimensions[name] for name in shape.split(',') if name))
+            check(metadata.get('indices', '') == row[f'{role}_indices'],
+                  f'{label}: {role} indices differ from cases.csv')
+            check(tuple(metadata.get('shape', [])) == expected_shape,
+                  f'{label}: {role} metadata shape mismatch')
+            try:
+                array = np.load(outdir / metadata['file'], allow_pickle=False)
+            except (KeyError, OSError, ValueError) as exc:
+                check(False, f'{label}: cannot reload {role}: {exc}')
+                continue
+            arrays[role] = array
+            check(array.shape == expected_shape, f'{label}: {role} array shape mismatch')
+            check(array.dtype == expected_dtype, f'{label}: {role} dtype mismatch')
+            check(metadata.get('dtype') == str(array.dtype),
+                  f'{label}: {role} metadata dtype mismatch')
+        if len(arrays) != 3:
+            continue
+        check(call.get('dtype') == str(arrays['C'].dtype), f'{label}: output dtype mismatch')
+        try:
+            evaluated = np.einsum(call['equation'], arrays['A'], arrays['B'])
+        except (KeyError, TypeError, ValueError) as exc:
+            check(False, f'{label}: cannot replay equation: {exc}')
+            continue
+        error = maxdiff(evaluated, arrays['C'])
+        recorded_error = max(recorded_error, error)
+        check(error < 1e-8, f'{label}: recorded numerical mismatch {error}')
+
+    return {
+        'recorded_cases': sorted(counts),
+        'recorded_n_contractions': len(calls),
+        'recorded_n_calls_per_case': recorded_counts,
+        'recorded_binary_maxdiff': recorded_error,
+        'software_route_passed': not errors and recorded_error < 1e-8,
+        'software_route_errors': errors,
+    }
+
+
+def check_fixture(nkpts, record=False, cases=None):
     full, fock, t1, t2, mo_energy, table = make_fixture(nkpts)
     cc, eris, nt1, nt2 = native_inputs(full, fock, t1, t2, mo_energy, table)
     cc.ccsd_route = 'pyscf'
@@ -178,13 +324,17 @@ def check_fixture(nkpts, record=False):
     ref1, ref2 = kccsd_rhf.update_amps(cc, nt1.copy(), nt2.copy(), eris)
     reference_energy = kccsd_rhf.energy(cc, nt1, nt2, eris)
     if record:
+        if cases is None:
+            raise ValueError('Recording validation requires cases.csv')
         with tempfile.TemporaryDirectory() as tmp:
-            with paper_kccsd_rhf.BinaryRecorder(cc, tmp, print_calls=False) as rec:
+            outdir = Path(tmp)
+            if (outdir / 'manifest.json').exists():
+                raise RuntimeError('Recording directory is not fresh')
+            with paper_kccsd_rhf.BinaryRecorder(cc, tmp, kptij='all',
+                                                print_calls=False) as rec:
                 new1, new2 = paper_kccsd_rhf.update_amps(cc, nt1, nt2, eris)
                 energy = paper_kccsd_rhf.energy_complex(cc, nt1, nt2, eris)
-            recorded_error = recorded_binary_error(tmp, rec.calls)
-            recorded_cases = sorted(call['case'] for call in rec.calls)
-            recorded_counts = dict(rec.n_calls_per_case)
+            recording = validate_recording(outdir, rec, cases, nkpts, nt1.dtype)
     else:
         new1, new2 = paper_kccsd_rhf.update_amps(cc, nt1, nt2, eris)
         energy = paper_kccsd_rhf.energy_complex(cc, nt1, nt2, eris)
@@ -197,20 +347,18 @@ def check_fixture(nkpts, record=False):
                        'naux': 0, 'nk': nkpts},
     }
     if record:
-        result.update(recorded_cases=recorded_cases,
-                      recorded_n_contractions=rec.n_calls,
-                      recorded_n_calls_per_case=recorded_counts,
-                      recorded_binary_maxdiff=recorded_error)
+        result.update(recording)
     return result
 
 
 def main():
+    cases = case_table()
     unit = check_fixture(1)
-    periodic = check_fixture(2, record=True)
+    periodic = check_fixture(2, record=True, cases=cases)
     result = {
         'pyscf': pyscf.__version__,
         'route': paper_kccsd_rhf.ROUTE,
-        'case_count': len(paper_kccsd_rhf.CASES),
+        'case_count': len(cases),
         'system': 'synthetic closed-shell momentum-conserving full-integral tensors',
         'tensor_normalization': 'Hirata K scalings: ERIs and T2 ~ K^-1, T1 and Fock ~ K^0',
         'unit_weight_t1_update_maxdiff': unit['t1_update_maxdiff'],
@@ -225,19 +373,27 @@ def main():
         'recorded_n_contractions': periodic['recorded_n_contractions'],
         'recorded_n_calls_per_case': periodic['recorded_n_calls_per_case'],
         'recorded_binary_maxdiff': periodic['recorded_binary_maxdiff'],
+        'software_route_errors': periodic['software_route_errors'],
+        'reference_passed': False,
+        'software_route_passed': periodic['software_route_passed'],
         'integral_route': 'direct full-integral evaluation without an RI/DF approximation',
         'scope': 'spin-restricted non-RI periodic CCSD residual and correlation energy',
         'literature_source': 'HPTB2004 Eqs. (23), (32), and (35)-(45)',
         'passed': False,
     }
-    error_keys = ('unit_weight_t1_update_maxdiff', 'unit_weight_t2_update_maxdiff',
-                  'unit_weight_ccsd_energy_real_absdiff', 'kpoint_t1_update_maxdiff',
-                  'kpoint_t2_update_maxdiff', 'kpoint_ccsd_energy_real_absdiff',
-                  'recorded_binary_maxdiff')
-    result['passed'] = bool(all(result[key] < 1e-8 for key in error_keys)
-                            and result['recorded_cases'] == sorted(paper_kccsd_rhf.CASES))
-    (BASE / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
-    print(json.dumps(result, indent=2))
+    reference_error_keys = (
+        'unit_weight_t1_update_maxdiff', 'unit_weight_t2_update_maxdiff',
+        'unit_weight_ccsd_energy_real_absdiff', 'kpoint_t1_update_maxdiff',
+        'kpoint_t2_update_maxdiff', 'kpoint_ccsd_energy_real_absdiff',
+    )
+    result['reference_passed'] = bool(all(result[key] < 1e-8
+                                          for key in reference_error_keys))
+    result['passed'] = result['reference_passed'] and result['software_route_passed']
+    validation_path = BASE / 'validation.json'
+    validation = json.loads(validation_path.read_text()) if validation_path.exists() else {}
+    validation.update(result)
+    validation_path.write_text(json.dumps(validation, indent=2) + '\n')
+    print(json.dumps(validation, indent=2))
     if not result['passed']:
         raise SystemExit(1)
 

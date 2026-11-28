@@ -30,13 +30,30 @@ def validate_route(cases):
     for row in cases:
         case = paper_kccsd_rhf.CASES[row['case_id']]
         assert row['equation'] == case.equation
+        assert row['coefficient'] == case.coefficient
         aliases = [x for x in row.get('also_equations', '').split('|') if '->' in x]
         assert aliases == list(case.aliases), (row['case_id'], aliases, case.aliases)
 
 
-def build():
+def validated_metrics():
     v = json.loads((BASE / 'validation.json').read_text())
+    assert v.get('reference_passed') is True
+    assert v.get('software_route_passed') is True
+    assert v.get('passed') == (v['reference_passed'] and v['software_route_passed'])
     assert v['passed']
+    n_recorded = v['recorded_n_contractions']
+    counts = v['recorded_n_calls_per_case']
+    assert isinstance(n_recorded, int) and n_recorded > 0
+    assert all(isinstance(count, int) and count > 0 for count in counts.values())
+    assert sum(counts.values()) == n_recorded
+    assert set(counts) == set(v['recorded_cases'])
+    assert len(v['recorded_cases']) == v['case_count']
+    assert 0 <= v['recorded_binary_maxdiff'] < 1e-8
+    return v
+
+
+def build():
+    v = validated_metrics()
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'}},
                extents=('ao', 'o', 'v', 'naux'), reference=reference)
@@ -150,9 +167,9 @@ def build():
 
 def main():
     c = build()
-    v = json.loads((BASE / 'validation.json').read_text())
-    assert v['passed']
+    v = validated_metrics()
     assert v['case_count'] == len(c.cases)
+    assert set(v['recorded_cases']) == {case['case_id'] for case in c.cases}
     text = f'''# Periodic k-point spin-restricted non-RI CCSD binary contraction corpus
 
 ## Scope and provenance
@@ -230,14 +247,21 @@ sorted by degree, occupied exponent, auxiliary exponent, and AO exponent. Exact
 
 ## Numerical verification
 
+Run the independent native-reference checks and the fresh software-route
+recording from this directory with one command:
+
+```bash
+PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/smalloperator/miniconda3/envs/py310/bin/python verify_paper_route.py
+```
+
 The verifier uses deterministic, momentum-conserving complex closed-shell
 full-integral tensors with `o=2` occupied and `v=3` virtual spatial orbitals per
 k point. The opt-in `pyscf.pbc.cc.paper_kccsd_rhf` route on the
 `qcbench-pyscf-routes` fork is compared with native PySCF {v['pyscf']}
 `kccsd_rhf.update_amps` at `Nk=1` and `Nk=2`, including off-diagonal momentum
 blocks. It also compares the real correlation energy with `kccsd_rhf.energy`.
-Recording the two-k-point update and energy captures
-{v['recorded_n_contractions']} contractions and all {v['case_count']} cases.
+A newly created two-k-point recording captures and reloads all
+{v['recorded_n_contractions']} contractions covering all {v['case_count']} cases.
 
 - Unit-weight T1/T2 update errors: {v['unit_weight_t1_update_maxdiff']:.6e}, {v['unit_weight_t2_update_maxdiff']:.6e}.
 - Unit-weight real-energy error: {v['unit_weight_ccsd_energy_real_absdiff']:.6e} hartree.
@@ -245,12 +269,16 @@ Recording the two-k-point update and energy captures
 - Two-k-point real-energy error: {v['kpoint_ccsd_energy_real_absdiff']:.6e} hartree.
 - Reloaded recorded-binary error: {v['recorded_binary_maxdiff']:.6e}.
 - Dimensions (`o`, `v`, `naux`, `Nk`): {v['dimensions']['o']}, {v['dimensions']['v']}, {v['dimensions']['naux']}, {v['dimensions']['nk']}.
-- Passed: `{v['passed']}` (energy criteria use the real part).
+- Native reference passed: `{v['reference_passed']}` (energy criteria use the real part).
+- Fresh software-route recording passed: `{v['software_route_passed']}`.
+- Passed: `{v['passed']}` (requires both stages).
 
-`build_corpus.py` validates every case, executable binary call, CSV equation,
-and expanded alias in the fork's `pyscf/pbc/cc/paper_kccsd_rhf.py`. The runtime
-manifest separately verifies that all 40 cases are actually recorded with
-per-cell orbital shapes and momentum tuples stored as metadata.
+`build_corpus.py` requires both verification stages and the recording contract,
+then validates every case, executable binary call, CSV equation, coefficient,
+and expanded alias in the fork's `pyscf/pbc/cc/paper_kccsd_rhf.py`. The main
+verifier reloads the fresh manifest and every saved array, checking exact
+per-case call counts, equations and aliases, per-cell shapes, complex dtype,
+CSV coefficients, and numerical outputs.
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} periodic spin-restricted non-RI CCSD cases')
