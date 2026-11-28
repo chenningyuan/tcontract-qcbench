@@ -36,6 +36,7 @@ DELEGATED = [
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v.get('dirac_route_eom_passed', False)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'},
                 **{x: 'ao' for x in 'uvrs'}, 'P': 'naux', 'Q': 'naux'},
@@ -111,6 +112,7 @@ def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v['dirac_route_eom_n_contractions'] == len(c.cases) + len(DELEGATED)
     delegated_table = '\n'.join(
         f'| `{case_id}` | `{eq}` | {coef} | `{owner}` |'
         for case_id, eq, coef, owner in DELEGATED)
@@ -191,6 +193,30 @@ corpus's subject, and here those tensors are named inputs.
 The DIRAC spectrum is checked against `_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o`.
 The reference eigenvalues are obtained by dense diagonalization of a matrix built from
 actual general-spinor EOM sigma calls, avoiding Davidson root-tracking tolerance.
+
+## Native DIRAC generator
+
+With `.MOINT_SCHEME` set to `43`, an EE `*EXEOM` calculation, and
+`QCBENCH_RECORD_DIR` set to an absolute directory, DIRAC evaluates native EXACORR
+and paper right sigma on the same deterministic complex response vector. The shared
+manifest appends these 22 owned calls and 14 delegated call sites after the ground-state
+rows; per-call route and call-site metadata keep every delegation unambiguous.
+
+- Recorded EOM contractions: {v['dirac_route_eom_n_contractions']} ({v['dirac_route_eom_owned_cases']} owned, {v['dirac_route_eom_delegated_calls']} delegated).
+- Recorded-binary error: {v['dirac_route_eom_binary_maxdiff']:.6e}.
+- Paper sigma0/sigma1/sigma2 assembly errors: {v['dirac_route_eom_paper_sigma0_absdiff']:.6e}, {v['dirac_route_eom_paper_sigma1_maxdiff']:.6e}, {v['dirac_route_eom_paper_sigma2_maxdiff']:.6e}.
+- Native EXACORR sigma1/sigma2 differences: {v['dirac_route_eom_native_sigma1_maxdiff']:.6e}, {v['dirac_route_eom_native_sigma2_maxdiff']:.6e}.
+- Native route passed: `{v['dirac_route_eom_passed']}`.
+
+From the qcbench checkout, run the baseline first because it regenerates the shared
+`validation.json`, then add native acceptance and regenerate this document:
+
+```bash
+CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_eom_ccsd_corpus
+PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
+python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+python3 "$CORPUS/build_corpus.py"
+```
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} X2CAMF-EOM-CCSD cases')

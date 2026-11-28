@@ -58,7 +58,8 @@ def verify(manifest_path):
     assert len(cases) == 11
     dimensions = manifest['dimensions']
     all_calls = manifest['calls']
-    calls = [call for call in all_calls if call.get('corpus_case') in cases]
+    calls = [call for call in all_calls
+             if call.get('route') != 'eom' and call.get('corpus_case') in cases]
     assert manifest['n_contractions'] == len(all_calls)
     assert len(calls) == len(cases), f'Expected 11 triples calls, got {len(calls)}'
     recorded = {}
