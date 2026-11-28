@@ -15,13 +15,6 @@ https://doi.org/10.1021/acs.jctc.3c01236 (published article) and
 https://arxiv.org/abs/2309.08934 (LaTeX source and supplementary files). The bare
 binary, not an optimized schedule, is the benchmark unit.
 
-This corpus supersedes `_common/_skipped_x2camf_ccsd_t_corpus` (same paper
-family, built from the earlier X2CAMF-CCSD(T) implementation paper): the
-skipped attempt failed its DIRAC (T) comparison (`passed: false`, error 1.9e-05)
-because its energy assembly used a wrong permutation operator and a transposed
-`t2` occupied role in the `sum_m` term; both are fixed here and the route is
-validated (below).
-
 ## Eq. (13)-(14) as implemented: derived readings and deviations
 
 The verifier's route is validated element-by-element against PySCF's
@@ -99,14 +92,14 @@ amplitudes.  The DIRAC arm converges general-spinor CCSD on the FCIDUMP
 fixture and evaluates the full-integral route; the target is the (T)
 correction printed by RELCCSD (fourth-order plus fifth-order (T)).
 
-- Connected triples array, CD vs full: 7.849991e-18.
+- Connected triples array, CD vs full: 8.337790e-18.
 - Disconnected triples array, CD vs full: 0.000000e+00.
-- (T) energy, CD route vs full route: 5.463198e-20 hartree.
-- (T) energy, CD route vs PySCF gccsd_t: 1.648736e-19 hartree.
-- (T) energy, full route vs PySCF gccsd_t: 2.177913e-19 hartree.
+- (T) energy, CD route vs full route: 7.203267e-20 hartree.
+- (T) energy, CD route vs PySCF gccsd_t: 5.463198e-20 hartree.
+- (T) energy, full route vs PySCF gccsd_t: 4.065758e-20 hartree.
 - DIRAC MP2 correlation-energy error: 2.025261e-13 hartree.
-- DIRAC CCSD correlation-energy error: 7.455759e-12 hartree.
-- DIRAC (T) correction error: 2.233452e-13 hartree (target -1.624195751049e-05, route -1.624195728714e-05).
+- DIRAC CCSD correlation-energy error: 7.450893e-12 hartree.
+- DIRAC (T) correction error: 2.235095e-13 hartree (target -1.624195751049e-05, route -1.624195728698e-05).
 - DIRAC active source spinors (1-based): [1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 6, 20, 7, 21].
 - Passed: `True`.
 
@@ -115,3 +108,28 @@ AMFI included by default; ten occupied and four virtual spinors).  The DIRAC
 comparison uses the full-integral twin because the FCIDUMP fixture supplies no
 AO Cholesky vectors; the CD-vs-full equivalence is carried by the synthetic
 arm.
+
+## Native DIRAC generator
+
+The opt-in EXACORR route shares `src/exacorr/qcbench_x2camf.F90` with the CCSD
+sibling. With `.MOINT_SCHEME` set to `43`, perturbative triples requested, and
+`QCBENCH_RECORD_DIR` set to an absolute directory, DIRAC writes the 49 CCSD calls
+followed by these 11 triples calls in one manifest. Each corpus verifier selects
+its own rows. Native `t3_energy` supplies the same-amplitude fourth-order plus
+fifth-order `(T)` reference for the paper route.
+
+- Recorded contractions: 11 (one full call per corpus case).
+- Recorded-binary error: 7.453890e-20.
+- Whole-route assembly and energy-operand errors: 0.000000e+00, 4.336809e-19.
+- Native EXACORR `(T)` error: 1.694066e-20 hartree (paper -1.624195734349e-05, native -1.624195734349e-05).
+- Native route passed: `True`.
+
+From the qcbench checkout, run the baseline first because it regenerates the shared
+`validation.json`, then add native acceptance and regenerate this document:
+
+```bash
+CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_t_corpus
+PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
+python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+python3 "$CORPUS/build_corpus.py"
+```
