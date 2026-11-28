@@ -17,11 +17,11 @@
     "o": 10,
     "v": 4
   },
-  "synthetic_connected_maxdiff": 7.849990611840334e-18,
+  "synthetic_connected_maxdiff": 8.337789629609881e-18,
   "synthetic_disconnected_maxdiff": 0.0,
-  "synthetic_cd_full_absdiff": 5.463198353652111e-20,
-  "synthetic_cd_pyscf_absdiff": 1.6487360875156883e-19,
-  "synthetic_full_pyscf_absdiff": 2.1779126191287486e-19,
+  "synthetic_cd_full_absdiff": 7.203266990002872e-20,
+  "synthetic_cd_pyscf_absdiff": 5.463198353652111e-20,
+  "synthetic_full_pyscf_absdiff": 4.0657581468206416e-20,
   "dirac_source_indices_1based": [
     1,
     2,
@@ -40,19 +40,33 @@
   ],
   "dirac_integral_symmetry_conflicts": 0,
   "dirac_mp2_absdiff": 2.0252614689464377e-13,
-  "dirac_ccsd_absdiff": 7.455758883542773e-12,
+  "dirac_ccsd_absdiff": 7.450892767352224e-12,
   "dirac_ccsd_converged": true,
   "dirac_triples_route": [
-    -1.6241957287142553e-05,
-    -5.689197055719895e-31
+    -1.624195728697825e-05,
+    -9.591131123048435e-31
   ],
   "dirac_triples_pyscf": [
-    -1.6241957287142557e-05,
-    -2.339041917458298e-31
+    -1.6241957286978256e-05,
+    -7.458163709639571e-31
   ],
   "dirac_triples_target": -1.6241957510487737e-05,
-  "dirac_triples_absdiff": 2.2334518335795882e-13,
+  "dirac_triples_absdiff": 2.2350948742093542e-13,
   "dirac_reference": "ri_cd/_common/dirac_reference_v4/x2camf_h2o.x2camf_h2o",
   "scope": "Eq. (14) CD chains and integral reconstructions, Eq. (13) energy with the Watts-Gauss-Bartlett antisymmetrization; DIRAC target is the printed 4th+5th order (T) sum",
-  "passed": true
+  "passed": true,
+  "dirac_route_triples_n_contractions": 11,
+  "dirac_route_triples_binary_maxdiff": 7.453889935837843e-20,
+  "dirac_route_triples_assembly_maxdiff": 0.0,
+  "dirac_route_triples_energy_operand_maxdiff": 4.336808689942018e-19,
+  "dirac_route_triples_route": [
+    -1.6241957343487897e-05,
+    -1.8281672089362607e-31
+  ],
+  "dirac_route_triples_native": [
+    -1.624195734348788e-05,
+    0.0
+  ],
+  "dirac_route_triples_native_absdiff": 1.6940658945086007e-20,
+  "dirac_route_triples_passed": true
 }

@@ -13,6 +13,7 @@ from binary_case import Corpus, assert_exact_coverage, literal_equations, refere
 def build():
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v.get('dirac_route_triples_passed', False)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ijklmn'}, **{x: 'v' for x in 'abcdef'},
                 'P': 'naux', 'Q': 'naux'}, extents=('o', 'v', 'naux'),
@@ -76,6 +77,7 @@ def main():
     c = build()
     v = json.loads((BASE / 'validation.json').read_text())
     assert v['passed']
+    assert v['dirac_route_triples_n_contractions'] == len(c.cases)
     text = f'''# X2CAMF-CCSD(T) complex binary contraction corpus
 
 ## Scope and provenance
@@ -92,13 +94,6 @@ shared from `../cd_ri_ao2mo_corpus/cases.csv`.  The paper source is
 https://doi.org/10.1021/acs.jctc.3c01236 (published article) and
 https://arxiv.org/abs/2309.08934 (LaTeX source and supplementary files). The bare
 binary, not an optimized schedule, is the benchmark unit.
-
-This corpus supersedes `_common/_skipped_x2camf_ccsd_t_corpus` (same paper
-family, built from the earlier X2CAMF-CCSD(T) implementation paper): the
-skipped attempt failed its DIRAC (T) comparison (`passed: false`, error 1.9e-05)
-because its energy assembly used a wrong permutation operator and a transposed
-`t2` occupied role in the `sum_m` term; both are fixed here and the route is
-validated (below).
 
 ## Eq. (13)-(14) as implemented: derived readings and deviations
 
@@ -181,6 +176,31 @@ AMFI included by default; ten occupied and four virtual spinors).  The DIRAC
 comparison uses the full-integral twin because the FCIDUMP fixture supplies no
 AO Cholesky vectors; the CD-vs-full equivalence is carried by the synthetic
 arm.
+
+## Native DIRAC generator
+
+The opt-in EXACORR route shares `src/exacorr/qcbench_x2camf.F90` with the CCSD
+sibling. With `.MOINT_SCHEME` set to `43`, perturbative triples requested, and
+`QCBENCH_RECORD_DIR` set to an absolute directory, DIRAC writes the 49 CCSD calls
+followed by these 11 triples calls in one manifest. Each corpus verifier selects
+its own rows. Native `t3_energy` supplies the same-amplitude fourth-order plus
+fifth-order `(T)` reference for the paper route.
+
+- Recorded contractions: {v['dirac_route_triples_n_contractions']} (one full call per corpus case).
+- Recorded-binary error: {v['dirac_route_triples_binary_maxdiff']:.6e}.
+- Whole-route assembly and energy-operand errors: {v['dirac_route_triples_assembly_maxdiff']:.6e}, {v['dirac_route_triples_energy_operand_maxdiff']:.6e}.
+- Native EXACORR `(T)` error: {v['dirac_route_triples_native_absdiff']:.6e} hartree (paper {v['dirac_route_triples_route'][0]:.12e}, native {v['dirac_route_triples_native'][0]:.12e}).
+- Native route passed: `{v['dirac_route_triples_passed']}`.
+
+From the qcbench checkout, run the baseline first because it regenerates the shared
+`validation.json`, then add native acceptance and regenerate this document:
+
+```bash
+CORPUS=corpus/resource/complex_corpus/ri_cd/cd_x2camf_ccsd_t_corpus
+PYTHONPATH=/path/to/pyscf python3 "$CORPUS/verify_paper_route.py"
+python3 "$CORPUS/verify_dirac_route.py" /absolute/path/to/recorded/manifest.json
+python3 "$CORPUS/build_corpus.py"
+```
 '''
     (BASE / 'CORPUS.md').write_text(text)
     print(f'Wrote {len(c.cases)} X2CAMF-CCSD(T) cases')

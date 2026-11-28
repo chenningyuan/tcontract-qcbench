@@ -23,8 +23,9 @@ def verify(manifest_path):
         cases = {row['case_id']: row for row in csv.DictReader(handle)}
     assert len(cases) == 49
     dimensions = manifest['dimensions']
-    calls = manifest['calls']
-    assert manifest['n_contractions'] == len(calls)
+    all_calls = manifest['calls']
+    calls = [call for call in all_calls if call.get('corpus_case') in cases]
+    assert manifest['n_contractions'] == len(all_calls)
     assert len(calls) == len(cases), f'Expected one full call per case, got {len(calls)}'
     seen = set()
     components_by_case = {}
