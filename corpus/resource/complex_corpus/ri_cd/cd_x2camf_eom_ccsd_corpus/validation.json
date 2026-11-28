@@ -19,22 +19,32 @@
   },
   "synthetic_cd_full_sigma0_maxdiff": 0.0,
   "synthetic_cd_full_sigma1_maxdiff": 0.0,
-  "synthetic_cd_full_sigma2_maxdiff": 2.1103821920200808e-17,
+  "synthetic_cd_full_sigma2_maxdiff": 2.1942709178604383e-17,
   "synthetic_pyscf_sigma1_maxdiff": 1.3877787807814457e-17,
-  "synthetic_pyscf_sigma2_maxdiff": 4.291468873614597e-17,
-  "dirac_ccsd_absdiff": 7.450884744256148e-12,
+  "synthetic_pyscf_sigma2_maxdiff": 4.166948782366562e-17,
+  "dirac_ccsd_absdiff": 7.4508945020757e-12,
   "dirac_eom_first3": [
-    0.4490192180779721,
-    0.4490192372677819,
-    0.4490193793192247
+    0.4490192180779878,
+    0.44901923726777476,
+    0.4490193793192215
   ],
   "dirac_eom_target_first3": [
     0.449019218186,
     0.449019237376,
     0.449019379427
   ],
-  "dirac_eom_maxdiff": 1.0821810114691743e-10,
+  "dirac_eom_maxdiff": 1.0822526208542627e-10,
   "dirac_diagonalization": "dense matrix from EOM sigma calls",
   "scope": "complete EOM-EE right sigma with AO virtual ladder and DIRAC excitation energies",
-  "passed": true
+  "passed": true,
+  "dirac_route_eom_n_contractions": 36,
+  "dirac_route_eom_owned_cases": 22,
+  "dirac_route_eom_delegated_calls": 14,
+  "dirac_route_eom_binary_maxdiff": 6.992893892674703e-18,
+  "dirac_route_eom_paper_sigma0_absdiff": 0.0,
+  "dirac_route_eom_paper_sigma1_maxdiff": 6.992893892674703e-18,
+  "dirac_route_eom_paper_sigma2_maxdiff": 6.776263578034403e-21,
+  "dirac_route_eom_native_sigma1_maxdiff": 2.7755575615628914e-17,
+  "dirac_route_eom_native_sigma2_maxdiff": 6.856205280120137e-17,
+  "dirac_route_eom_passed": true
 }
