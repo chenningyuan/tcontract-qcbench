@@ -17,10 +17,10 @@
     "o": 10,
     "v": 4
   },
-  "synthetic_t1_residual_maxdiff": 1.734723475976807e-17,
-  "synthetic_t2_residual_maxdiff": 2.8609792490763984e-17,
-  "synthetic_energy_real_absdiff": 1.8431436932253575e-18,
-  "synthetic_energy_imaginary_part": -0.00040602256139469334,
+  "synthetic_t1_residual_maxdiff": 2.501853776554201e-17,
+  "synthetic_t2_residual_maxdiff": 4.0460356557118353e-17,
+  "synthetic_energy_real_absdiff": 1.951563910473908e-18,
+  "synthetic_energy_imaginary_part": -0.00040602256139469416,
   "dirac_source_indices_1based": [
     1,
     2,
@@ -42,10 +42,23 @@
   "dirac_scf_electronic": -91.07629341514738,
   "dirac_scf_total": -73.7105913907566,
   "dirac_scf_electronic_absdiff": 5.2185667223357004e-24,
-  "dirac_ccsd_correlation": -0.0017322612678467588,
-  "dirac_ccsd_correlation_absdiff": 7.455758883542773e-12,
+  "dirac_ccsd_correlation": -0.0017322612678467603,
+  "dirac_ccsd_correlation_absdiff": 7.455760401425815e-12,
   "dirac_ccsd_converged": true,
   "dirac_ccsd_iterations": 14,
   "scope": "CD/AO paper residual on complex tensors and full X2C+AMFI DIRAC Hamiltonian",
-  "passed": true
+  "passed": true,
+  "dirac_route_n_contractions": 49,
+  "dirac_route_dimensions": {
+    "o": 10,
+    "v": 4,
+    "ao": 42,
+    "naux": 158
+  },
+  "dirac_route_binary_maxdiff": 4.336808689942018e-18,
+  "dirac_route_ao_to_mo_cholesky_maxdiff": 9.992007221626409e-16,
+  "dirac_route_ao_virtual_projection_maxdiff": 2.1380466841414147e-16,
+  "dirac_route_t1_residual_maxdiff": 1.734723475976807e-18,
+  "dirac_route_t2_residual_maxdiff": 2.0350474777552918e-16,
+  "dirac_route_passed": true
 }
