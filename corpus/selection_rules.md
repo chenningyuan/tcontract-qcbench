@@ -84,7 +84,7 @@ such constraint and keep the contracted basis.
 | Suite | System | Orbital basis | Auxiliary / potential | Program |
 |---|---|---|---|---|
 | `qcbench` (f64) | C₂H₃Br, GW100 experimental geometry | cc-pVTZ, 145 spherical functions | cc-pVTZ-RI (DF), `naux` 418 | PySCF 2.14.0 |
-| `zqcbench` (c64), X2CAMF corpora | C₂H₃Br | **Dyall `dyall.v3z`**, natively uncontracted: 298 spherical / 324 Cartesian functions | **Cholesky decomposition, threshold 1.0D-4**, rank 1544 (measured, §4.3) | **DIRAC 26.1**, X2C + AMFI |
+| `zqcbench` (c64), X2CAMF corpora | C₂H₃Br | **Dyall `dyall.v2z`**, natively uncontracted: 176 spherical / 185 Cartesian functions | **Cholesky decomposition, threshold 1.0D-4**, rank 897 (measured, §4.3) | **DIRAC 26.1**, X2C + AMFI |
 | `zqcbench` (c64), SOMF / JK / GHF corpora | C₂H₃Br | cc-pVTZ-DK, contracted, 145 spherical functions | cc-pVTZ-RI (DF), `naux` 418 | PySCF 2.14.0 |
 | periodic (c64) | diamond, two-carbon fcc primitive cell | ccGTO cc-pVTZ-LC | normal cc-pVTZ-LC-fit (GDF); `gth-hf-rev` pseudopotential | PySCF |
 
@@ -95,11 +95,19 @@ such constraint and keep the contracted basis.
   `AMFI: only decontracted basis sets can be used!`).
 - The uncontracted basis that is designed for the purpose is Dyall's. DIRAC's
   manual advises to use Dyall's sets whenever they are available and notes that
-  the files are uncontracted (`doc/molecule_and_basis/basis.rst`). `dyall.v3z`
-  is natively uncontracted — H 9s2p1d, C 14s8p2d1f, Br 23s16p10d1f — so no
+  the files are uncontracted (`doc/molecule_and_basis/basis.rst`). The sets are
+  natively uncontracted — `dyall.v2z` is H 6s1p, C 10s6p1d, Br 15s11p7d — so no
   `.UNCONTRACT` is needed. Splitting the DK-contracted cc-pVTZ-DK instead would
   not give a designed basis: its contraction coefficients are fitted for the DK
   Hamiltonian.
+- **Which zeta (decision of 2026-12-01).** The X2CAMF paper's basis for light
+  atoms is contracted cc-pVTZ (Zhang et al., Section 3), which for C₂H₃Br is
+  145 spherical functions, `v` = 240 at `o` = 50. `dyall.v2z` is the closest
+  uncontracted stand-in: 176 spherical functions, `v` = 302, 26 % more virtual
+  spinors. `dyall.v3z` (`v` = 546) was the reference until 2026-12-01; its
+  virtual space made the reference window unrecordable on the recording host
+  (the plan's 1.4 has the count), and the scope tables turned out to depend on
+  the extent, so a narrower window on `dyall.v3z` is not a stand-in either.
 - No public program runs X2CAMF coupled cluster with Cholesky decomposition on a
   contracted basis. In CFOUR 2.1 public the `CHOLESKY` and `TOL_CHOLESK` keywords
   are accepted and inert (a test run with `CHOLESKY=ON` wrote ordinary MO
@@ -110,20 +118,26 @@ such constraint and keep the contracted basis.
 - DIRAC's coupled cluster has no DF/RI: Cholesky decomposition is its only route
   with an auxiliary index (`.MOINT_SCHEME 42`, TAL-SH executor).
 
-**Why the PySCF corpora keep the contracted basis.** The three pure-PySCF
-corpora (`somf_cpscf`, `complex_jk_response`, `complex_ri_ghf_gks`) carry their
-two-electron spin-orbit through explicit integrals and need no AMFI, so the
-reason for decontracting does not apply to them.
+**Why the PySCF corpora keep the contracted basis, for now.** The three
+pure-PySCF corpora (`somf_cpscf`, `complex_jk_response`, `complex_ri_ghf_gks`)
+carry their two-electron spin-orbit through explicit integrals and need no
+AMFI, so the reason for decontracting does not apply to them. The owner's
+principle is nevertheless **one basis and one system for every relativistic
+calculation**: the X2CAMF corpora moved to `dyall.v2z` on 2026-12-01, and
+whether these three follow needs an RI auxiliary basis for Dyall's sets (none
+is standard) and their routes re-run — open item, §6.
 
-**What the split costs.** The c64 suite no longer shares one extent set: `ao` is
-145 for the PySCF corpora and 298 / 324 for the X2CAMF corpora, and `v` is 240
-against 546. Seven rows that fitted the 48 GiB budget on one extent set no
-longer do (§4.5).
+**What the split costs.** The c64 suite still does not share one extent set:
+`ao` is 145 for the PySCF corpora and 176 / 185 for the X2CAMF corpora, and `v`
+is 240 against 302. The gap no longer moves a tier, though: at `dyall.v2z` no
+row changes tier between the two extent sets — the seven rows that the move to
+`dyall.v3z` had pushed over the 48 GiB line come back under it, and the seven
+that remain over (§4.5) are over on either set.
 
 The two-component description is a declared property of the suite, not an extent
 doubling: `o` and `v` count complex spinors and `nso` is twice the number of
 spherical basis functions. An AO-labelled index takes the integral space of the
-program that computes it: 324 for the X2CAMF corpora (DIRAC's Cartesian space,
+program that computes it: 185 for the X2CAMF corpora (DIRAC's Cartesian space,
 the one the rank was measured in) and 145 for the PySCF corpora. In the periodic
 suite `o` and `v` remain spatial Bloch orbitals per cell; `Nk` is call metadata,
 not a tensor extent.
@@ -340,36 +354,41 @@ three PySCF corpora stay on the contracted cc-pVTZ-DK.
 | Quantity | X2CAMF corpora, DIRAC | GHF corpus, PySCF | SOMF and JK corpora, PySCF |
 |---|---|---|---|
 | Corpus | `cd_x2camf_ccsd`, `cd_x2camf_ccsd_t`, `cd_x2camf_eom_ccsd` | `complex_ri_ghf_gks` | `somf_cpscf`, `complex_jk_response` |
-| Basis | `dyall.v3z`, natively uncontracted | cc-pVTZ-DK, contracted | cc-pVTZ-DK, contracted |
-| Shells per atom | H 9s2p1d, C 14s8p2d1f, Br 23s16p10d1f | H 14, C 30, Br 43 functions | same |
-| Spherical functions | **298** | **145** | **145** |
-| Cartesian functions | 324 | 164 | 164 |
-| `nso` (spinors) = 2 × spherical | **596** | 290 | not used (spatial orbitals) |
+| Basis | `dyall.v2z`, natively uncontracted | cc-pVTZ-DK, contracted | cc-pVTZ-DK, contracted |
+| Shells per atom | H 6s1p, C 10s6p1d, Br 15s11p7d | H 14, C 30, Br 43 functions | same |
+| Spherical functions | **176** | **145** | **145** |
+| Cartesian functions | 185 | 164 | 164 |
+| `nso` (spinors) = 2 × spherical | **352** | 290 | not used (spatial orbitals) |
 | `o` | **50** | 50 | 25 |
-| `v` | **546** | 240 | 120 |
-| `v/o` | 10.92 | 4.80 | 4.80 |
-| Kramers pairs | 298 | 145 | not used |
-| `ao`, extent of an AO-labelled index | **324** | 145 | 145 |
-| `naux`, CD rank at 1.0D-4 | **1544** | — | — |
+| `v` | **302** | 240 | 120 |
+| `v/o` | 6.04 | 4.80 | 4.80 |
+| Kramers pairs | 176 | 145 | not used |
+| `ao`, extent of an AO-labelled index | **185** | 145 | 145 |
+| `naux`, CD rank at 1.0D-4 | **897** | — | — |
 | `naux`, cc-pVTZ-RI | — | 418 | not used |
-| `naux/ao` | 4.765 | 2.883 | — |
-| `naux/v` | 2.83 | 1.74 | — |
+| `naux/ao` | 4.849 | 2.883 | — |
+| `naux/v` | 2.970 | 1.74 | — |
 
-For the X2CAMF corpora DIRAC reports 324 orbitals in the symmetry basis, deletes
-26 of them by the spherical projection and none for linear dependence (smallest
-overlap eigenvalue 1.8e-3), and runs the SCF on `NORB = 298`. `nso = 596` follows
-from the spherical count; `ao = 324` is the space of the Cholesky vectors, see
-§4.3. With the spherical pair instead (`ao` 298, rank 1181) no row changes tier
-(§4.5).
+For the X2CAMF corpora DIRAC reports 185 orbitals in the symmetry basis, deletes
+9 of them by the spherical projection and none for linear dependence (smallest
+overlap eigenvalue 1.5e-3), and runs the SCF on `NORB = 176`. `nso = 352`
+follows from the spherical count; `ao = 185` is the space of the Cholesky
+vectors, see §4.3.
 
 The run: closed shell, 50 electrons, X2C with the molecular mean-field AMFI,
-SCF converged in 19 iterations to `E = −2682.083740028346 Ha`.
+SCF converged in 18 iterations to `E = −2682.023058065291 Ha`.
+
+`dyall.v3z` was the reference until 2026-12-01 (298 spherical / 324 Cartesian,
+`nso` 596, `o` 50, `v` 546, CD rank 1544, SCF 19 iterations to
+`E = −2682.083740028346 Ha`). Its recordings at `v` = 100, 150 and 236 remain,
+as the comparison set of the plan's 1.4.
 
 ### 4.3 Measured cost of obtaining the Cholesky rank
 
 | Basis | AO space of the decomposition | Threshold | Vectors | Time | Peak RSS |
 |---|---|---|---|---|---|
-| **Dyall `dyall.v3z`** | **324 Cartesian** | **1.0D-4** | **1544** | **4.3 min decomposition, 6.9 min total** | **5.5 GiB** |
+| **Dyall `dyall.v2z`** | **185 Cartesian** | **1.0D-4** | **897** | **0.8 min total (SCF 18 iterations, decomposition ≈0.5 min)** | **4.5 GiB** |
+| Dyall `dyall.v3z` (reference until 2026-12-01) | 324 Cartesian | 1.0D-4 | 1544 | 4.3 min decomposition, 6.9 min total | 5.5 GiB |
 | cc-pVTZ-DK, contracted | 164 Cartesian | 1.0D-9 | 2508 | 2.3 min (8 threads) | ≤ 4.6 GiB |
 | cc-pVTZ-DK, contracted | 164 Cartesian | 1.0D-6 | 1458 | 2.2 min | 5.4 GiB |
 | cc-pVTZ-DK, decontracted | 268 Cartesian | 1.0D-9 | 3546 | 13 min | 11.2 GiB |
@@ -385,15 +404,16 @@ threshold and basis decision.
 DIRAC's own Cholesky tests run at `1.0D-6`. The benchmark declares **1.0D-4**
 because that is the threshold the X2CAMF-CD method was published with: the
 abstract of Zhang et al., JCTC 2024, 20, 787 states that it suffices for chemical
-accuracy. The reference rank is therefore **1544**.
+accuracy. The reference rank is therefore **897**.
 
 **In which AO space the rank lives.** ExaCorr decomposes the two-electron
 integrals over *Cartesian* functions: `exacorr_respect.F90` sets
 `ao_basis%basis_angular = 1`, and `nfunctions` then returns `l(l+1)/2`
 components per shell (`exacorr_global.F90:276`): 1, 3, 6 and 10 for s, p, d, f.
-For `dyall.v3z` that space has 324 functions (C 60, H 21, Br 141). The SCF runs
-on the 298 spherical functions. The measured ranks therefore belong to the
-Cartesian count — 164 for the contracted and 268 for the decontracted cc-pVTZ-DK,
+For `dyall.v2z` that space has 185 functions (C 34, H 27, Br 90; `dyall.v3z`:
+324, C 60, H 21, Br 141). The SCF runs on the spherical functions (176; 298 for
+`dyall.v3z`). The measured ranks therefore belong to the Cartesian count — 164
+for the contracted and 268 for the decontracted cc-pVTZ-DK, 185 for `dyall.v2z`,
 324 for `dyall.v3z`. An earlier version of this file attributed them to the
 spherical counts (145, 243); that was wrong.
 
@@ -416,6 +436,8 @@ implementation enter the count.
    (`talsh_cholesky_routines.F90`, `decompose_cholesky_eti`).
 
 An independent pivoted Cholesky decomposition with the same stopping rule
+(measured for `dyall.v3z`, the reference until 2026-12-01; the same
+re-implementation applied to `dyall.v2z` gives the declared 897)
 (PySCF 2.14.0
 integrals; under ten minutes and at most 2.6 GiB in total) separates the two:
 
@@ -429,11 +451,11 @@ With both properties reproduced the re-implementation returns **1544**, and its
 205 shell-pair visits agree with DIRAC's log one by one (same vector count, same
 value; 91 of them list the two shells in the other order). With usual
 normalisation the same basis reaches 1.0D-4 after 1145 (Cartesian) or 1181
-(spherical) vectors. The benchmark declares the DIRAC value, 1544, because DIRAC
+(spherical) vectors. The benchmark declares the DIRAC value, because DIRAC
 is the reference program and the value is reproducible from the recorded input.
 It is a conservative count: DIRAC's residual is, pair for pair, at least as small
-as the nominal threshold asks. §4.5 shows that the tier split is the same for any
-rank from 1145 to 2508.
+as the nominal threshold asks. §4.5 shows that the tier split does not depend on
+the rank.
 
 - **Host:** this workshop device, 23 GB RAM, 12 cores, shared with other
   sessions that held 13–15 GB. The TAL-SH pool was capped in the input (10 GB in the
@@ -510,14 +532,22 @@ upper bound on the tier-2 rows of the selection table.
 | Suite | Reference | Pool rows | Tier 1, below 48 GiB | Tier 2, 48 GiB and above |
 |---|---|---|---|---|
 | Real | cc-pVTZ, `o=25 v=120 ao=145 naux=418` | 176 | 172 | **4** |
-| Two-component molecular | X2CAMF: `dyall.v3z`, `o=50 v=546 nso=596 ao=324`, CD rank 1544; PySCF corpora: cc-pVTZ-DK | 101 | 87 | **14** |
+| Two-component molecular | X2CAMF: `dyall.v2z`, `o=50 v=302 nso=352 ao=185`, CD rank 897; PySCF corpora: cc-pVTZ-DK | 101 | 94 | **7** |
 | Periodic | diamond, `o=4 v=54 ao=58 naux=168` | 69 | 69 | **0** |
-| Pool | | 346 | 328 | **18** |
+| Pool | | 346 | 335 | **11** |
 
 The largest row under budget is 13.17 GiB in the real suite
-(`ccsd_gradient/gamma.ao_dot`), 44.42 GiB in the two-component molecular suite
-(`cd_x2camf_ccsd/t2.ring_t1t1`, 93 % of the budget; 17 molecular rows lie
+(`ccsd_gradient/gamma.ao_dot`), 44.44 GiB in the two-component molecular suite
+(`cd_x2camf_eom_ccsd/i7.t1_oovv`, 93 % of the budget; 4 molecular rows lie
 between 24 and 48 GiB) and 0.31 GiB in the periodic suite.
+
+On `dyall.v3z`, the reference until 2026-12-01, 14 molecular rows were over
+budget; seven of them were the price of the uncontracted triple-zeta virtual
+space (`ao.eri_direct` 333.3 GiB, `ao.eri_exchange` 333.3, `ao.ladder` 175.9,
+`i7.t1_oovv` 253.7, `sigma2.i3` 143.5, `sigma1.i7` 132.4, `response.t2` 121.3)
+and are under it at `dyall.v2z` (35.8, 35.8, 21.3, 44.4, 27.3, 23.9, 20.5). The
+seven that remain over are over on either basis: they are the (T) rows, whose
+`ijkabc` output tensor does not shrink below the line at any affordable `v`.
 
 **Real suite, the 4 rows over budget** — all `rccsd_t_corpus`, all the (T) step:
 
@@ -530,32 +560,24 @@ between 24 and 48 GiB) and 0.31 GiB in the periodic suite.
 
 Nothing else in the real suite is near the line: the next row is at 13.17 GiB.
 
-**Two-component molecular suite, the 14 rows over budget.** Seven are the rows
-that were already over budget on one shared basis, and seven are the price of
-the uncontracted Dyall basis, whose virtual space is 2.3 times larger:
+**Two-component molecular suite, the 7 rows over budget.** All are the (T)
+step of `cd_x2camf_ccsd_t`; nothing else in the suite is over the line — the
+next row is `cd_x2camf_eom_ccsd/i7.t1_oovv` at 44.44 GiB, 93 % of the budget:
 
 | Peak | Corpus | Case | Why |
 |---|---|---|---|
-| 623 518 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_direct_outer` | writes the full `ijkabc` tensor |
-| 623 518 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_exchange_outer` | same |
-| 606 383 GiB | `cd_x2camf_ccsd_t` | `T.connected.occupied` | same |
-| 606 382 GiB | `cd_x2camf_ccsd_t` | `T.disconnected.t1_ovov` | same |
-| 606 371 GiB | `cd_x2camf_ccsd_t` | `T.energy.w_v` | reads the full `ijkabc` tensor twice |
-| 34 312 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_direct_inner` | writes `jkabP`, `o²v²·naux` |
-| 34 312 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_exchange_inner` | same |
-| 333.3 GiB | `cd_x2camf_ccsd` | `ao.eri_direct` | writes the AO four-index tensor `uvsr` |
-| 333.3 GiB | `cd_x2camf_ccsd` | `ao.eri_exchange` | same |
-| 253.7 GiB | `cd_x2camf_eom_ccsd` | `i7.t1_oovv` | writes `kacd`, `o·v³` |
-| 175.9 GiB | `cd_x2camf_ccsd` | `ao.ladder` | reads `uvsr` |
-| 143.5 GiB | `cd_x2camf_eom_ccsd` | `sigma2.i3` | reads `jcab`, `o·v³` |
-| 132.4 GiB | `cd_x2camf_eom_ccsd` | `sigma1.i7` | reads `jabc`, `o·v³` |
-| 121.3 GiB | `cd_x2camf_eom_ccsd` | `response.t2` | reads `kabc`, `o·v³` |
+| 105 656 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_direct_outer` | writes the full `ijkabc` tensor |
+| 105 656 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_exchange_outer` | same |
+| 102 612 GiB | `cd_x2camf_ccsd_t` | `T.connected.occupied` | same |
+| 102 611 GiB | `cd_x2camf_ccsd_t` | `T.disconnected.t1_ovov` | same |
+| 102 608 GiB | `cd_x2camf_ccsd_t` | `T.energy.w_v` | reads the full `ijkabc` tensor twice |
+| 6 100 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_direct_inner` | writes `jkabP`, `o²v²·naux` |
+| 6 100 GiB | `cd_x2camf_ccsd_t` | `T.connected.cd_exchange_inner` | same |
 
-The rank does not move the tier line: the same 14 rows are over budget for every
-rank from 1145 to 2508. The rank enters only `T.connected.cd_*_inner`
-(25 448 GiB at rank 1145, 55 728 GiB at rank 2508). Nor does the AO convention:
-with the spherical pair (`ao` 298, rank 1181) the set is the same and only
-`ao.eri_direct`, `ao.eri_exchange` (238 GiB) and `ao.ladder` (127 GiB) change.
+The rank does not move the tier line: `T.connected.cd_*_inner` are 6 100 GiB at
+the declared rank 897 and stay over the line for any rank that keeps the CD
+threshold's accuracy. Nor does the AO convention: with the spherical pair the
+set is the same.
 
 ### 4.6 Tier 2 carries execution classes that tier 1 lacks
 
@@ -576,11 +598,11 @@ are too large.
 | Real | GEMM, `K=1`, M fused from 3, N fused from 3 | 2 | 402–403 GiB |
 | Real | outer product, M fused from 4, N fused from 2 | 1 | 402 GiB |
 | Real | dot product, K fused from 1 on both sides, packed | 1 | 67 GiB |
-| Two-component | GEMM, `K=1`, M fused from 4, N fused from 2 | 2 | 623 518 GiB |
-| Two-component | GEMM, `K=1`, M fused from 3, N fused from 3 | 1 | 606 383 GiB |
-| Two-component | outer product, M fused from 2, N fused from 4 | 1 | 606 382 GiB |
-| Two-component | dot product, K fused from 6 on both sides | 1 | 606 370 GiB |
-| Two-component | GEMM, `K=1`, M fused from 3, N fused from 2 | 2 | 34 312 GiB |
+| Two-component | GEMM, `K=1`, M fused from 4, N fused from 2 | 2 | 105 656 GiB |
+| Two-component | GEMM, `K=1`, M fused from 3, N fused from 3 | 1 | 102 612 GiB |
+| Two-component | outer product, M fused from 2, N fused from 4 | 1 | 102 611 GiB |
+| Two-component | dot product, K fused from 6 on both sides | 1 | 102 608 GiB |
+| Two-component | GEMM, `K=1`, M fused from 3, N fused from 2 | 2 | 6 100 GiB |
 
 What these classes are, physically and for the engine:
 
@@ -613,42 +635,35 @@ Splitting `A + B + 2C` into its terms (f64 uses 8 B/element, c64 16):
 | Real | `T.connected.occupied` | 402.4 | 0.0 | 0.1 | 402.3 | **2C** |
 | Real | `T.disconnected` | 402.4 | 0.1 | 0.0 | 402.3 | **2C** |
 | Real | `T.energy.root` | 67.1 | 33.6 | 33.6 | 0.0 | **A and B** |
-| Two-component | `T.connected.cd_direct_outer` | 623 518.3 | 17 147.2 | 0.6 | 606 370.5 | **2C** |
-| Two-component | `T.connected.cd_exchange_outer` | 623 518.3 | 17 147.2 | 0.6 | 606 370.5 | **2C** |
-| Two-component | `T.connected.occupied` | 606 382.6 | 11.1 | 1.0 | 606 370.5 | **2C** |
-| Two-component | `T.disconnected.t1_ovov` | 606 381.6 | 0.0 | 11.1 | 606 370.5 | **2C** |
-| Two-component | `T.energy.w_v` | 606 370.5 | 303 185.2 | 303 185.2 | 0.0 | **A and B** |
-| Two-component | `T.connected.cd_direct_inner` | 34 312.3 | 11.1 | 6.9 | 34 294.4 | **2C** |
-| Two-component | `T.connected.cd_exchange_inner` | 34 312.3 | 11.1 | 6.9 | 34 294.4 | **2C** |
-| Two-component | `ao.eri_direct` | 333.3 | 2.4 | 2.4 | 328.4 | **2C** |
-| Two-component | `ao.eri_exchange` | 333.3 | 2.4 | 2.4 | 328.4 | **2C** |
-| Two-component | `i7.t1_oovv` | 253.7 | 0.0 | 11.1 | 242.5 | **2C** |
-| Two-component | `ao.ladder` | 175.9 | 164.2 | 3.9 | 7.8 | **A** |
-| Two-component | `sigma2.i3` | 143.5 | 121.3 | 0.0 | 22.2 | **A** |
-| Two-component | `sigma1.i7` | 132.4 | 121.3 | 11.1 | 0.0 | **A** |
-| Two-component | `response.t2` | 121.3 | 0.0 | 121.3 | 0.0 | **B** |
+| Two-component | `T.connected.cd_direct_outer` | 105 655.8 | 3 047.7 | 0.2 | 102 607.9 | **2C** |
+| Two-component | `T.connected.cd_exchange_outer` | 105 655.8 | 3 047.7 | 0.2 | 102 607.9 | **2C** |
+| Two-component | `T.connected.occupied` | 102 611.9 | 3.4 | 0.6 | 102 607.9 | **2C** |
+| Two-component | `T.disconnected.t1_ovov` | 102 611.3 | 0.0 | 3.4 | 102 607.9 | **2C** |
+| Two-component | `T.energy.w_v` | 102 607.9 | 51 304.0 | 51 304.0 | 0.0 | **A and B** |
+| Two-component | `T.connected.cd_direct_inner` | 6 099.9 | 3.4 | 1.2 | 6 095.3 | **2C** |
+| Two-component | `T.connected.cd_exchange_inner` | 6 099.9 | 3.4 | 1.2 | 6 095.3 | **2C** |
 
 Two facts follow.
 
-**The `2C` rows are budget-limited by a decision, not by physics.** Twelve of the
-eighteen peaks are the comparison copy of the output; `A` and `B` are small. If
+**The `2C` rows are budget-limited by a decision, not by physics.** Five of the
+eleven peaks are the comparison copy of the output; `A` and `B` are small. If
 the second C is not required for a row, the row shrinks by roughly half, but no
 row comes near the 48 GiB line: `T.connected.virtual` drops to 201.5 GiB,
-`T.connected.cd_direct_outer` to 320 333 GiB. So dropping 2C does not move these
-rows by itself — it is the `ijkabc`, `jkabP` and `uvsr` tensors that do.
+`T.connected.cd_direct_outer` to 54 052 GiB. So dropping 2C does not move these
+rows by itself — it is the `ijkabc` and `jkabP` tensors that do.
 
-**The `A`/`B` rows cannot be helped by any budget.** `T.energy.root`,
-`T.energy.w_v` and `response.t2` hold a whole amplitude tensor as an operand.
-There is no comparison-copy lever; the tensor itself is that large.
+**The `A`/`B` rows cannot be helped by any budget.** `T.energy.root` and
+`T.energy.w_v` hold a whole amplitude tensor as an operand. There is no
+comparison-copy lever; the tensor itself is that large.
 
 ### 5.2 Rows in each tier
 
 | Tier | Peak (`A + B + 2C`) | Pool rows at the reference shape |
 |---|---|---|
-| **1** | **below 48 GiB** | 328: 172 real + 87 two-component molecular + 69 periodic |
-| **2** | **48 GiB and above** | 18: the 4 real `rccsd_t` rows (67–403 GiB) and 14 molecular rows (121–623 518 GiB) |
+| **1** | **below 48 GiB** | 335: 172 real + 94 two-component molecular + 69 periodic |
+| **2** | **48 GiB and above** | 11: the 4 real `rccsd_t` rows (67–403 GiB) and 7 molecular (T) rows (6 100–105 656 GiB) |
 
-Tier 2 has no upper bound in this rule. Its rows span 67 GiB to 623 518 GiB at
+Tier 2 has no upper bound in this rule. Its rows span 67 GiB to 105 656 GiB at
 the reference shape, and each row's own peak is its memory requirement. A
 tier-2 row is never reduced to a smaller shape to fit a host: it keeps the
 reference shape of §2, and where it can run is a question for the plan's target
@@ -672,10 +687,14 @@ compute time. The suite should measure exactly that, call overhead included.
 ## 6. Open items
 
 - **The selection table is built and is not final.** `corpus/selection/selection.csv`
-  (2026-11-26) selects 122 of the 346 pool rows with no pair declared: 65 real
-  (46 dominant, 19 signature) and 57 complex (44 dominant, 13 signature). 15 of
-  them are tier 2, and five execution classes are recorded without a row. The
-  verification in the plan's 1.1 may still change the pool.
+  (rebuilt 2026-12-01 for the `dyall.v2z` reference) selects 126 of the 346 pool
+  rows with no pair declared: 65 real (46 dominant, 19 signature) and 61 complex
+  (48 dominant, 13 signature). Nine of them are tier 2, and five execution
+  classes are recorded without a row. The move from `dyall.v3z` took one
+  selected row out (`fmi.tau_oovv`, no longer dominant at the smaller `v`) and
+  brought five in (`wmbej.cd_outer_m`, `ao.virtual_transform_e`,
+  `t2.ao_project_b`, `sigma2.foo`, `response.t3`). The verification in the
+  plan's 1.1 may still change the pool.
 - **One pool row is not a plain binary contraction.**
   `cd_x2camf_ccsd/fae.cd_outer_v` is written `fP,Pae->ae`: `f` occurs in the
   first operand only, so the row sums `f` inside that operand before it
@@ -702,19 +721,28 @@ compute time. The suite should measure exactly that, call overhead included.
   workspace, `docs/qcbench_shared_binaries_survey.md`, 2026-11-23) are not under
   `corpus/resource/`.
 - **Where tier-2 rows run.** Tier 2 has no upper bound (§5.2), and its seven
-  largest rows, all `cd_x2camf_ccsd_t`, need 34 312–623 518 GiB. Their host is
+  largest rows, all `cd_x2camf_ccsd_t`, need 6 100–105 656 GiB. Their host is
   the plan's target 1.5.
 - **Periodic loop representation.** The periodic rows stay at the diamond
   reference. What is not decided is how the harness expresses the k loop: the
   number of calls per recording and the slicing offsets into the stored tensors
   are execution metadata and need a place in the cost table. Until the number of
   calls is recorded, the shares of a periodic method rank its rows per call.
-- **Headroom above the largest tier-1 row.** `cd_x2camf_ccsd/t2.ring_t1t1`
-  needs 44.42 GiB of the 48 GiB budget and 16 further molecular rows lie between
-  24 and 48 GiB. The harness's own overhead has to fit beside them on the
-  64 GiB machine; that is checked when the rows are recorded.
-- **Rank convention.** `naux = 1544` is DIRAC's count in its 324-function
-  Cartesian space. If the X2CAMF corpora are ever re-based on a
-  spherical-harmonic implementation, the pair is (`ao` 298, rank 1181); no row
-  changes tier (§4.5). When a CD rank from another program is compared with
-  DIRAC's, the d and f scale of §4.3 has to be taken into account first.
+- **Headroom above the largest tier-1 row.**
+  `cd_x2camf_eom_ccsd/i7.t1_oovv` needs 44.44 GiB of the 48 GiB budget and
+  three further molecular rows lie between 24 and 48 GiB. The harness's own
+  overhead has to fit beside them on the 64 GiB machine; that is checked when
+  the rows are recorded.
+- **Rank convention.** `naux = 897` is DIRAC's count in its 185-function
+  Cartesian space (`dyall.v2z`); the `dyall.v3z` counts were 1544 Cartesian /
+  1181 spherical. When a CD rank from another program is compared with DIRAC's,
+  the d and f scale of §4.3 has to be taken into account first.
+
+- **The PySCF relativistic corpora still run on cc-pVTZ-DK.** The owner's
+  principle is one basis and one system for every relativistic calculation, so
+  `complex_ri_ghf_gks`, `somf_cpscf` and `complex_jk_response` follow the
+  X2CAMF corpora to `dyall.v2z` unless that breaks what they measure. What the
+  move needs: an RI auxiliary basis for Dyall's sets on C, H and Br (none is
+  standard — their `naux` today is cc-pVTZ-RI's 418), their reference runs
+  re-done on 176 spherical functions, and their rows' shapes in the cost table
+  and the selection rebuilt. Until then the two extent sets stay split (§2).
