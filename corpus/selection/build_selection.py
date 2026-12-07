@@ -49,7 +49,7 @@ BYTES_PER_ELEMENT = {"f64": 8, "c64": 16}
 # Reference extents of §2 and §4 of the rules file, one per reference system.
 REFERENCE = {
     "real": dict(o=25, v=120, ao=145, naux=418),                # §4.1
-    "x2camf": dict(o=50, v=546, ao=324, naux=1544, nso=596),    # §4.2, DIRAC, Dyall v3z
+    "x2camf": dict(o=50, v=302, ao=185, naux=897, nso=352),    # §4.2, DIRAC, Dyall v2z (decision of 2026-12-01)
     "ghf": dict(o=50, v=240, ao=145, naux=418, nso=290),        # §4.2, PySCF, spinor family
     "pyscf_spatial": dict(o=25, v=120, ao=145),                 # §4.2, PySCF, spatial family
     "periodic": dict(o=4, v=54, ao=58, naux=168),               # §4.4
