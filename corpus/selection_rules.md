@@ -124,8 +124,10 @@ carry their two-electron spin-orbit through explicit integrals and need no
 AMFI, so the reason for decontracting does not apply to them. The owner's
 principle is nevertheless **one basis and one system for every relativistic
 calculation**: the X2CAMF corpora moved to `dyall.v2z` on 2026-12-01, and
-whether these three follow needs an RI auxiliary basis for Dyall's sets (none
-is standard) and their routes re-run — open item, §6.
+whether these three follow is an open item (§6). Only `complex_ri_ghf_gks`
+carries an auxiliary index, so only it needs an auxiliary basis, and none is
+optimised for Dyall's sets; the two direct corpora need their reference runs
+repeated on `dyall.v2z` and nothing more.
 
 **What the split costs.** The c64 suite still does not share one extent set:
 `ao` is 145 for the PySCF corpora and 176 / 185 for the X2CAMF corpora, and `v`
@@ -742,7 +744,29 @@ compute time. The suite should measure exactly that, call overhead included.
   principle is one basis and one system for every relativistic calculation, so
   `complex_ri_ghf_gks`, `somf_cpscf` and `complex_jk_response` follow the
   X2CAMF corpora to `dyall.v2z` unless that breaks what they measure. What the
-  move needs: an RI auxiliary basis for Dyall's sets on C, H and Br (none is
-  standard — their `naux` today is cc-pVTZ-RI's 418), their reference runs
-  re-done on 176 spherical functions, and their rows' shapes in the cost table
-  and the selection rebuilt. Until then the two extent sets stay split (§2).
+  move needs was read on 2026-12-07 and is in the four items below. Until the
+  move is made the two extent sets stay split (§2).
+- **PySCF carries the same set as DIRAC.** Under the name `dyall-v2z` every
+  exponent of H, C and Br is identical to DIRAC's file, and C₂H₃Br has 176
+  spherical and 185 Cartesian functions there as well, with no linear
+  dependence in the spherical space (smallest overlap eigenvalue 1.5e-3).
+- **Two of the three corpora move by re-running.** `somf_cpscf` and
+  `complex_jk_response` carry no auxiliary index: they need their reference
+  runs repeated on `dyall.v2z` (`o` = 25, `v` = 151, `ao` = 176) and nothing
+  more. No row of `somf_cpscf` is selected, so its basis does not reach the
+  selection table.
+- **`complex_ri_ghf_gks` needs an auxiliary basis** (`o` = 50, `v` = 302,
+  `nso` = 352, `ao` = 176). None is optimised for Dyall's sets. The
+  off-the-shelf candidates for this molecule count 418 functions (cc-pVTZ-RI,
+  today's), 455 (cc-pVTZ-JKFIT), 470 (def2-universal-JKFIT), 541
+  (aug-cc-pVTZ-RI) and 594 (aug-cc-pVTZ-JKFIT). Their error against exact J/K
+  is not measured; it decides which one is taken.
+- **What the move would cost the selection.** Rebuilt in memory with `naux` =
+  470, the table is the same 126 rows and none of the three corpora comes near
+  the 48 GiB line: their largest row is `complex_jk_response` at 14.3 GiB
+  (6.6 today). At `naux` = 541 the row `coulomb.matrix` of
+  `complex_ri_ghf_gks` leaves and `pbc_r_ri_gw/sigma.green` enters; the count
+  stays 126. The seed test's recordings of the reference system for this
+  corpus (`ghf_ri@c2h3br`) and the generator's extent entry for it
+  (`make_variants.py`) are made again on the new basis; its small-system cases
+  (HBr, water) are not affected.
