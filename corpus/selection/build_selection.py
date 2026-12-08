@@ -50,8 +50,10 @@ BYTES_PER_ELEMENT = {"f64": 8, "c64": 16}
 REFERENCE = {
     "real": dict(o=25, v=120, ao=145, naux=418),                # §4.1
     "x2camf": dict(o=50, v=302, ao=185, naux=897, nso=352),    # §4.2, DIRAC, Dyall v2z (decision of 2026-12-01)
-    "ghf": dict(o=50, v=240, ao=145, naux=418, nso=290),        # §4.2, PySCF, spinor family
-    "pyscf_spatial": dict(o=25, v=120, ao=145),                 # §4.2, PySCF, spatial family
+    # §4.2, PySCF, spinor family, Dyall v2z (decision of 2026-12-08); naux is def2-universal-JKFIT,
+    # the exchange-fitting basis the corpus's paper requires (Weigend 2008), 470 functions here
+    "ghf": dict(o=50, v=302, ao=176, naux=470, nso=352),
+    "pyscf_spatial": dict(o=25, v=151, ao=176),                 # §4.2, PySCF, spatial family, Dyall v2z
     "periodic": dict(o=4, v=54, ao=58, naux=168),               # §4.4
 }
 # The reference system each corpus runs on. A corpus that is not listed runs on the real one.

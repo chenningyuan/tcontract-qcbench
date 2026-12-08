@@ -78,14 +78,17 @@ The f64 suite has one reference system. The c64 suite needs three descriptions,
 because its corpora come from programs with different constraints: the X2CAMF
 corpora need AMFI, which among public programs only DIRAC offers inside a
 two-component coupled-cluster code with Cholesky decomposition, and DIRAC's AMFI
-refuses contracted basis sets. The PySCF corpora and the periodic corpora have no
-such constraint and keep the contracted basis.
+refuses contracted basis sets. That is why the basis of the relativistic side is
+uncontracted. The three PySCF two-component corpora run on the same basis since
+2026-12-08 by the owner's decision (one basis and one system for every
+relativistic calculation), not by a constraint. The periodic corpora keep the
+contracted basis.
 
 | Suite | System | Orbital basis | Auxiliary / potential | Program |
 |---|---|---|---|---|
 | `qcbench` (f64) | C₂H₃Br, GW100 experimental geometry | cc-pVTZ, 145 spherical functions | cc-pVTZ-RI (DF), `naux` 418 | PySCF 2.14.0 |
 | `zqcbench` (c64), X2CAMF corpora | C₂H₃Br | **Dyall `dyall.v2z`**, natively uncontracted: 176 spherical / 185 Cartesian functions | **Cholesky decomposition, threshold 1.0D-4**, rank 897 (measured, §4.3) | **DIRAC 26.1**, X2C + AMFI |
-| `zqcbench` (c64), SOMF / JK / GHF corpora | C₂H₃Br | cc-pVTZ-DK, contracted, 145 spherical functions | cc-pVTZ-RI (DF), `naux` 418 | PySCF 2.14.0 |
+| `zqcbench` (c64), SOMF / JK / GHF corpora | C₂H₃Br | **Dyall `dyall.v2z`**, the same set: 176 spherical functions | GHF corpus: **`def2-universal-JKFIT`**, the exchange-fitting set of the corpus's paper (Weigend 2008), `naux` 470; SOMF and JK corpora: none | PySCF 2.14.0 |
 | periodic (c64) | diamond, two-carbon fcc primitive cell | ccGTO cc-pVTZ-LC | normal cc-pVTZ-LC-fit (GDF); `gth-hf-rev` pseudopotential | PySCF |
 
 **Why DIRAC and an uncontracted basis for the X2CAMF corpora** (decision of
@@ -118,29 +121,96 @@ such constraint and keep the contracted basis.
 - DIRAC's coupled cluster has no DF/RI: Cholesky decomposition is its only route
   with an auxiliary index (`.MOINT_SCHEME 42`, TAL-SH executor).
 
-**Why the PySCF corpora keep the contracted basis, for now.** The three
-pure-PySCF corpora (`somf_cpscf`, `complex_jk_response`, `complex_ri_ghf_gks`)
-carry their two-electron spin-orbit through explicit integrals and need no
-AMFI, so the reason for decontracting does not apply to them. The owner's
-principle is nevertheless **one basis and one system for every relativistic
-calculation**: the X2CAMF corpora moved to `dyall.v2z` on 2026-12-01, and
-whether these three follow is an open item (§6). Only `complex_ri_ghf_gks`
-carries an auxiliary index, so only it needs an auxiliary basis, and none is
-optimised for Dyall's sets; the two direct corpora need their reference runs
-repeated on `dyall.v2z` and nothing more.
+**Why the PySCF corpora are on `dyall.v2z` as well** (decision of 2026-12-08).
+The three pure-PySCF corpora (`somf_cpscf`, `complex_jk_response`,
+`complex_ri_ghf_gks`) carry their two-electron spin-orbit through explicit
+integrals and need no AMFI, so no program forces an uncontracted basis on them.
+The owner's principle is **one basis and one system for every relativistic
+calculation**, and they follow the X2CAMF corpora: PySCF carries the same set
+as DIRAC under the name `dyall-v2z`, with every exponent of H, C and Br equal
+to DIRAC's file. The three routes were run on the new basis on 2026-12-08, and
+each agrees with PySCF's own implementation (§4.2).
 
-**What the split costs.** The c64 suite still does not share one extent set:
-`ao` is 145 for the PySCF corpora and 176 / 185 for the X2CAMF corpora, and `v`
-is 240 against 302. The gap no longer moves a tier, though: at `dyall.v2z` no
-row changes tier between the two extent sets — the seven rows that the move to
-`dyall.v3z` had pushed over the 48 GiB line come back under it, and the seven
-that remain over (§4.5) are over on either set.
+**The auxiliary basis of `complex_ri_ghf_gks` is the paper's.** Only this
+corpus has an auxiliary index, and the corpus's source fixes the kind of basis:
+Armbruster, Weigend, van Wüllen and Klopper state in §II B 5 that RI-J sets
+optimised for one-component procedures may be used unchanged, and that the
+RI-JK sets (their ref. 22) are suited to two-component treatments; §II C names
+them — "RI-J auxiliary basis sets were taken from ref. 28, RI-JK auxiliary
+basis sets from ref. 22". Ref. 22 is Weigend, *J. Comput. Chem.* 2008, **29**,
+167: auxiliary basis sets fitting exchange and Coulomb potentials in
+Hartree–Fock treatments for H to Rn, with RI-JK energy errors "below
+approximately 1 meV per atom" for triple- and quadruple-zeta orbital bases
+(ref. 28 is his Coulomb-fitting set, *PCCP* 2006, **8**, 1057). In PySCF that
+pair is `def2-universal-JKFIT`, keyed to that paper in the Basis Set Exchange;
+`cc-pVTZ-JKFIT`, which the corpora's verification fixtures use, is a JK-fitting
+set as well but Weigend's 2002 RI-K set, not ref. 22.
+
+On C₂H₃Br / `dyall.v2z` it has **470 functions**, `naux/ao` 2.670 and
+`naux/v` 1.556 — inside the 2.2–3.8 the benchmark plan requires of the declared
+auxiliary basis. Nothing was optimised for Dyall's uncontracted sets, so its
+accuracy was measured anyway (HPC2, 2026-12-08; `aux_error.py` and
+`aux_detail.py` of `script/pyscf-qcbench-dyall/`): RI J and K at the density of
+a direct-integral spin-free X2C GHF against the exact ones, the error of the
+Fock matrix `J − K/2` in the MO basis of that reference, and the converged
+RI-JK SCF against the direct one.
+
+| Auxiliary basis | Functions | Largest error in an element of K | Largest error in the occupied–virtual Fock block | E(RI) − E(direct) |
+|---|---|---|---|---|
+| cc-pVTZ-RI | 418 | 12 Ha, 46 % of the largest element of K | 4.9 Ha | −3.07 Ha |
+| cc-pVTZ-JKFIT | 455 | 1.4 Ha, 5.4 % | 23 mHa | −0.27 mHa |
+| **def2-universal-JKFIT (the paper's, ref. 22)** | **470** | **1.4 Ha, 5.6 %** | **25 mHa** | **−0.29 mHa** |
+| PySCF's even-tempered generator (an interim of 2026-12-07) | 738 | 1.5e-4 Ha, 6e-6 | 2.5e-5 Ha | +0.023 mHa |
+
+The 5.6 % sits in the element of K between the bromine 2p primitives, the
+tightest in the molecule; 1 meV per atom is 0.22 mHa for six atoms, and the
+measured error of the energy is 0.29 mHa. The correlation-fitting `cc-pVTZ-RI`
+is the outlier of the table: it is not a J/K basis at all for a molecule with
+bromine (PySCF's bromine entry has no exponent above 141, so nothing represents
+the core density), and its three-hartree error is the fault of the corpus's
+recording of 2026-11-28, whose contractions were right (the paper route and
+PySCF's RI-JK agreed to 1e-8 on the same operands). On the contracted
+cc-pVTZ-DK, where the tight primitives sit inside contractions, the same set is
+within 0.4 mHa.
+
+**An interim of one day, for the record.** On 2026-12-07, before the paper's
+requirement was read, the basis was chosen by accuracy alone: PySCF's
+even-tempered generator (738 functions, the last row), the only candidate
+within 1e-5. It is right on the route and outside the plan's `naux/ao` range, so
+it was replaced the next day. Its recording and its variants stay on HPC2
+(`record-14399408`, `variants-14399623`) and nowhere else; nothing in this table
+or in `selection.csv` refers to them.
+
+**The J of the paper route is judged against the largest element of J.** The
+route forms `V^-1` explicitly, because that matrix is the corpus's
+`coulomb.metric`, and the rounding of an explicit inverse grows with the
+condition number of the metric. Measured on the reference system
+(`metric_check.py`, job 14404223): with the paper's basis, κ(V) = 3.7e9 and the
+route's J differs from the exact J of its own integrals by 1.0e-6 Ha, 5.6e-9 of
+its largest element; solving `V w = ρ` instead, by LU or by Cholesky, lands at
+1e-11, and PySCF's own J — which screens its three-center integrals — is the
+same with the screening off to the last digit, so the screening plays no part.
+The 1e-7 gate of the recordings is therefore applied to `max|ΔJ| / max|J|`,
+which leaves a margin of about twenty over the rounding and still catches any
+fault of the route by seven orders of magnitude; `max|ΔK|` stays absolute.
+
+**What the move changed.** The six corpora now share one set of extents: `o`
+50, `v` 302, `nso` 352 for the spinor routes and `o` 25, `v` 151 for the
+spatial ones, all on 176 spherical functions. With `naux` 470 the table comes
+out the same 126 rows as before the move (the generated basis had traded
+`complex_ri_ghf_gks/coulomb.matrix` for `pbc_r_ri_gw/sigma.green`; at 470 the
+row keeps its class). The RI-JK rows grow from at most 0.70 GiB on cc-pVTZ-DK
+to 1.11 GiB (`exchange.occupied_transform`), and
+`complex_jk_response/response.coulomb.matrix` from 6.59 to 14.30 GiB, from 290
+to 352 spinors. All stay tier 1: no row of the three corpora crosses the 48
+GiB line in either direction.
 
 The two-component description is a declared property of the suite, not an extent
 doubling: `o` and `v` count complex spinors and `nso` is twice the number of
 spherical basis functions. An AO-labelled index takes the integral space of the
 program that computes it: 185 for the X2CAMF corpora (DIRAC's Cartesian space,
-the one the rank was measured in) and 145 for the PySCF corpora. In the periodic
+the one the rank was measured in) and 176 for the PySCF corpora (PySCF's
+spherical space of the same basis). In the periodic
 suite `o` and `v` remain spatial Bloch orbitals per cell; `Nk` is call metadata,
 not a tensor extent.
 
@@ -347,29 +417,30 @@ measured at; it is an output of the system, not a rung class.
 
 The corpus's rows use the spatial family, `ao = o + v = 145`.
 
-### 4.2 Two-component molecular suite — two descriptions
+### 4.2 Two-component molecular suite — one basis, two programs
 
-The six molecular two-component corpora no longer share one basis. The three
-X2CAMF corpora run in DIRAC on Dyall's uncontracted valence triple-zeta set; the
-three PySCF corpora stay on the contracted cc-pVTZ-DK.
+The six molecular two-component corpora share one basis, Dyall's natively
+uncontracted valence double-zeta set `dyall.v2z` (the X2CAMF corpora since
+2026-12-01, the three PySCF corpora since 2026-12-08). The three X2CAMF corpora
+run in DIRAC 26.1, the three PySCF corpora in PySCF 2.14.0.
 
 | Quantity | X2CAMF corpora, DIRAC | GHF corpus, PySCF | SOMF and JK corpora, PySCF |
 |---|---|---|---|
 | Corpus | `cd_x2camf_ccsd`, `cd_x2camf_ccsd_t`, `cd_x2camf_eom_ccsd` | `complex_ri_ghf_gks` | `somf_cpscf`, `complex_jk_response` |
-| Basis | `dyall.v2z`, natively uncontracted | cc-pVTZ-DK, contracted | cc-pVTZ-DK, contracted |
-| Shells per atom | H 6s1p, C 10s6p1d, Br 15s11p7d | H 14, C 30, Br 43 functions | same |
-| Spherical functions | **176** | **145** | **145** |
-| Cartesian functions | 185 | 164 | 164 |
-| `nso` (spinors) = 2 × spherical | **352** | 290 | not used (spatial orbitals) |
-| `o` | **50** | 50 | 25 |
-| `v` | **302** | 240 | 120 |
-| `v/o` | 6.04 | 4.80 | 4.80 |
-| Kramers pairs | 176 | 145 | not used |
-| `ao`, extent of an AO-labelled index | **185** | 145 | 145 |
-| `naux`, CD rank at 1.0D-4 | **897** | — | — |
-| `naux`, cc-pVTZ-RI | — | 418 | not used |
-| `naux/ao` | 4.849 | 2.883 | — |
-| `naux/v` | 2.970 | 1.74 | — |
+| Basis | `dyall.v2z`, natively uncontracted | `dyall.v2z`, the same set | `dyall-v2z`, the same set |
+| Shells per atom | H 6s1p, C 10s6p1d, Br 15s11p7d | same | same |
+| Spherical functions | **176** | **176** | **176** |
+| Cartesian functions | 185 | 185 | 185 |
+| `nso` (spinors) = 2 × spherical | **352** | **352** | not used (spatial orbitals) |
+| `o` | **50** | **50** | **25** |
+| `v` | **302** | **302** | **151** |
+| `v/o` | 6.04 | 6.04 | 6.04 |
+| Kramers pairs | 176 | 176 | not used |
+| `ao`, extent of an AO-labelled index | **185** | **176** | **176** |
+| `naux`: CD rank at 1.0D-4 | **897** | — | — |
+| `naux`: fitting basis of RI-JK | — | **470**, `def2-universal-JKFIT` (the paper's ref. 22) | not used |
+| `naux/ao` | 4.849 | 2.670 | — |
+| `naux/v` | 2.970 | 1.556 | — |
 
 For the X2CAMF corpora DIRAC reports 185 orbitals in the symmetry basis, deletes
 9 of them by the spherical projection and none for linear dependence (smallest
@@ -380,10 +451,29 @@ vectors, see §4.3.
 The run: closed shell, 50 electrons, X2C with the molecular mean-field AMFI,
 SCF converged in 18 iterations to `E = −2682.023058065291 Ha`.
 
+The PySCF runs (2026-12-08, HPC2; the fork at `9afc83977`, which changes
+Python only, on the compiled libraries of PySCF 2.14.0). `nso = 352` follows
+from the spherical count and `ao = 176` is PySCF's spherical AO space. The
+RI-JK object of the corpus, `scf.GHF(mol).x2c().density_fit()` with the 470
+fitting functions, converged in 15 iterations to
+`E = −2682.0348088989 Ha`; the direct-integral spin-free X2C GHF in 15
+iterations to `E = −2682.0345170406 Ha`, 0.29 mHa below. The RHF of the SOMF
+route converged to
+`E = −2649.8540310212 Ha`, with `o` = 25 and `v` = 151. Each route was checked
+against PySCF's own implementation at these extents: the RI-JK paper route
+within 1.2e-6 (J, 6.3e-9 of its largest element; see §2 on the explicit `V^-1`)
+and 1.8e-10 (K) of PySCF's RI-JK at the same density; the J/K
+response route within 1.9e-14 (J) and 1.5e-13 (K); SOMF/CP-SCF within 1.3e-17,
+1.3e-18, 3.9e-15 and 4.2e-16 in its four checks. The PySCF SCF is spin-free
+X2C, the DIRAC SCF X2C with the AMFI spin–orbit term.
+
 `dyall.v3z` was the reference until 2026-12-01 (298 spherical / 324 Cartesian,
 `nso` 596, `o` 50, `v` 546, CD rank 1544, SCF 19 iterations to
 `E = −2682.083740028346 Ha`). Its recordings at `v` = 100, 150 and 236 remain,
-as the comparison set of the plan's 1.4.
+as the comparison set of the plan's 1.4. cc-pVTZ-DK was the basis of the three
+PySCF corpora until 2026-12-08: 145 spherical / 164 Cartesian functions,
+`nso` 290, `o` 50, `v` 240 for the spinor route and `o` 25, `v` 120 for the
+spatial ones, with 418 fitting functions of cc-pVTZ-RI.
 
 ### 4.3 Measured cost of obtaining the Cholesky rank
 
@@ -534,7 +624,7 @@ upper bound on the tier-2 rows of the selection table.
 | Suite | Reference | Pool rows | Tier 1, below 48 GiB | Tier 2, 48 GiB and above |
 |---|---|---|---|---|
 | Real | cc-pVTZ, `o=25 v=120 ao=145 naux=418` | 176 | 172 | **4** |
-| Two-component molecular | X2CAMF: `dyall.v2z`, `o=50 v=302 nso=352 ao=185`, CD rank 897; PySCF corpora: cc-pVTZ-DK | 101 | 94 | **7** |
+| Two-component molecular | `dyall.v2z` for all six corpora: `o=50 v=302 nso=352`, `ao=185` in DIRAC and `176` in PySCF, `o=25 v=151` for the spatial routes; `naux` 897 (CD rank) and 470 (RI-JK) | 101 | 94 | **7** |
 | Periodic | diamond, `o=4 v=54 ao=58 naux=168` | 69 | 69 | **0** |
 | Pool | | 346 | 335 | **11** |
 
@@ -589,7 +679,7 @@ over the full pool, tier 2 is **not** a redundant superset:
 | Suite | Classes in the pool | With a tier-1 member | **Only in tier 2** | Straddling the budget |
 |---|---|---|---|---|
 | Real | 52 | 49 | **3** (4 rows) | 0 |
-| Two-component molecular | 41 | 36 | **5** (7 rows) | 6 (7 of their rows over) |
+| Two-component molecular | 41 | 36 | **5** (7 rows) | 0 |
 
 **Every class found only in tier 2 has no member that fits 48 GiB**, so it
 cannot be recovered by a better tier-1 selection: the only rows that express it
@@ -689,14 +779,18 @@ compute time. The suite should measure exactly that, call overhead included.
 ## 6. Open items
 
 - **The selection table is built and is not final.** `corpus/selection/selection.csv`
-  (rebuilt 2026-12-01 for the `dyall.v2z` reference) selects 126 of the 346 pool
+  (rebuilt 2026-12-01 for the `dyall.v2z` reference of the X2CAMF corpora and
+  2026-12-08 for the three PySCF corpora) selects 126 of the 346 pool
   rows with no pair declared: 65 real (46 dominant, 19 signature) and 61 complex
   (48 dominant, 13 signature). Nine of them are tier 2, and five execution
   classes are recorded without a row. The move from `dyall.v3z` took one
   selected row out (`fmi.tau_oovv`, no longer dominant at the smaller `v`) and
   brought five in (`wmbej.cd_outer_m`, `ao.virtual_transform_e`,
-  `t2.ao_project_b`, `sigma2.foo`, `response.t3`). The verification in the
-  plan's 1.1 may still change the pool.
+  `t2.ao_project_b`, `sigma2.foo`, `response.t3`); the move of the PySCF
+  corpora to `dyall.v2z` leaves the selection unchanged, and the auxiliary
+  basis of the RI-JK corpus (the paper's `def2-universal-JKFIT`, 470) was
+  confirmed against the committed table row for row (§2).
+  The verification in the plan's 1.1 may still change the pool.
 - **One pool row is not a plain binary contraction.**
   `cd_x2camf_ccsd/fae.cd_outer_v` is written `fP,Pae->ae`: `f` occurs in the
   first operand only, so the row sums `f` inside that operand before it
@@ -714,7 +808,8 @@ compute time. The suite should measure exactly that, call overhead included.
   | `PQ,Q->P` | `df_tdhf/response.coulomb.metric` | `complex_ri_ghf_gks/coulomb.metric` |
 
   The last two are generic shapes of three indices or fewer. In the first the
-  complex extents are doubled (`o` 50 and `nso` 290 against `o` 25 and `ao` 145).
+  complex extents are doubled (`o` 50 and `nso` 352 against `o` 25 and `ao` 145)
+  and `naux` is 470 against 418.
   The one candidate that transcribes the same published equation on both sides,
   `ip_eomrccsd/I6.t1_oovv` with `cd_x2camf_eom_ccsd/i6.t1_oovv`, is kept on the
   real side only. Small sharing is accepted (decision of 2026-11-26), so nothing
@@ -740,33 +835,46 @@ compute time. The suite should measure exactly that, call overhead included.
   1181 spherical. When a CD rank from another program is compared with DIRAC's,
   the d and f scale of §4.3 has to be taken into account first.
 
-- **The PySCF relativistic corpora still run on cc-pVTZ-DK.** The owner's
-  principle is one basis and one system for every relativistic calculation, so
-  `complex_ri_ghf_gks`, `somf_cpscf` and `complex_jk_response` follow the
-  X2CAMF corpora to `dyall.v2z` unless that breaks what they measure. What the
-  move needs was read on 2026-12-07 and is in the four items below. Until the
-  move is made the two extent sets stay split (§2).
+- **The PySCF relativistic corpora run on `dyall.v2z` (2026-12-08).** The
+  owner's principle is one basis and one system for every relativistic
+  calculation, so `complex_ri_ghf_gks`, `somf_cpscf` and `complex_jk_response`
+  followed the X2CAMF corpora. The two extent sets are no longer split (§2).
 - **PySCF carries the same set as DIRAC.** Under the name `dyall-v2z` every
   exponent of H, C and Br is identical to DIRAC's file, and C₂H₃Br has 176
   spherical and 185 Cartesian functions there as well, with no linear
   dependence in the spherical space (smallest overlap eigenvalue 1.5e-3).
-- **Two of the three corpora move by re-running.** `somf_cpscf` and
-  `complex_jk_response` carry no auxiliary index: they need their reference
-  runs repeated on `dyall.v2z` (`o` = 25, `v` = 151, `ao` = 176) and nothing
-  more. No row of `somf_cpscf` is selected, so its basis does not reach the
-  selection table.
-- **`complex_ri_ghf_gks` needs an auxiliary basis** (`o` = 50, `v` = 302,
-  `nso` = 352, `ao` = 176). None is optimised for Dyall's sets. The
-  off-the-shelf candidates for this molecule count 418 functions (cc-pVTZ-RI,
-  today's), 455 (cc-pVTZ-JKFIT), 470 (def2-universal-JKFIT), 541
-  (aug-cc-pVTZ-RI) and 594 (aug-cc-pVTZ-JKFIT). Their error against exact J/K
-  is not measured; it decides which one is taken.
-- **What the move would cost the selection.** Rebuilt in memory with `naux` =
-  470, the table is the same 126 rows and none of the three corpora comes near
-  the 48 GiB line: their largest row is `complex_jk_response` at 14.3 GiB
-  (6.6 today). At `naux` = 541 the row `coulomb.matrix` of
-  `complex_ri_ghf_gks` leaves and `pbc_r_ri_gw/sigma.green` enters; the count
-  stays 126. The seed test's recordings of the reference system for this
-  corpus (`ghf_ri@c2h3br`) and the generator's extent entry for it
-  (`make_variants.py`) are made again on the new basis; its small-system cases
-  (HBr, water) are not affected.
+- **The two direct corpora moved by re-running.** `somf_cpscf` and
+  `complex_jk_response` carry no auxiliary index: their extents on `dyall-v2z`
+  are `ao` 176 and, for SOMF, `o` 25, `v` 151 (§4.2). No row of `somf_cpscf` is
+  selected; `complex_jk_response/response.coulomb.matrix` stays tier 1 at
+  14.30 GiB (6.59 on cc-pVTZ-DK).
+- **`complex_ri_ghf_gks` runs on the auxiliary basis its paper requires**,
+  `def2-universal-JKFIT` (Weigend 2008, the paper's ref. 22), 470 functions
+  (§2). On this uncontracted basis it leaves 5.6 % in the largest element of K
+  and 0.29 mHa in the SCF energy; its size puts `naux/ao` at 2.670, inside the
+  plan's range. PySCF's even-tempered generator, 738 functions, was an interim
+  of 2026-12-07 chosen by accuracy alone and is kept only on HPC2.
+- **The seed test's recording of this corpus's reference system is made
+  again.** `ghf_ri@c2h3br` on the paper's auxiliary basis: 7 rows, 1305 MiB,
+  the paper route within 4.1e-9 of PySCF's RI-JK in J (relative to its largest
+  element, §2) and 1.8e-10 in K (against 1.0e-8 and 4.7e-12 on cc-pVTZ-RI);
+  the generator's extent entry for it (`make_variants.py`) follows, and its
+  three timing cases are generated again from it (HPC2 job 14404237 and the
+  variants job after it). Its water case is not affected; its HBr case is the
+  item below.
+- **The f64 suite's DF reference is the defect the auxiliary-basis choice
+  removes elsewhere.** cc-pVTZ-RI (`naux` 418, §4.1) is the auxiliary basis of
+  the real RI corpora on C₂H₃Br, and it is a correlation-fitting set. Measured
+  on 2026-12-08 on the same system, RHF with direct integrals against RHF with
+  RI-JK: `E(RI) − E(direct)` is −2.44 Ha with cc-pVTZ-RI, +1.0e-4 Ha with
+  cc-pVTZ-JKFIT (455 functions) and +8.5e-5 Ha with def2-universal-JKFIT (470),
+  the kind of basis the two-component corpus's paper requires (§2). The water
+  fixtures of the corpus validations do not show it; the fault is the bromine
+  core. The real suite's extents are the owner's to change, so nothing is
+  changed here.
+- **The seed test's HBr case is right in kind and too small in zeta.** `ghf_ri@hbr`
+  (cc-pVDZ with cc-pVDZ-JKFIT, 194 functions) uses a JK-fitting set, as it
+  should, but that set has no g shell on bromine: the SCF is 0.674 Ha above the
+  direct X2C GHF, where `def2-universal-JKFIT` (284 functions) would be within
+  4e-5 Ha. The data are well-formed arrays from an SCF that is wrong by that
+  much; they are left as recorded for the owner to decide.
