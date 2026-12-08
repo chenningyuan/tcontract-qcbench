@@ -421,7 +421,7 @@ CASES = [
 ]
 DIMS = {'rihf@c2h3br': dict(nao=145, naux=418, nocc=25),
         'ghf_ri@c2h3br': dict(nao=176, naux=470, nocc=50),
-        'ghf_ri@hbr': dict(nao=32, naux=194, nocc=36),
+        'ghf_ri@hbr': dict(nao=32, naux=284, nocc=36),
         'somf@h2o': dict(nao=24, naux=116, nocc=10),
         'rccsd@h2o': dict(nao=24, naux=116, nocc=5),
         'rccsd@c2h3br': dict(nao=145, naux=418, nocc=25),
