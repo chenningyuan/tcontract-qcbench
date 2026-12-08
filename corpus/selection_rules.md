@@ -873,37 +873,61 @@ compute time. The suite should measure exactly that, call overhead included.
   14405695; the fidelity table, job 14405696), so the evidence of the plan
   page is one table from one machine.
 - **The real suite's auxiliary basis is its paper's, and it leaves 2.44 Ha on
-  C₂H₃Br (read on 2026-12-08).** cc-pVTZ-RI (`naux` 418, §4.1) is the
-  auxiliary basis the real RI corpora declare, and it is the one the RI-HF
-  corpus's paper pairs with cc-pVTZ: Barca et al. name `cc-pVTZ-RIFIT` from
-  the Basis Set Exchange, and that set and PySCF's `cc-pvtz-ri` are one basis,
-  shell for shell, for H, C and Br (418 functions here; HPC2 job 14405778). The
-  paper's molecules are light, where it reports errors below 100 μEh per atom.
-  On C₂H₃Br the bromine core makes the RI-JK SCF 2.44 Ha lower than the direct
-  one, with errors of 9.7 Ha in an element of J and 11.9 Ha in one of K
-  (largest elements 150 and 47), which the water fixtures of the corpus
-  validations cannot show. A JK-fitting set, the kind the two-component
-  corpus's paper requires (§2), brings it to +9.8e-5 Ha (`cc-pVTZ-JKFIT`, 455
-  functions) or +8.5e-5 Ha (`def2-universal-JKFIT`, 470). The declaration
-  follows the paper, so nothing is changed; whether the real suite's reference
-  SCF should be within 1e-4 Ha of the direct one, at another auxiliary basis
-  and another `naux`, is the owner's decision.
-- **The AO Cholesky vectors of the reference recording have a tail whose
-  products go denormal (read on 2026-12-08).** `input_chol_ao` of job 14250998
-  is the two operands of the selected rows `ao.eri_direct` and, through its
-  output, `ao.ladder` — both in the skipped AO block, so no recorded binary
-  holds it. It holds no denormal, but 544,936 of its 122.8 M elements (0.44 %;
-  1.7 % of its nonzero elements) lie below 2⁻⁵³⁷, the median of them at 2⁻⁷⁷³
-  and the smallest at 2⁻¹⁰²²: products of two of them are denormal or zero.
-  In the seed test, operands whose products go denormal everywhere made
-  tcontract 1.9–48× and TBLIS 1.6–69× slower; what the real tail costs is not
-  measured. Whether these two rows are generated with their tail and timed as
-  they are, is the owner's decision (plan 1.5). The DIRAC scope table had the
-  tail wrong until then: `scope_from_recording.py` squared the modulus, which
-  is zero below 2⁻⁵³⁷, counted what underflowed as denormal and left it out of
-  the quantiles. It is corrected and the tables of the seven recordings that
-  still have their files are written again (job 14406272): the entry of this
-  one file changed in each C₂H₃Br recording, the others to rounding only.
+  C₂H₃Br (read and rechecked on 2026-12-08; kept as declared).** cc-pVTZ-RI
+  (`naux` 418, §4.1) is the auxiliary basis the real RI corpora declare, and it
+  is the one the RI-HF corpus's paper pairs with cc-pVTZ: Barca et al. name
+  `cc-pVTZ-RIFIT` from the Basis Set Exchange, and that set and PySCF's
+  `cc-pvtz-ri` are one basis, shell for shell, for H, C and Br (418 functions
+  here; HPC2 job 14405778). The paper's molecules are light, where it reports
+  errors below 100 μEh per atom. On C₂H₃Br the bromine core makes the RI-JK SCF
+  2.440 Ha lower than the direct one, with errors of 9.66 Ha in an element of J
+  and 11.87 Ha in one of K (largest elements 150 and 47), which the water
+  fixtures of the corpus validations cannot show. A dedicated recheck on HPC2
+  (job 14411893) confirmed this is not a misuse or misread: a hand-built RI fit
+  reproduces PySCF's RI-JK to 5.9e-9 in J and 3.3e-10 in K (all 418 functions
+  kept, smallest metric eigenvalue 3.01e-5); splitting the density into core
+  and valence isolates the entire misfit to the bromine core (core density alone:
+  max|ΔJ| 9.70, max|ΔK| 11.56 vs valence alone 0.039, 0.312; first-order energy
+  error −2.44 Ha: core–core Coulomb −9.77, core–core exchange +6.84); and HBr
+  shows the same −2.441 Ha whereas C₂H₃Cl is +2.79e-3 Ha and C₂H₄ is −9.15e-5 Ha.
+  A JK-fitting set, the kind the two-component corpus's paper requires (§2),
+  brings it to +9.8e-5 Ha (`cc-pVTZ-JKFIT`, 455 functions) or +8.5e-5 Ha
+  (`def2-universal-JKFIT`, 470). Owner's decision (2026-12-08): keep the
+  declared auxiliary basis (`cc-pVTZ-RI`) as it follows the paper.
+- **The AO Cholesky vectors of the reference recording have an unscreened ERI
+  tail; the seed keeps one rule for every row (2026-12-08).**
+  `input_chol_ao` of job 14250998 is the two operands of the selected rows
+  `ao.eri_direct` and, through its output, `ao.ladder` — both in the skipped AO
+  block, so no recorded binary holds it. It holds no denormal, but 544,936 of
+  its 122.8 M elements (0.44 %; 1.7 % of its nonzero elements; 272,468 per spin
+  block across all 897 vectors) lie below 2⁻⁵³⁷, the median of them at 2⁻⁷⁷³
+  and the smallest at 2⁻¹⁰²¹·⁹⁶: products of two of them are denormal or zero
+  in standard IEEE arithmetic. Follow-up checks on HPC2 (jobs 14412056 and
+  14412215) establish that these are genuine two-electron repulsion integrals
+  produced by DIRAC's unscreened INTEREST/ExaCorr Cholesky code — not a
+  mapping, truncation or Fortran defect: all 382 tail elements of the first
+  vector match an independent unscreened McMurchie–Davidson formula to
+  ≤ 2.1e-12 relative, and 100 % of the 272,468 per-block tail entries are
+  two-atom pairs of tight `dyall.v2z` functions (`exp(−rexp·r²) ∈ [2⁻¹⁰²², 2⁻⁵³⁷]`),
+  which `libcint` screens to exact zero. The file itself has zero denormals
+  because `libtapp.so` (linked by `dirac.x`, built with `-Ofast`) carries
+  `set_fast_math` as a constructor (`ldmxcsr 0x8040`): a process that loads
+  it computes with FTZ and DAZ set on its main thread and on every thread it
+  creates afterwards (job 14412989), so inside DIRAC the products of these
+  elements are zero. Outside DIRAC, under IEEE arithmetic, the first binary
+  of the block, `ao.eri_direct` (`Pus,Pvr->uvsr`, the vectors as both
+  operands), would give a denormal result 8.0e6 times in its 1.68e13
+  multiplications (one in 2.1 million) and underflow to zero 4.5e8 times
+  (counted in job 14412989, not timed). In the seed test, operands whose
+  products go denormal everywhere made tcontract 1.9–48× and TBLIS 1.6–69×
+  slower. Owner's decision (2026-12-08): one seed rule for every row, no
+  exception for these two rows, and the tail is not kept in the generated
+  tensors. As implemented,
+  `corpus/seed_generator/make_variants.py` sets any drawn magnitude below
+  `FLOOR = 2⁻⁵¹¹` to `0.0`, while `scope.json` continues to record the real
+  quantiles faithfully. (The DIRAC scope script had squared the modulus and
+  hidden this tail until 2026-12-08; corrected and tables rewritten in job
+  14406272.)
 - **The seed test's HBr case is recorded again on the corpus's auxiliary
   basis (2026-12-08).** `ghf_ri@hbr`, the seed test's small two-component
   system, was recorded on 2026-11-28 with cc-pVDZ and `cc-pVDZ-JKFIT` (194
