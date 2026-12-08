@@ -177,9 +177,10 @@ within 0.4 mHa.
 requirement was read, the basis was chosen by accuracy alone: PySCF's
 even-tempered generator (738 functions, the last row), the only candidate
 within 1e-5. It is right on the route and outside the plan's `naux/ao` range, so
-it was replaced the next day. Its recording and its variants stay on HPC2
-(`record-14399408`, `variants-14399623`) and nowhere else; nothing in this table
-or in `selection.csv` refers to them.
+it was replaced the next day. Its recording and its variants were deleted from
+HPC2 on 2026-12-08 (jobs 14399408 and 14399623; their checksum lists are kept
+with the seed test); nothing in this table or in `selection.csv` referred to
+them.
 
 **The J of the paper route is judged against the largest element of J.** The
 route forms `V^-1` explicitly, because that matrix is the corpus's
@@ -834,6 +835,12 @@ compute time. The suite should measure exactly that, call overhead included.
   Cartesian space (`dyall.v2z`); the `dyall.v3z` counts were 1544 Cartesian /
   1181 spherical. When a CD rank from another program is compared with DIRAC's,
   the d and f scale of §4.3 has to be taken into account first.
+- **The Cholesky corpora are not held to the plan's `naux/ao` range
+  (2026-12-08).** The benchmark plan asks 2.2–3.8 of the declared auxiliary
+  basis (its §1.2, rule 1). A Cholesky-decomposed route has none: its rank is
+  fixed by the decomposition threshold the method declares. The X2CAMF
+  corpora's 897 vectors are 4.85 per Cartesian function and are reported as
+  they are; the plan carries the same narration now.
 
 - **The PySCF relativistic corpora run on `dyall.v2z` (2026-12-08).** The
   owner's principle is one basis and one system for every relativistic
@@ -853,28 +860,42 @@ compute time. The suite should measure exactly that, call overhead included.
   (§2). On this uncontracted basis it leaves 5.6 % in the largest element of K
   and 0.29 mHa in the SCF energy; its size puts `naux/ao` at 2.670, inside the
   plan's range. PySCF's even-tempered generator, 738 functions, was an interim
-  of 2026-12-07 chosen by accuracy alone and is kept only on HPC2.
+  of 2026-12-07 chosen by accuracy alone; its data were deleted on 2026-12-08.
 - **The seed test's recording of this corpus's reference system is made
   again.** `ghf_ri@c2h3br` on the paper's auxiliary basis: 7 rows, 1305 MiB,
   the paper route within 4.1e-9 of PySCF's RI-JK in J (relative to its largest
   element, §2) and 1.8e-10 in K (against 1.0e-8 and 4.7e-12 on cc-pVTZ-RI);
   the generator's extent entry for it (`make_variants.py`) follows, and its
-  three timing cases are generated again from it (HPC2 job 14404237 and the
-  variants job after it). Its water case is not affected; its HBr case is the
-  item below.
-- **The f64 suite's DF reference is the defect the auxiliary-basis choice
-  removes elsewhere.** cc-pVTZ-RI (`naux` 418, §4.1) is the auxiliary basis of
-  the real RI corpora on C₂H₃Br, and it is a correlation-fitting set. Measured
-  on 2026-12-08 on the same system, RHF with direct integrals against RHF with
-  RI-JK: `E(RI) − E(direct)` is −2.44 Ha with cc-pVTZ-RI, +1.0e-4 Ha with
-  cc-pVTZ-JKFIT (455 functions) and +8.5e-5 Ha with def2-universal-JKFIT (470),
-  the kind of basis the two-component corpus's paper requires (§2). The water
-  fixtures of the corpus validations do not show it; the fault is the bromine
-  core. The real suite's extents are the owner's to change, so nothing is
-  changed here.
-- **The seed test's HBr case is right in kind and too small in zeta.** `ghf_ri@hbr`
-  (cc-pVDZ with cc-pVDZ-JKFIT, 194 functions) uses a JK-fitting set, as it
-  should, but that set has no g shell on bromine: the SCF is 0.674 Ha above the
-  direct X2C GHF, where `def2-universal-JKFIT` (284 functions) would be within
-  4e-5 Ha. The data are well-formed arrays from an SCF that is wrong by that
-  much; they are left as recorded for the owner to decide.
+  three timing cases are generated again from it (HPC2 jobs 14404237 and
+  14404302). Its water case is not affected; its HBr case was recorded again
+  the same day (the item below). All twelve timing cases of the seed test were
+  then measured again on HPC2 (`script/seed-timing/`, jobs 14405652 and
+  14405695; the fidelity table, job 14405696), so the evidence of the plan
+  page is one table from one machine.
+- **The real suite's auxiliary basis is its paper's, and it leaves 2.44 Ha on
+  C₂H₃Br (read on 2026-12-08).** cc-pVTZ-RI (`naux` 418, §4.1) is the
+  auxiliary basis the real RI corpora declare, and it is the one the RI-HF
+  corpus's paper pairs with cc-pVTZ: Barca et al. name `cc-pVTZ-RIFIT` from
+  the Basis Set Exchange, and that set and PySCF's `cc-pvtz-ri` are one basis,
+  shell for shell, for H, C and Br (418 functions here; HPC2 job 14405778). The
+  paper's molecules are light, where it reports errors below 100 μEh per atom.
+  On C₂H₃Br the bromine core makes the RI-JK SCF 2.44 Ha lower than the direct
+  one, with errors of 9.7 Ha in an element of J and 11.9 Ha in one of K
+  (largest elements 150 and 47), which the water fixtures of the corpus
+  validations cannot show. A JK-fitting set, the kind the two-component
+  corpus's paper requires (§2), brings it to +9.8e-5 Ha (`cc-pVTZ-JKFIT`, 455
+  functions) or +8.5e-5 Ha (`def2-universal-JKFIT`, 470). The declaration
+  follows the paper, so nothing is changed; whether the real suite's reference
+  SCF should be within 1e-4 Ha of the direct one, at another auxiliary basis
+  and another `naux`, is the owner's decision.
+- **The seed test's HBr case is recorded again on the corpus's auxiliary
+  basis (2026-12-08).** `ghf_ri@hbr`, the seed test's small two-component
+  system, was recorded on 2026-11-28 with cc-pVDZ and `cc-pVDZ-JKFIT` (194
+  functions): a JK-fitting set, as it should be, but with no g shell on
+  bromine, which left the SCF 0.674 Ha above the direct X2C GHF. It is
+  recorded with `def2-universal-JKFIT` (284 functions) now, the set of the
+  corpus: 4.0e-5 Ha from the direct SCF (HPC2 job 14405608: 12 rows, 104 MiB,
+  the paper route within 7.9e-9 of PySCF's RI-JK in J relative to its largest
+  element and 3.4e-12 in K), and its timing case (T9) is generated again from
+  it (job 14405638). The orbital basis stays cc-pVDZ: the case is a small
+  fixture of the seed test, not a row of the corpus.
