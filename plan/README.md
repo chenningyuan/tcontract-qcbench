@@ -43,7 +43,7 @@ The main line. Target: both suites run on contractions whose shapes and values c
 
 ## Topic 3 · Transpose-heavy binary-contraction benchmarks
 
-- [ ] **[Transpose-heavy binary-contraction benchmarks](topic-3-transpose-heavy.md)** — needs nothing from Topic 1; it is built on `tcbench`, the TCCG bench in tcontract-rs. One knob is added there, the axis order of each tensor, with one new family, interleaved. Irregular extents come from the existing `--stress ragged`; TBLIS and TTGT are the references; correctness is the existing `verify`.
+- [ ] **[Transpose-heavy binary-contraction benchmarks](topic-3-transpose-heavy.md)** — needs nothing from Topic 1; it is built on `tcbench`, the TCCG bench in tcontract-rs. The knob is the axis order of each tensor, with base, reverse, grouped, canonical and interleaved families; the canonical grouped order is the aligned reference, TBLIS and TTGT run the same layout, and correctness is the existing `verify` plus a layout-invariance pass. The 16 MiB pilot is author-level; the **200 MiB pre-publish test plan** ([topic-3-200m-test.md](topic-3-200m-test.md)) decides whether/what to publish, and its **[Stage 3 decision memo](topic-3-200m-decision.md)** records the split (plan-ahead `abcijk`/`aqrs`, TBLIS-best-layout `ijkl`/`minl`, config-dependent `ij-ik-kj`). Only after that decision would a separate `tcbench-layout` suite be built, leaving the 49-case suite unchanged.
 
 ## Topic 4 · MO-based RI-AXK, whole Algorithm 1, blocked against unblocked
 
