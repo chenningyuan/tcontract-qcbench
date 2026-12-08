@@ -888,6 +888,22 @@ compute time. The suite should measure exactly that, call overhead included.
   follows the paper, so nothing is changed; whether the real suite's reference
   SCF should be within 1e-4 Ha of the direct one, at another auxiliary basis
   and another `naux`, is the owner's decision.
+- **The AO Cholesky vectors of the reference recording have a tail whose
+  products go denormal (read on 2026-12-08).** `input_chol_ao` of job 14250998
+  is the two operands of the selected rows `ao.eri_direct` and, through its
+  output, `ao.ladder` — both in the skipped AO block, so no recorded binary
+  holds it. It holds no denormal, but 544,936 of its 122.8 M elements (0.44 %;
+  1.7 % of its nonzero elements) lie below 2⁻⁵³⁷, the median of them at 2⁻⁷⁷³
+  and the smallest at 2⁻¹⁰²²: products of two of them are denormal or zero.
+  In the seed test, operands whose products go denormal everywhere made
+  tcontract 1.9–48× and TBLIS 1.6–69× slower; what the real tail costs is not
+  measured. Whether these two rows are generated with their tail and timed as
+  they are, is the owner's decision (plan 1.5). The DIRAC scope table had the
+  tail wrong until then: `scope_from_recording.py` squared the modulus, which
+  is zero below 2⁻⁵³⁷, counted what underflowed as denormal and left it out of
+  the quantiles. It is corrected and the tables of the seven recordings that
+  still have their files are written again (job 14406272): the entry of this
+  one file changed in each C₂H₃Br recording, the others to rounding only.
 - **The seed test's HBr case is recorded again on the corpus's auxiliary
   basis (2026-12-08).** `ghf_ri@hbr`, the seed test's small two-component
   system, was recorded on 2026-11-28 with cc-pVDZ and `cc-pVDZ-JKFIT` (194
