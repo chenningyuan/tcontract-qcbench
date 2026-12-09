@@ -20,7 +20,8 @@ sys.path.insert(0, str(COMMON))
 from periodic_reference import make_reference, maxdiff
 
 AXIS_DOMAINS = {**{x: 'o' for x in 'ij'}, **{x: 'v' for x in 'ab'},
-                **{x: 'ao' for x in 'mn'}, **{x: 'naux' for x in 'PQR'}}
+                **{x: 'ao' for x in 'mn'}, **{x: 'naux' for x in 'PQR'},
+                'r': 'nk', 's': 'nk'}
 
 
 def reference_factors(cell, mf, naux):
@@ -70,13 +71,13 @@ def expected_call_counts(nkpts):
     counts = {case_id: 2 * nkpts**2 for case_id, case in paper_krbse.CASES.items()
               if case.corpus == paper_krbse.AO2MO_CORPUS}
     counts.update({
-        'response.static': nkpts**2,
+        'response.static': nkpts,
         'screened.left': nkpts,
         'screened.right': nkpts,
-        'bse.coulomb': nkpts**2,
-        'bse.screened_left': nkpts**2,
+        'bse.coulomb': 1,
+        'bse.screened_left': nkpts,
         'bse.screened': nkpts**2,
-        'bse.sigma': nkpts**2,
+        'bse.sigma': 1,
     })
     return counts
 
@@ -157,7 +158,8 @@ def main():
     nocc = cell.nelectron // 2
     nvir = mf.mo_coeff[0].shape[1] - nocc
     naux = factors.shape[2]
-    dimensions = {'o': nocc, 'v': nvir, 'ao': mf.mo_coeff[0].shape[1], 'naux': naux}
+    dimensions = {'o': nocc, 'v': nvir, 'ao': mf.mo_coeff[0].shape[1],
+                  'naux': naux, 'nk': len(mf.kpts)}
     route = paper_krbse.KRBSE(mf)
     expected_counts = expected_call_counts(route.nkpts)
     rng = np.random.default_rng(20261101)

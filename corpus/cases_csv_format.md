@@ -169,17 +169,26 @@ The standard vocabulary:
 - `naux` — auxiliary (RI/DF/CD) dimension. The flavor — fitted auxiliary
   basis vs. Cholesky rank — is physics the `CORPUS.md` names explicitly; it
   never changes the column or its counting.
+- `nk` — crystal-momentum (k-point mesh) dimension in periodic corpora, extent
+  `Nk` (`nk = 27` for the 3×3×3 diamond reference). Under the **conserved-sector
+  algebraic-reuse rule (Rule 2A)**, a periodic corpus first factors out its
+  minimal conserved momentum channel (transfer momentum `q` or pair momentum
+  `Q`) as call metadata so no `kconserv` indirection or structural zero enters
+  the einsum; any remaining direct momentum index whose GEMM role is
+  **contracted (`K`)** or **operand-reusing free (`M`/`N`)** — and whose
+  multi-k operand is realized by the route — enters `equation` with domain `nk`
+  (labels `r,s,t` by convention) and an `nk_exponent` column in the extent
+  block. Pure-batch (`B`) momentum indices and conserved channel/outer momenta
+  remain call metadata.
 - `g` — **forbidden.** No corpus declares a `g` domain and no `cases.csv`
   carries a `g_exponent` column. The letter was historically used for two
-  different things, and both now have a canonical home: momentum/k-point
-  counts are **call metadata**, never an extent (they enter a row only
-  through `coefficient` normalization monomials and `CORPUS.md`, not
-  `macs`/`degree`); general-MO indices ride `ao`, which is exact for the
+  different things, and both now have a canonical home: momentum indices that
+  enter a contraction use the explicit `nk` domain above (while outer/channel
+  and pure-batch momentum loops remain call metadata entering only through
+  `coefficient` normalization monomials, call-multiplicity tables, and
+  `CORPUS.md`), and general-MO indices ride `ao`, which is exact for the
   full-MO routes (`nmo = o+v = nao` per k point — the `cd_ri_ao2mo_corpus`
-  and G0W0 precedents). A future corpus whose paper genuinely carries a
-  momentum tensor index declares a new, explicitly named domain (with extent
-  formula and `CORPUS.md` entry, per the §6.4 declaration discipline) — it
-  does not revive `g`.
+  and G0W0 precedents). Do not revive `g`.
 - `component` — fixed extent 3 (Cartesian spin–orbit/response components).
   Special: it appears in shapes but is **excluded** from `macs`, `degree`, and
   the exponent columns — it is a fixed-size tag, not a scaling dimension.
@@ -209,8 +218,8 @@ silently is forbidden — a spinor-sized basis is expressed by the `nso`
 domain, never by mentally reading `ao` as `2*ao`.
 
 Letters are assigned per corpus by convention (`i,j,k,l,m,n` occupied;
-`a,b,c,d,e,f` virtual; `u,v,x,y` external; `P,Q` auxiliary; `r,s` k-points;
-`x,y` sometimes components) — but **conventions are documentation, not
+`a,b,c,d,e,f` virtual; `u,v,x,y` external; `P,Q` auxiliary; `r,s,t` k-points
+of domain `nk`; `x,y` sometimes components) — but **conventions are documentation, not
 semantics**: any letter may carry any domain, `index_domains` is what counts,
 and uppercase is *not* reserved for packed labels (the complex
 `cd_ri_ao2mo_corpus` uses `P` for `naux`, while `rccsd_corpus` uses `P,Q,R`
@@ -394,10 +403,12 @@ in the shared builder module, in `CORPUS.md`, and the lint carries the map.
 
 The CSV itself is dtype-blind (§1.4); complexness shows up only as:
 
-- **Domains**: `component` (fixed 3, excluded from counts) and `nso`
-  (spinor-AO affine domain, extent `2*ao`, counting as `ao^1` — §3) are the
-  complex-specific extent vocabulary; k-point/momentum multiplicity is never
-  an extent (`g` is forbidden — §3), and general MOs ride `ao`. Each corpus
+- **Domains**: `component` (fixed 3, excluded from counts), `nso`
+  (spinor-AO affine domain, extent `2*ao`, counting as `ao^1` — §3), and `nk`
+  (periodic k-point extent for contracted/`K` and operand-reusing free `M`/`N`
+  momentum axes under Rule 2A — §3) are the complex-specific extent vocabulary;
+  `g` remains forbidden (§3), outer/channel and pure-batch momentum loops stay
+  call metadata, and general MOs ride `ao`. Each corpus
   also states its orbital family (§3): spatial `ao = o + v` or spinor
   `o + v = 2*ao` — the factor of two for 2-component bases is a declared
   domain/relation, never a silent extent doubling.

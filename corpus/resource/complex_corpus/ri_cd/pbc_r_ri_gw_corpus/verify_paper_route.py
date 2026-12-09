@@ -42,10 +42,12 @@ def case_expectations(dimensions):
         'P': dimensions['naux'], 'Q': dimensions['naux'],
         'i': dimensions['o'], 'j': dimensions['o'],
         'a': dimensions['v'], 'b': dimensions['v'],
+        'r': dimensions['nk'],
         **{label: dimensions['ao'] for label in 'mnpql'},
     }
     domain_sizes = {'naux': dimensions['naux'], 'o': dimensions['o'],
-                    'v': dimensions['v'], 'ao': dimensions['ao']}
+                    'v': dimensions['v'], 'ao': dimensions['ao'],
+                    'nk': dimensions['nk']}
     expected = {}
     for row in rows:
         case_id = row['case_id']
@@ -82,11 +84,11 @@ def expected_call_counts(nkpts, nw):
         'ao2mo.ov_right': 2 * nkpts**2,
         'ao2mo.vo_right': nkpts**2,
         'ao2mo.vv_right': nkpts**2,
-        'response.polarizability': nkpts**2 * nw,
-        'screened.left': nkpts**2 * nw,
+        'response.polarizability': nkpts * nw,
+        'screened.left': nkpts * nw,
         'sigma.contract': nkpts**2 * nw,
         'sigma.green': nkpts**2 * nw * (nw + 1),
-        'sigma.exchange': nkpts**2,
+        'sigma.exchange': nkpts,
     }
     assert set(counts) == set(paper_krgw_ac.CASES)
     return counts
@@ -128,7 +130,8 @@ def main():
     nkpts = len(mf.kpts)
     nocc = cell.nelectron // 2
     dimensions = {'o': nocc, 'v': mf.mo_coeff[0].shape[1] - nocc,
-                  'ao': mf.mo_coeff[0].shape[1], 'naux': factors.shape[2]}
+                  'ao': mf.mo_coeff[0].shape[1], 'naux': factors.shape[2],
+                  'nk': nkpts}
     case_rows, expectations = case_expectations(dimensions)
     native_gw = make_gw(mf, 'pyscf')
     native_gw.kernel()

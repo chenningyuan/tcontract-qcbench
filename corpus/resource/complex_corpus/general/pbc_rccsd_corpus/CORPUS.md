@@ -59,60 +59,66 @@ ladder in Eq. (36) is intentional: it must not receive an extra `P(ia,jb)`.
 The CSV retains `ao` and `naux` exponent columns for schema compatibility;
 both are zero. Extent relation (spatial family, spec §3): `ao = o + v` per
 unit cell — no row carries `ao`/`naux` letters, so the relation exists only
-for extent resolution. Momentum tuples are call metadata, not tensor indices. ERIs and T2
-use the paper's `K^-1` scaling; T1 and Fock terms use `K^0`. Energy coefficients
-contain the final `1/Nk`, while other coefficients follow the paper's printed
-intermediate and residual equations.
+for extent resolution. Under spec §3 Rule 2A, contracted (`K`) and
+operand-reusing (`M`/`N`) crystal-momentum axes enter the binary with labels
+`r, s, t` and domain `nk` (trailing `nk_exponent` column), while conserved
+pp/ph channel momenta (`Q`/`q`), outer uncoupled momenta, and pure-batch (`B`)
+loops (`lki.fock_t1`, `lac.fock_t1`, `t1.fock_t1t1`, `t1.fvv`, `t1.foo`) remain
+call metadata. ERIs and T2 use the paper's `K^-1` scaling; T1 and Fock terms
+use `K^0`. Energy coefficients contain the final `1/Nk`, while other
+coefficients follow the paper's printed intermediate and residual equations.
 
 ## Scaling and ordering
 
-MACs are products of distinct per-cell spatial-orbital extents. Momentum
-multiplicities and normalization factors do not add tensor extents. Cases are
-sorted by degree, occupied exponent, auxiliary exponent, and AO exponent. Exact
-`macs` expressions are authoritative; no timing benchmark was run.
+MACs are products of distinct extents in one binary (including `nk` factors
+where Rule 2A folds momentum indices into the contraction). Remaining outer
+momentum multiplicities and normalization factors do not add tensor extents.
+Cases are sorted by degree, occupied exponent, auxiliary exponent, and AO
+exponent. Exact `macs` expressions are authoritative; no timing benchmark was
+run.
 
 | Seq | Case | Stage | Source | Bare binary | Pair extents | Exact MACs | Ref. MACs | Coeff. |
 |---:|---|---|---|---|---|---|---:|---:|
-| 1 | `t2.vvvv` | T2 | HPTB2004(36) | `abcd,ijcd->ijab` | — | `o^2*v^4` | `20736` | +1 |
-| 2 | `t2.wvoov_exchange` | T2 | HPTB2004(36) | `akic,kjbc->ijab` | — | `o^3*v^3` | `13824` | -1 |
-| 3 | `t2.wvoov_wvovo` | T2 | HPTB2004(36) | `akic,kjcb->ijab` | — | `o^3*v^3` | `13824` | +1 |
-| 4 | `t2.wvovo_exchange` | T2 | HPTB2004(36) | `bkci,kjac->ijab` | — | `o^3*v^3` | `13824` | -1 |
-| 5 | `wvoov.exchange` | intermediate | HPTB2004(44) | `klcd,ilad->akic` | — | `o^3*v^3` | `13824` | +1/2 |
-| 6 | `wvoov.tau` | intermediate | HPTB2004(44) | `klcd,liad->akic` | — | `o^3*v^3` | `13824` | -1/2 |
-| 7 | `wvovo.tau` | intermediate | HPTB2004(45) | `lkcd,liad->akci` | — | `o^3*v^3` | `13824` | -1/2 |
-| 8 | `t2.oooo` | T2 | HPTB2004(36) | `klij,klab->ijab` | — | `o^4*v^2` | `9216` | +1/2 |
-| 9 | `woooo.tau` | intermediate | HPTB2004(42) | `klcd,ijcd->klij` | — | `o^4*v^2` | `9216` | +1 |
-| 10 | `wvvvv.t1` | intermediate | HPTB2004(43) | `akcd,kb->abcd` | — | `o*v^4` | `5184` | -1 |
-| 11 | `fac.tau` | intermediate | HPTB2004(38) | `klcd,klad->ac` | — | `o^2*v^3` | `3456` | -1 |
-| 12 | `t1.svovv` | T1 | HPTB2004(35) | `akcd,ikcd->ia` | — | `o^2*v^3` | `3456` | +1 |
-| 13 | `t2.lvv` | T2 | HPTB2004(36) | `ac,ijcb->ijab` | — | `o^2*v^3` | `3456` | +1 |
-| 14 | `t2.virtual` | T2 | HPTB2004(36) | `abic,jc->ijab` | — | `o^2*v^3` | `3456` | +1 |
-| 15 | `t2.virtual_dress` | T2 | HPTB2004(36) | `kbic,ka->abic` | — | `o^2*v^3` | `3456` | -1 |
-| 16 | `wvoov.t1_virtual` | intermediate | HPTB2004(44) | `akdc,id->akic` | — | `o^2*v^3` | `3456` | +1 |
-| 17 | `wvovo.t1_virtual` | intermediate | HPTB2004(45) | `akcd,id->akci` | — | `o^2*v^3` | `3456` | +1 |
-| 18 | `fki.tau` | intermediate | HPTB2004(37) | `klcd,ilcd->ki` | — | `o^3*v^2` | `2304` | +1 |
-| 19 | `t1.sooov` | T1 | HPTB2004(35) | `klic,klac->ia` | — | `o^3*v^2` | `2304` | -1 |
-| 20 | `t2.loo` | T2 | HPTB2004(36) | `ki,kjab->ijab` | — | `o^3*v^2` | `2304` | -1 |
-| 21 | `t2.occupied` | T2 | HPTB2004(36) | `akij,kb->ijab` | — | `o^3*v^2` | `2304` | -1 |
-| 22 | `t2.occupied_dress` | T2 | HPTB2004(36) | `akic,jc->akij` | — | `o^3*v^2` | `2304` | +1 |
-| 23 | `wvoov.t1_occupied` | intermediate | HPTB2004(44) | `lkic,la->akic` | — | `o^3*v^2` | `2304` | -1 |
-| 24 | `wvovo.t1_occupied` | intermediate | HPTB2004(45) | `klic,la->akci` | — | `o^3*v^2` | `2304` | -1 |
-| 25 | `woooo.t1` | intermediate | HPTB2004(42) | `klic,jc->klij` | — | `o^4*v` | `1536` | +1 |
-| 26 | `lac.vovv` | intermediate | HPTB2004(41) | `akcd,kd->ac` | — | `o*v^3` | `864` | +1 |
-| 27 | `energy.w` | energy | HPTB2004(32) | `ijab,ijab->` | — | `o^2*v^2` | `576` | +1/Nk |
-| 28 | `fkc.t1` | intermediate | HPTB2004(39) | `klcd,ld->kc` | — | `o^2*v^2` | `576` | +1 |
-| 29 | `t1.fock_t1t1` | T1 | HPTB2004(35) | `kc,ikac->ia` | — | `o^2*v^2` | `576` | -2 |
-| 30 | `t1.fov_theta` | T1 | HPTB2004(35) | `kc,kica->ia` | — | `o^2*v^2` | `576` | +1 |
-| 31 | `t1.outer_so` | intermediate | HPTB2004(35) | `ka,lc->klac` | — | `o^2*v^2` | `576` | +1 |
-| 32 | `t1.outer_sv` | intermediate | HPTB2004(35) | `ic,kd->ikcd` | — | `o^2*v^2` | `576` | +1 |
-| 33 | `t1.w` | T1 | HPTB2004(35) | `akic,kc->ia` | — | `o^2*v^2` | `576` | +1 |
-| 34 | `tau.t1_outer` | intermediate | HPTB2004(32,35,36,42,44,45) | `ia,jb->ijab` | — | `o^2*v^2` | `576` | +1 |
-| 35 | `lki.w` | intermediate | HPTB2004(40) | `klic,lc->ki` | — | `o^3*v` | `384` | +1 |
-| 36 | `lac.fock_t1` | intermediate | HPTB2004(41) | `kc,ka->ac` | — | `o*v^2` | `144` | -1 |
-| 37 | `t1.fvv` | T1 | HPTB2004(35) | `ac,ic->ia` | — | `o*v^2` | `144` | +1 |
-| 38 | `lki.fock_t1` | intermediate | HPTB2004(40) | `kc,ic->ki` | — | `o^2*v` | `96` | +1 |
-| 39 | `t1.foo` | T1 | HPTB2004(35) | `ki,ka->ia` | — | `o^2*v` | `96` | -1 |
-| 40 | `energy.t1_fov` | energy | HPTB2004(32) | `ia,ia->` | — | `o*v` | `24` | +2/Nk |
+| 1 | `t2.vvvv` | T2 | HPTB2004(36) | `rsabcd,tsijcd->trijab` | — | `o^2*v^4*nk^3` | `2592` | +1 |
+| 2 | `t2.wvoov_exchange` | T2 | HPTB2004(36) | `rsakic,stkjbc->rtijab` | — | `o^3*v^3*nk^3` | `1728` | -1 |
+| 3 | `t2.wvoov_wvovo` | T2 | HPTB2004(36) | `rsakic,stkjcb->rtijab` | — | `o^3*v^3*nk^3` | `1728` | +1 |
+| 4 | `t2.wvovo_exchange` | T2 | HPTB2004(36) | `rsbkci,stkjac->rtijab` | — | `o^3*v^3*nk^3` | `1728` | -1 |
+| 5 | `wvoov.exchange` | intermediate | HPTB2004(44) | `rsklcd,stilad->trakic` | — | `o^3*v^3*nk^3` | `1728` | +1/2 |
+| 6 | `wvoov.tau` | intermediate | HPTB2004(44) | `rsklcd,stliad->trakic` | — | `o^3*v^3*nk^3` | `1728` | -1/2 |
+| 7 | `wvovo.tau` | intermediate | HPTB2004(45) | `rslkcd,stliad->trakci` | — | `o^3*v^3*nk^3` | `1728` | -1/2 |
+| 8 | `t2.oooo` | T2 | HPTB2004(36) | `rsklij,rtklab->stijab` | — | `o^4*v^2*nk^3` | `1152` | +1/2 |
+| 9 | `woooo.tau` | intermediate | HPTB2004(42) | `rtklcd,stijcd->rsklij` | — | `o^4*v^2*nk^3` | `1152` | +1 |
+| 10 | `wvvvv.t1` | intermediate | HPTB2004(43) | `rsakcd,kb->rsabcd` | — | `o*v^4*nk^2` | `648` | -1 |
+| 11 | `energy.w` | energy | HPTB2004(32) | `rstijab,rstijab->` | — | `o^2*v^2*nk^3` | `288` | +1/Nk |
+| 12 | `fac.tau` | intermediate | HPTB2004(38) | `rsklcd,rsklad->ac` | — | `o^2*v^3*nk^2` | `432` | -1 |
+| 13 | `t1.svovv` | T1 | HPTB2004(35) | `rsakcd,rsikcd->ia` | — | `o^2*v^3*nk^2` | `432` | +1 |
+| 14 | `t2.lvv` | T2 | HPTB2004(36) | `ac,rsijcb->rsijab` | — | `o^2*v^3*nk^2` | `432` | +1 |
+| 15 | `t2.virtual` | T2 | HPTB2004(36) | `rsabic,jc->rsijab` | — | `o^2*v^3*nk^2` | `432` | +1 |
+| 16 | `t2.virtual_dress` | T2 | HPTB2004(36) | `rskbic,ka->rsabic` | — | `o^2*v^3*nk^2` | `432` | -1 |
+| 17 | `wvoov.t1_virtual` | intermediate | HPTB2004(44) | `rsakdc,id->rsakic` | — | `o^2*v^3*nk^2` | `432` | +1 |
+| 18 | `wvovo.t1_virtual` | intermediate | HPTB2004(45) | `rsakcd,id->rsakci` | — | `o^2*v^3*nk^2` | `432` | +1 |
+| 19 | `fki.tau` | intermediate | HPTB2004(37) | `rsklcd,rsilcd->ki` | — | `o^3*v^2*nk^2` | `288` | +1 |
+| 20 | `t1.sooov` | T1 | HPTB2004(35) | `rsklic,rsklac->ia` | — | `o^3*v^2*nk^2` | `288` | -1 |
+| 21 | `t2.loo` | T2 | HPTB2004(36) | `ki,rskjab->rsijab` | — | `o^3*v^2*nk^2` | `288` | -1 |
+| 22 | `t2.occupied` | T2 | HPTB2004(36) | `rsakij,kb->rsijab` | — | `o^3*v^2*nk^2` | `288` | -1 |
+| 23 | `t2.occupied_dress` | T2 | HPTB2004(36) | `rsakic,jc->rsakij` | — | `o^3*v^2*nk^2` | `288` | +1 |
+| 24 | `wvoov.t1_occupied` | intermediate | HPTB2004(44) | `rslkic,la->rsakic` | — | `o^3*v^2*nk^2` | `288` | -1 |
+| 25 | `wvovo.t1_occupied` | intermediate | HPTB2004(45) | `rsklic,la->rsakci` | — | `o^3*v^2*nk^2` | `288` | -1 |
+| 26 | `woooo.t1` | intermediate | HPTB2004(42) | `rsklic,jc->rsklij` | — | `o^4*v*nk^2` | `192` | +1 |
+| 27 | `lac.vovv` | intermediate | HPTB2004(41) | `rsakcd,skd->rac` | — | `o*v^3*nk^2` | `216` | +1 |
+| 28 | `fkc.t1` | intermediate | HPTB2004(39) | `rsklcd,sld->rkc` | — | `o^2*v^2*nk^2` | `144` | +1 |
+| 29 | `t1.fov_theta` | T1 | HPTB2004(35) | `rkc,srkica->sia` | — | `o^2*v^2*nk^2` | `144` | +1 |
+| 30 | `t1.outer_so` | intermediate | HPTB2004(35) | `rka,slc->rsklac` | — | `o^2*v^2*nk^2` | `144` | +1 |
+| 31 | `t1.outer_sv` | intermediate | HPTB2004(35) | `ric,skd->rsikcd` | — | `o^2*v^2*nk^2` | `144` | +1 |
+| 32 | `t1.w` | T1 | HPTB2004(35) | `rsakic,skc->ria` | — | `o^2*v^2*nk^2` | `144` | +1 |
+| 33 | `tau.t1_outer` | intermediate | HPTB2004(32,35,36,42,44,45) | `ria,sjb->rsijab` | — | `o^2*v^2*nk^2` | `144` | +1 |
+| 34 | `lki.w` | intermediate | HPTB2004(40) | `rsklic,slc->rki` | — | `o^3*v*nk^2` | `96` | +1 |
+| 35 | `t1.fock_t1t1` | T1 | HPTB2004(35) | `kc,ikac->ia` | — | `o^2*v^2` | `36` | -2 |
+| 36 | `energy.t1_fov` | energy | HPTB2004(32) | `ria,ria->` | — | `o*v*nk` | `12` | +2/Nk |
+| 37 | `lac.fock_t1` | intermediate | HPTB2004(41) | `kc,ka->ac` | — | `o*v^2` | `18` | -1 |
+| 38 | `t1.fvv` | T1 | HPTB2004(35) | `ac,ic->ia` | — | `o*v^2` | `18` | +1 |
+| 39 | `lki.fock_t1` | intermediate | HPTB2004(40) | `kc,ic->ki` | — | `o^2*v` | `12` | +1 |
+| 40 | `t1.foo` | T1 | HPTB2004(35) | `ki,ka->ia` | — | `o^2*v` | `12` | -1 |
 
 ## Numerical verification
 
@@ -127,17 +133,20 @@ The verifier uses deterministic, momentum-conserving complex closed-shell
 full-integral tensors with `o=2` occupied and `v=3` virtual spatial orbitals per
 k point. The opt-in `pyscf.pbc.cc.paper_kccsd_rhf` route on the
 `qcbench-pyscf-routes` fork is compared with native PySCF 2.14.0
-`kccsd_rhf.update_amps` at `Nk=1` and `Nk=2`, including off-diagonal momentum
-blocks. It also compares the real correlation energy with `kccsd_rhf.energy`.
-A newly created two-k-point recording captures and reloads all
-376 contractions covering all 40 cases.
+`kccsd_rhf.update_amps` at `Nk=1`, `Nk=2`, and `Nk=3` (non-self-inverse cyclic
+momentum group), including off-diagonal momentum blocks. It also compares the
+real correlation energy with `kccsd_rhf.energy`. A newly created two-k-point
+recording captures and reloads all 77 contractions
+covering all 40 cases.
 
-- Unit-weight T1/T2 update errors: 3.686287e-18, 7.208110e-18.
+- Unit-weight T1/T2 update errors: 3.686287e-18, 7.757919e-18.
 - Unit-weight real-energy error: 5.421011e-20 hartree.
-- Two-k-point T1/T2 update errors: 2.356114e-18, 3.604055e-18.
-- Two-k-point real-energy error: 2.168404e-19 hartree.
-- Reloaded recorded-binary error: 3.388132e-21.
-- Dimensions (`o`, `v`, `naux`, `Nk`): 4, 6, 0, 2.
+- Two-k-point T1/T2 update errors: 3.197133e-18, 5.204170e-18.
+- Two-k-point real-energy error: 0.000000e+00 hartree.
+- Three-k-point T1/T2 update errors: 2.909220e-18, 2.602085e-18.
+- Three-k-point real-energy error: 1.626303e-19 hartree.
+- Reloaded recorded-binary error: 2.731599e-20.
+- Dimensions (`o`, `v`, `naux`, `Nk`): 2, 3, 0, 2.
 - Native reference passed: `True` (energy criteria use the real part).
 - Fresh software-route recording passed: `True`.
 - Passed: `True` (requires both stages).

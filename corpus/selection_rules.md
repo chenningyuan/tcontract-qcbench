@@ -212,8 +212,14 @@ spherical basis functions. An AO-labelled index takes the integral space of the
 program that computes it: 185 for the X2CAMF corpora (DIRAC's Cartesian space,
 the one the rank was measured in) and 176 for the PySCF corpora (PySCF's
 spherical space of the same basis). In the periodic
-suite `o` and `v` remain spatial Bloch orbitals per cell; `Nk` is call metadata,
-not a tensor extent.
+suite `o` and `v` remain spatial Bloch orbitals per cell, and crystal momentum
+enters a contraction with domain `nk` (`Nk = 27` on the 3×3×3 Γ-centred mesh)
+under the conserved-sector algebraic-reuse rule (Rule 2A,
+[`cases_csv_format.md`](cases_csv_format.md) §3): momentum indices that are
+contracted (`K`) or give `Nk`-fold operand reuse (`M`/`N`) inside a conserved
+channel become explicit tensor axes (`r, s, t`), while conserved channel
+momenta and pure-batch (`B`) momentum loops remain outer-loop call
+multiplicities (`calls` in §3.2, §4.4).
 
 For the periodic row, `gth-hf-rev` is the pseudopotential, not an auxiliary
 basis. The auxiliary basis is ccGTO's `normal` fit set. The periodic reference
@@ -256,19 +262,24 @@ and the extents of §4.
 
 An extent is the label's domain at the reference shape: a packed pair domain by
 its formula, so `vroot` is `v(v − 1)/2`; `nso` as §2 gives it, which for the
-X2CAMF corpora is not twice `ao`; `component` as 3. `component` counts in the
-MACs here, although the `macs` column of `cases.csv` leaves it out, because the
-contraction performs that arithmetic. A periodic row is costed per call; the
-number of calls is call metadata (§4.4), recorded beside the cost when it is
-known and not part of a share.
+X2CAMF corpora is not twice `ao`; `nk` as 27 for the 3×3×3 periodic mesh where
+Rule 2A folds crystal momentum into the binary; `component` as 3. `component`
+counts in the MACs here, although the `macs` column of `cases.csv` leaves it
+out, because the contraction performs that arithmetic. A periodic row's `macs`,
+`footprint` and `peak` are costed **per call** (one execution of the binary
+contraction), while the remaining outer-loop call multiplicity `calls` (§4.4) is
+recorded beside them and weights the method shares in §3.2.
 
 ### 3.2 Step 2 — Weights
 
-Within each method, every pool row gets two shares of the method's cost:
+Within each method, every pool row gets two shares of the method's total cost,
+weighted by its outer-loop call multiplicity `calls` (`1` for non-periodic
+corpora; exact route multiplicity at `Nk = 27`, `Nw = 100` for periodic
+corpora, §4.4):
 
-- **work share** — the row's MACs divided by the method's total MACs;
-- **footprint share** — the row's footprint divided by the method's total
-  footprint.
+- **work share** — `calls × macs` divided by the method's total `sum(calls × macs)`;
+- **footprint share** — `calls × footprint` divided by the method's total
+  `sum(calls × footprint)`.
 
 Both are kept because they rank rows differently. In the previous campaign's
 measured cells, 9 of 72 real and 21 of 105 complex cells had a MAC share below a
@@ -377,7 +388,8 @@ so no second table is kept. Every pool row has a line, selected or not:
 | `entry_reason` | Every step that took the row: `paired`, `dominant`, `signature`. Empty on a row that is not selected. |
 | `represented_by` | For a row that is not selected while another member of its family is: that member |
 | `pair`, `owner` | The pair's id and canonical owner, on the rows of a pair |
-| `work_share`, `footprint_share` | Step 2, in percent of the method's total |
+| `calls` | Outer-loop call multiplicity per method step (`1` for non-periodic corpora; exact `Nk = 27` / `Nw = 100` route multiplicity for periodic corpora, §4.4) |
+| `work_share`, `footprint_share` | Step 2, in percent of the method's call-weighted total |
 | `macs`, `m`, `n`, `k`, `batch` | Step 1: the MACs, the two GEMM sides, the contracted side and the batch extent, in elements |
 | `a`, `b`, `c`, `footprint`, `peak` | Step 1, in bytes |
 | `intensity` | MACs per byte of footprint |
@@ -603,17 +615,35 @@ integrals in `pbc_rccsd_corpus` and `pbc_rccsd_t_corpus` use no auxiliary basis
 and therefore record `naux = 0`. The fit-basis size is not copied into the
 direct rows.
 
-The k-point mesh is an execution multiplicity, not an extra tensor axis. The
-same `(ao, o, v, naux)` extents apply per k point; the cost table records the
-number of momentum sectors separately.
+Under **Rule 2A** ([`cases_csv_format.md`](cases_csv_format.md) §3), contracted
+(`K`) and operand-reusing (`M`/`N`) momentum axes inside a conserved momentum
+sector enter the binary with domain `nk = 27` (labels `r, s, t`). Remaining
+conserved channel momenta (`Q`/`q`), uncoupled outer momenta, pure-batch (`B`)
+k-loops (`cd_ri_ao2mo_corpus`, `pbc_rccsd_t_corpus`, and pure-batch rows of
+GDF-HF/GW/BSE/CCSD), and GW imaginary-frequency loops (`Nw = 100`, PySCF
+`KRGWAC` default `nw = 100`, `nw_sigma = Nw + 1 = 101` under the verified
+`fullsigma=True, rdm=True` route contract) remain outer-loop call multiplicities
+(`calls` in `selection.csv`):
+
+- `cd_ri_ao2mo_corpus`: `Nk² = 729` calls per row (one full ordered-pair sweep).
+- `pbc_r_ri_gdf_hf_corpus`: `Nk = 27` for `density.occupied` and `exchange.matrix`; `1` for full-mesh `coulomb.*` and `energy.*`.
+- `pbc_r_ri_gw_corpus`: `Nk·Nw = 2,700` for `response.polarizability` and `screened.left`; `Nk²·Nw = 72,900` for `sigma.contract`; `Nk²·Nw·(Nw + 1) = 7,362,900` for `sigma.green`; `Nk = 27` for `sigma.exchange`.
+- `pbc_r_ri_bse_corpus`: `Nk = 27` for `response.static`, `screened.left`, `screened.right`, and `bse.screened_left`; `Nk² = 729` for `bse.screened`; `1` for `bse.coulomb` and `bse.sigma`.
+- `pbc_rccsd_corpus`: `4` for `tau.t1_outer`; `2·Nk = 54` for `woooo.t1` and `wvvvv.t1`; `1` for the 9 full-mesh contractions (`fkc.t1`, `lki.w`, `lac.vovv`, `energy.w`, `energy.t1_fov`, `t1.outer_sv`, `t1.outer_so`, `t1.fov_theta`, `t1.w`); `Nk = 27` for the remaining 28 channel- or single-k-loop contractions.
+- `pbc_rccsd_t_corpus`: exact `paper_kccsd_t_rhf` counts on the 3×3×3 Γ-centred mesh (`ℤ₃³`): `90,661,356` each for `T.connected.virtual` and `T.connected.occupied`, `591,948` for `T.disconnected`, and `2,663,766` for `T.energy.pw_rw`.
+
+Per-call `macs`, `footprint`, and `peak` keep the exact single-contraction cost
+benchmarked by a tensor library, while `calls` weights `work_share` and
+`footprint_share` in §3.2 so method shares reflect real periodic workloads.
 
 Reference run: PySCF 2.14.0, ASE 3.29.0, on `ps`, 2026-11-24. Driver:
 `/home/ningyuan/projects/t4a_bench/calculation/diamond_333_reference.py`;
 output: `diamond_333_direct-20261124T072529Z.log`. The KRHF/GDF SCF
 (`exxdiv=None`) converged to `E = −10.121773462522 Ha` per cell.
 SCF took 12.98 s on 16 threads; process wall time was 1:18.98 and peak RSS was
-3.970 GiB. At these extents a dense c64 `v⁴` tensor is 0.1267 GiB, an `o³v³`
-tensor is 0.1502 GiB, and the full-`Nk²` GDF-factor upper bound is 6.139 GiB.
+3.970 GiB. At these extents a single-sector c64 `v⁴` tensor is 0.1267 GiB, an
+`Nk²·v⁴` `Q`-sector virtual tensor (`W_vvvv`) is 92.37 GiB, an `o³v³` tensor is
+0.1502 GiB, and the full-`Nk²` GDF-factor upper bound is 6.139 GiB.
 These are operand sizes, not the `A + B + 2C` tier quantity of §3.7.
 
 ### 4.5 Tier composition
@@ -626,13 +656,14 @@ upper bound on the tier-2 rows of the selection table.
 |---|---|---|---|---|
 | Real | cc-pVTZ, `o=25 v=120 ao=145 naux=418` | 176 | 172 | **4** |
 | Two-component molecular | `dyall.v2z` for all six corpora: `o=50 v=302 nso=352`, `ao=185` in DIRAC and `176` in PySCF, `o=25 v=151` for the spatial routes; `naux` 897 (CD rank) and 470 (RI-JK) | 101 | 94 | **7** |
-| Periodic | diamond, `o=4 v=54 ao=58 naux=168` | 69 | 69 | **0** |
-| Pool | | 346 | 335 | **11** |
+| Periodic | diamond, `o=4 v=54 ao=58 naux=168 nk=27` (Rule 2A) | 69 | 67 | **2** |
+| Pool | | 346 | 333 | **13** |
 
 The largest row under budget is 13.17 GiB in the real suite
 (`ccsd_gradient/gamma.ao_dot`), 44.44 GiB in the two-component molecular suite
 (`cd_x2camf_eom_ccsd/i7.t1_oovv`, 93 % of the budget; 4 molecular rows lie
-between 24 and 48 GiB) and 0.31 GiB in the periodic suite.
+between 24 and 48 GiB) and 27.37 GiB in the periodic suite
+(`pbc_rccsd/energy.w`, full-mesh `rstijab,rstijab->` dot product).
 
 On `dyall.v3z`, the reference until 2026-12-01, 14 molecular rows were over
 budget; seven of them were the price of the uncontracted triple-zeta virtual
@@ -672,6 +703,18 @@ the declared rank 897 and stay over the line for any rank that keeps the CD
 threshold's accuracy. Nor does the AO convention: with the spherical pair the
 set is the same.
 
+**Periodic suite, the 2 rows over budget.** Under Rule 2A (`nk = 27`), the two
+full-virtual `Q`-sector contractions of `pbc_rccsd_corpus` cross 48 GiB because
+they hold an `Nk²·v⁴` (`27² × 54⁴`, 92.37 GiB) `W_vvvv` sector:
+
+| Peak | Corpus | Case | Why |
+|---|---|---|---|
+| 191.6 GiB | `pbc_rccsd` | `wvvvv.t1` | writes the `Nk²·v⁴` `rsabcd` sector (`2C = 184.7 GiB`) |
+| 93.9 GiB | `pbc_rccsd` | `t2.vvvv` | reads the `Nk²·v⁴` `rsabcd` sector (`A = 92.4 GiB`) |
+
+Every other periodic row stays below 48 GiB (the next largest is
+`pbc_rccsd/energy.w` at 27.37 GiB).
+
 ### 4.6 Tier 2 carries execution classes that tier 1 lacks
 
 Counting by the §1 execution class (GEMM-side fusion, shape kind, batch, packed)
@@ -681,6 +724,16 @@ over the full pool, tier 2 is **not** a redundant superset:
 |---|---|---|---|---|
 | Real | 52 | 49 | **3** (4 rows) | 0 |
 | Two-component molecular | 41 | 36 | **5** (7 rows) | 0 |
+| Periodic | 30 | 30 | **0** (0 rows) | 2 |
+
+The two periodic tier-2 rows (`pbc_rccsd/t2.vvvv` in `GEMM M3 N3 K3 blocks 3-3-3`
+and `pbc_rccsd/wvvvv.t1` in `GEMM M5 N1 K1 blocks 3-2-3`) straddle the budget:
+both classes also have tier-1 periodic members (`t2.wvoov_exchange` at 2.0 GiB;
+`t2.virtual_dress` at 14.2 GiB / `wvoov.t1_virtual` at 7.9 GiB). Across the full
+`c64` suite (62 classes total), 4 classes live only in tier 2 (6 rows, all
+`cd_x2camf_ccsd_t`) and 3 classes straddle the budget (`dot product M0 N0 K6`
+also pairs tier-1 `pbc_rccsd_t/T.energy.pw_rw` with tier-2
+`cd_x2camf_ccsd_t/T.energy.w_v`).
 
 **Every class found only in tier 2 has no member that fits 48 GiB**, so it
 cannot be recovered by a better tier-1 selection: the only rows that express it
@@ -735,26 +788,31 @@ Splitting `A + B + 2C` into its terms (f64 uses 8 B/element, c64 16):
 | Two-component | `T.energy.w_v` | 102 607.9 | 51 304.0 | 51 304.0 | 0.0 | **A and B** |
 | Two-component | `T.connected.cd_direct_inner` | 6 099.9 | 3.4 | 1.2 | 6 095.3 | **2C** |
 | Two-component | `T.connected.cd_exchange_inner` | 6 099.9 | 3.4 | 1.2 | 6 095.3 | **2C** |
+| Periodic | `pbc_rccsd/wvvvv.t1` | 191.6 | 6.8 | 0.0 | 184.7 | **2C** |
+| Periodic | `pbc_rccsd/t2.vvvv` | 93.9 | 92.4 | 0.5 | 1.0 | **A** |
 
 Two facts follow.
 
-**The `2C` rows are budget-limited by a decision, not by physics.** Five of the
-eleven peaks are the comparison copy of the output; `A` and `B` are small. If
-the second C is not required for a row, the row shrinks by roughly half, but no
-row comes near the 48 GiB line: `T.connected.virtual` drops to 201.5 GiB,
+**The `2C` rows are budget-limited by a decision, not by physics.** Six of the
+thirteen peaks (including `pbc_rccsd/wvvvv.t1`) are the comparison copy of the
+output; `A` and `B` are small. If the second C is not required for a row, the
+row shrinks by roughly half, but no row comes near the 48 GiB line:
+`pbc_rccsd/wvvvv.t1` drops to 99.2 GiB, `T.connected.virtual` to 201.5 GiB,
 `T.connected.cd_direct_outer` to 54 052 GiB. So dropping 2C does not move these
-rows by itself — it is the `ijkabc` and `jkabP` tensors that do.
+rows by itself — it is the `ijkabc`, `jkabP`, and `Nk²·v⁴` `W_vvvv` tensors
+that do.
 
-**The `A`/`B` rows cannot be helped by any budget.** `T.energy.root` and
-`T.energy.w_v` hold a whole amplitude tensor as an operand. There is no
-comparison-copy lever; the tensor itself is that large.
+**The `A`/`B` rows cannot be helped by any budget.** `T.energy.root`,
+`T.energy.w_v`, and `pbc_rccsd/t2.vvvv` hold a whole amplitude or `Q`-sector
+virtual-ladder tensor as an operand. There is no comparison-copy lever; the
+tensor itself is that large.
 
 ### 5.2 Rows in each tier
 
 | Tier | Peak (`A + B + 2C`) | Pool rows at the reference shape |
 |---|---|---|
-| **1** | **below 48 GiB** | 335: 172 real + 94 two-component molecular + 69 periodic |
-| **2** | **48 GiB and above** | 11: the 4 real `rccsd_t` rows (67–403 GiB) and 7 molecular (T) rows (6 100–105 656 GiB) |
+| **1** | **below 48 GiB** | 333: 172 real + 94 two-component molecular + 67 periodic |
+| **2** | **48 GiB and above** | 13: the 4 real `rccsd_t` rows (67–403 GiB), 7 molecular (T) rows (6 100–105 656 GiB), and 2 periodic `pbc_rccsd` virtual-ladder rows (94–192 GiB) |
 
 Tier 2 has no upper bound in this rule. Its rows span 67 GiB to 105 656 GiB at
 the reference shape, and each row's own peak is its memory requirement. A
@@ -764,33 +822,43 @@ reference shape of §2, and where it can run is a question for the plan's target
 
 ### 5.3 Periodic suite
 
-The diamond extents of §4.4 (`ao=58`, `o=4`, `v=54`, `naux=168`, `Nk=27`) give
-the whole periodic pool a peak **below 1 GiB**:
+Under Rule 2A at the diamond extents of §4.4 (`ao=58`, `o=4`, `v=54`,
+`naux=168`, `Nk=27`), the periodic pool spans both small pure-batch k-sector
+kernels and realistic multi-k conserved-sector contractions:
 
-| | Rows | Largest peak | Rows over 48 GiB |
+| | Rows | Largest tier-1 peak | Rows over 48 GiB |
 |---|---|---|---|
-| Periodic (all six corpora) | 69 | 0.31 GiB (`pbc_rccsd_t/T.connected.virtual`) | **none** |
+| Periodic (all six corpora) | 69 | 27.37 GiB (`pbc_rccsd/energy.w`) | **2** (`pbc_rccsd/wvvvv.t1` 191.6 GiB, `t2.vvvv` 93.9 GiB) |
 
-Every periodic row fits tier 1 with two orders of magnitude to spare, so the
-periodic suite is not a budget question. **The periodic reference is never
-enlarged.** A periodic calculation loops over the k points and does many small
-contractions; the large tensors are stored and small slices are taken out at
-compute time. The suite should measure exactly that, call overhead included.
+Sixty-seven of the 69 periodic pool rows (28 of the 30 selected periodic rows)
+fit tier 1, ranging from 2–30 MiB per-k / pure-batch kernels (`sigma.green`,
+`sigma.contract`, `bse.screened`, `cd_ri_ao2mo`) through 0.2–8 GiB fused
+k-sector contractions (`coulomb.*`, `screened.left`, `bse.coulomb`,
+`bse.sigma`, `t2.wvoov_exchange`, `t1.svovv`, `wvovo.t1_virtual`) up to
+27.37 GiB (`pbc_rccsd/energy.w`). Only the two full-virtual `Nk²·v⁴`
+contractions of `pbc_rccsd` cross into tier 2. **The periodic reference
+system itself is never enlarged:** the 3×3×3 diamond cell (`Nk=27`) stays fixed,
+and the cost table records both per-call cost and exact outer-loop call
+multiplicity (`calls`).
 
 ## 6. Open items
 
 - **The selection table is built and is not final.** `corpus/selection/selection.csv`
-  (rebuilt 2026-12-01 for the `dyall.v2z` reference of the X2CAMF corpora and
-  2026-12-08 for the three PySCF corpora) selects 126 of the 346 pool
-  rows with no pair declared: 65 real (46 dominant, 19 signature) and 61 complex
-  (48 dominant, 13 signature). Nine of them are tier 2, and five execution
-  classes are recorded without a row. The move from `dyall.v3z` took one
-  selected row out (`fmi.tau_oovv`, no longer dominant at the smaller `v`) and
-  brought five in (`wmbej.cd_outer_m`, `ao.virtual_transform_e`,
-  `t2.ao_project_b`, `sigma2.foo`, `response.t3`); the move of the PySCF
-  corpora to `dyall.v2z` leaves the selection unchanged, and the auxiliary
-  basis of the RI-JK corpus (the paper's `def2-universal-JKFIT`, 470) was
-  confirmed against the committed table row for row (§2).
+  (rebuilt 2026-12-01 for the `dyall.v2z` reference of the X2CAMF corpora,
+  2026-12-08 for the three PySCF corpora, and 2026-12-09 for periodic Rule 2A
+  plus call-multiplicity weighting) selects **135 of the 346 pool rows** with
+  no pair declared: **65 real** (46 dominant, 19 signature; 61 tier 1, 4 tier 2)
+  and **70 complex** (44 dominant, 26 signature; 63 tier 1, 7 tier 2). Eleven
+  selected rows are tier 2 (4 real `rccsd_t`, 5 molecular `cd_x2camf_ccsd_t`,
+  and 2 periodic `pbc_rccsd`), and six execution classes are recorded without a
+  row. Relative to the pre-Rule-2A table (126 rows), folding `nk = 27` into the
+  four modified periodic corpora and weighting periodic method shares by exact
+  outer-loop call counts (`calls`) adds 13 rows (8 periodic, 5 molecular
+  two-component signature rows uncovered when periodic rows moved to higher-rank
+  multi-k execution classes), drops 4 rows (`pbc_rccsd/t2.virtual`,
+  `pbc_rccsd/t1.outer_so`, `pbc_rccsd_t/T.energy.pw_rw`, and
+  `complex_ri_ghf_gks/coulomb.matrix`), and moves `pbc_rccsd/t2.vvvv` and
+  `pbc_rccsd/wvvvv.t1` from tier 1 to tier 2. The real suite is unchanged.
   The verification in the plan's 1.1 may still change the pool.
 - **One pool row is not a plain binary contraction.**
   `cd_x2camf_ccsd/fae.cd_outer_v` is written `fP,Pae->ae`: `f` occurs in the
@@ -821,11 +889,13 @@ compute time. The suite should measure exactly that, call overhead included.
 - **Where tier-2 rows run.** Tier 2 has no upper bound (§5.2), and its seven
   largest rows, all `cd_x2camf_ccsd_t`, need 6 100–105 656 GiB. Their host is
   the plan's target 1.5.
-- **Periodic loop representation.** The periodic rows stay at the diamond
-  reference. What is not decided is how the harness expresses the k loop: the
-  number of calls per recording and the slicing offsets into the stored tensors
-  are execution metadata and need a place in the cost table. Until the number of
-  calls is recorded, the shares of a periodic method rank its rows per call.
+- **Periodic loop representation (partially resolved 2026-12-09).** Under
+  Rule 2A (`cases_csv_format.md` §3), contracted and operand-reusing momentum
+  axes enter the binary contractions with domain `nk = 27`, and the remaining
+  outer-loop call counts are now recorded in `selection.csv`'s `calls` column
+  and weight periodic method shares (§3.2, §4.4). What remains open for the
+  benchmark harness is how slicing offsets into stored multi-k tensors are
+  expressed for the remaining pure-batch / channel-loop calls.
 - **Headroom above the largest tier-1 row.**
   `cd_x2camf_eom_ccsd/i7.t1_oovv` needs 44.44 GiB of the 48 GiB budget and
   three further molecular rows lie between 24 and 48 GiB. The harness's own
