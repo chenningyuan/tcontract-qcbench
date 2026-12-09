@@ -131,9 +131,13 @@ env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 - **`dimensions` must be present and correct** — the lint uses it as the
   reference-extent source for `macs_ref` (e.g. `{"o": 4, "v": 6, "nk": 2}`).
   If a verifier doesn't record it, add it. The dimensions must agree with the
-  corpus's stated orbital family (spec §3): a spinor-family corpus
-  (`o + v = 2*ao`) records its spinor `o`/`v` and `nso` where the domain is
-  declared (`nso = 2*ao` is checked), never the spatial halves.
+  corpus's stated orbital family at its verification extents (spec §3): a
+  spinor-family corpus (`o + v = nso`) records its spinor `o`/`v` and `nso`
+  where the domain is declared, never the spatial halves. The standard affine
+  map `nso = 2*ao` is checked when both are recorded. Where the selected
+  reference's scalar integral space differs from its spherical spinor parent,
+  the reference declaration records the two spaces separately; the X2CAMF
+  synthetic verification dimensions still satisfy the standard map.
 - A failure means: fix the transcription (equations, coefficient, index
   roles, conjugation) and rerun. Do not adjust tolerances; do not weaken the
   reference. If the paper itself is wrong (misprint), the corpus keeps the
@@ -189,8 +193,9 @@ domain or `g_exponent` column (spec §3); `degree` and
 `*_exponent` = base-domain counting (packed pairs count squared, affine
 domains count as their base power — `nso` → `ao^1`, never an `nso_exponent`
 column — components excluded); `macs` monomial in canonical order (affine
-names kept); `nso = 2*ao` consistency when `validation.json` records both;
-`packed` ⇔ `pair_extents` and
+names kept); standard affine `nso = 2*ao` consistency when `validation.json`
+records both (a separately declared Cartesian/spherical reference split is not
+an affine row-domain map); `packed` ⇔ `pair_extents` and
 `packed` → `packed_equation`/`macs_exact`; `np.einsum(equation, A, B)`
 actually runs at small extents and produces `C_shape`; `macs_ref` matches
 the product at the `validation.json` dimensions; `sequence` is 1..N and
@@ -240,10 +245,13 @@ Per corpus, confirm by reading (these are not lintable):
       any kept deviations, and a numerical-verification section whose
       maxdiffs match the current `validation.json`.
 - [ ] `CORPUS.md` states the corpus's extent relation / orbital family
-      (spec §3): spatial `ao = o + v` or spinor `o + v = 2*ao`, with `nso`
-      declared and used for spinor-AO letters where rows mix bases; the
-      `validation.json` dimensions agree with it (spinor corpora record
-      spinor counts).
+      (spec §3): spatial `ao = o + v` or spinor `o + v = nso`, with `nso`
+      declared and used for spinor-AO letters where rows mix bases. The usual
+      affine `nso = 2*ao` is stated only when the same spherical parent basis
+      applies; any separate Cartesian scalar integral space and native packed
+      spinor-AO storage are named distinctly. The `validation.json`
+      dimensions agree with the declared verification system (spinor corpora
+      record spinor counts).
 - [ ] `CORPUS.md`'s corpus table matches `cases.csv` row-for-row (same
       cases, same equations, same coefficients). If the table is generated
       by the builder, this is automatic — prefer that.

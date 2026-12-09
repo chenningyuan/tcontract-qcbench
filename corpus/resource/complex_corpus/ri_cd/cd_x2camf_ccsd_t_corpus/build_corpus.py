@@ -143,14 +143,17 @@ documented here per the `rccsd_t` misprint precedent:
 - `P,Q`: Cholesky vectors, extent `naux` (a Cholesky rank, not a fitted
   auxiliary basis).
 
-Extent relation (spinor family, spec §3): `o + v = 2*ao` - the occupied and
-virtual spinors span a spinor-AO space of twice the scalar-AO count; the
-synthetic fixture builds exactly `nmo = 2*nao` (`_common/x2camf_paper.py`),
-and the `dimensions` in `validation.json` are the spinor counts.  Bra-side
+Extent relation (spinor family, spec §3): `o + v = nso` — the occupied and
+virtual spinors span the spinor space. The synthetic fixture has no spherical
+projection and builds exactly `nmo = nso = 2*nao` (`_common/x2camf_paper.py`),
+so its `validation.json` dimensions satisfy `o + v = 2*ao` and record spinor
+counts. At the DIRAC benchmark reference, `nso = 352` follows from the 176
+spherical functions; this corpus has no AO-labelled row and does not identify
+`nso` with twice the separate 185-function Cartesian Cholesky space. Bra-side
 conjugations are transforms outside the binary (`T.connected.occupied` and the
-Eq. (13) energy contraction).  All tensors are `c64`; this corpus's rows carry
-no AO letter.  Stage vocabulary: `connected`, `disconnected`, `integral`
-(MO-basis Cholesky integral reconstructions), `energy`.
+Eq. (13) energy contraction). All tensors are `c64`. Stage vocabulary:
+`connected`, `disconnected`, `integral` (MO-basis Cholesky integral
+reconstructions), `energy`.
 
 ## Scaling and ordering
 

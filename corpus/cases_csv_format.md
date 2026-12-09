@@ -155,17 +155,23 @@ The standard vocabulary:
   spatial MOs, or complex spinors.
 - `ao` — atomic-orbital count: always the **spatial (scalar) AO basis**.
   Never the spinor-AO basis — a letter running over the 2-component AO
-  (spinor) basis rides `nso`, not `ao`.
-- `nso` — spinor-AO basis count, extent `2*ao`. An **affine domain**: like a
-  packed pair it is not in the extent block (no `nso_exponent` column), a
-  letter of domain `nso` counts as its base domain `ao` to the first power in
-  `degree`/`*_exponent`, and `macs` keeps the `nso` name. Declared once per
-  corpus (the §6.4 declaration discipline) whenever a corpus's rows carry
-  both spatial-AO and spinor-AO letters. Precedent: `complex_ri_ghf_gks`,
-  whose Coulomb rows contract the real spatial three-center integrals (`ao`)
-  while its density/exchange/energy rows run over the spinor-AO basis
-  (`nso`) — the same letters meaning different bases per row, told apart only
-  by that row's `index_domains`.
+  (spinor) basis rides `nso`, not `ao`. The scalar basis's angular space is
+  part of the corpus declaration when Cartesian and spherical counts differ.
+- `nso` — spinor-AO basis count. Its standard row-domain map is the **affine
+  domain** `nso = 2*ao`: like a packed pair it is not in the extent block (no
+  `nso_exponent` column), a letter of domain `nso` counts as its base domain
+  `ao` to the first power in `degree`/`*_exponent`, and `macs` keeps the `nso`
+  name. Declared once per corpus (the §6.4 declaration discipline) whenever a
+  corpus's rows carry both spatial-AO and spinor-AO letters. Precedent:
+  `complex_ri_ghf_gks`, whose Coulomb rows contract the real spatial
+  three-center integrals (`ao`) while its density/exchange/energy rows run
+  over the spinor-AO basis (`nso`) — the same letters meaning different bases
+  per row, told apart only by that row's `index_domains`. The affine shortcut
+  is valid when `ao` is the spherical scalar basis underlying the spinors. A
+  corpus whose AO-labelled rows use a different scalar integral space declares
+  `nso` independently instead of inferring it from that `ao`. The X2CAMF
+  reference is the precedent: `nso=352` from 176 spherical functions, while
+  its Cholesky `ao=185` is Cartesian; its rows do not use the `nso` domain.
 - `naux` — auxiliary (RI/DF/CD) dimension. The flavor — fitted auxiliary
   basis vs. Cholesky rank — is physics the `CORPUS.md` names explicitly; it
   never changes the column or its counting.
@@ -195,27 +201,32 @@ The standard vocabulary:
 - Packed pair domains (§6): `oroot` `osym` `vroot` `vsym` `ao_root`, plus
   corpus-declared compound roots.
 
-**Extent relations (orbital families).** The relation between `ao` and the
-MO domains is corpus-level metadata with exactly two standard forms, and
+**Extent relations (orbital families).** The relation between the AO/spinor
+space and the MO domains is corpus-level metadata with two family forms, and
 every `CORPUS.md` states which one its corpus is in (an "Extent relation"
 line in its index/extent section):
 
 - **spatial (non-spinor) family:** `ao = o + v` — the MO basis spans the AO
   basis; `o`/`v` count spatial MOs.
-- **spinor (two-component) family:** `o + v = 2*ao` — `o`/`v` count complex
-  spinors spanning the spinor-AO space `nso = 2*ao` (a corpus whose rows
-  never use `v` still states the relation; the unused domain is the
-  remainder `v = nso - o`).
+- **spinor (two-component) family:** `o + v = nso` — `o`/`v` count complex
+  spinors spanning the spinor space `nso` (a corpus whose rows never use `v`
+  still states the relation; the unused domain is the remainder
+  `v = nso - o`). When the spinors come directly from the spherical scalar AO
+  basis, the standard affine map gives `nso = 2*ao` and hence
+  `o + v = 2*ao`. That equality is a special case, not the family invariant:
+  at the DIRAC X2CAMF reference, `nso=352` comes from 176 spherical functions
+  while the Cholesky rows' `ao=185` is the separate Cartesian integral space.
 
 One corpus, one family. The relation is a scaling identity, not an extent
 column — no row's `macs`/`degree` changes with it — but every consumer that
 resolves extents from domain names (the lint's executability pass at
-reference extents, a harness sizing cells from o/v/ao/naux ratios) needs it,
-so the `CORPUS.md` statement is mandatory and the verifier's `dimensions`
-must agree with it: a spinor corpus records its spinor `o`/`v` (and `nso`
-where the domain is declared), never the spatial halves. Doubling an extent
-silently is forbidden — a spinor-sized basis is expressed by the `nso`
-domain, never by mentally reading `ao` as `2*ao`.
+verification extents, a harness sizing cells from o/v/ao/naux ratios) needs
+it, so the `CORPUS.md` statement is mandatory and the verifier's `dimensions`
+must agree with it at the declared verification system. The selected benchmark
+reference separately records any Cartesian/spherical split. A spinor corpus
+records its spinor `o`/`v` (and `nso` where the domain is declared), never the
+spatial halves. Doubling an extent silently is forbidden — a spinor-sized basis
+is expressed by the `nso` domain, never by mentally reading `ao` as `2*ao`.
 
 Letters are assigned per corpus by convention (`i,j,k,l,m,n` occupied;
 `a,b,c,d,e,f` virtual; `u,v,x,y` external; `P,Q` auxiliary; `r,s,t` k-points
@@ -404,14 +415,15 @@ in the shared builder module, in `CORPUS.md`, and the lint carries the map.
 The CSV itself is dtype-blind (§1.4); complexness shows up only as:
 
 - **Domains**: `component` (fixed 3, excluded from counts), `nso`
-  (spinor-AO affine domain, extent `2*ao`, counting as `ao^1` — §3), and `nk`
-  (periodic k-point extent for contracted/`K` and operand-reusing free `M`/`N`
-  momentum axes under Rule 2A — §3) are the complex-specific extent vocabulary;
-  `g` remains forbidden (§3), outer/channel and pure-batch momentum loops stay
-  call metadata, and general MOs ride `ao`. Each corpus
+  (spinor-AO domain with standard affine map `2*ao`, counting as `ao^1` — §3),
+  and `nk` (periodic k-point extent for contracted/`K` and operand-reusing
+  free `M`/`N` momentum axes under Rule 2A — §3) are the complex-specific
+  extent vocabulary; `g` remains forbidden (§3), outer/channel and pure-batch
+  momentum loops stay call metadata, and general MOs ride `ao`. Each corpus
   also states its orbital family (§3): spatial `ao = o + v` or spinor
-  `o + v = 2*ao` — the factor of two for 2-component bases is a declared
-  domain/relation, never a silent extent doubling.
+  `o + v = nso`. The usual `nso = 2*ao` applies when both use the same
+  spherical parent basis; a separate scalar integral space is declared
+  explicitly, never handled by silent extent doubling.
 - **Conjugation** as `transform` text (einsum has no conjugation operand
   syntax; the harness/verifier applies it operand-side).
 - **k-normalization monomials** in `coefficient` (§7).
