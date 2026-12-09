@@ -53,11 +53,12 @@ def build():
     require_validation(v)
     reference = reference_dims(v)
     c = Corpus({**{x: 'o' for x in 'ij'}, **{x: 'v' for x in 'ab'},
-                'P': 'naux', 'Q': 'naux', 'R': 'naux'},
-               extents=('ao', 'o', 'v', 'naux'), reference=reference)
+                'P': 'naux', 'Q': 'naux', 'R': 'naux',
+                'r': 'nk', 's': 'nk'},
+               extents=('ao', 'o', 'v', 'naux', 'nk'), reference=reference)
     c.add('response.static', 'response', 'Z2025(44)',
           'chi0_PQ(q) = sum_k,ia C_ia^P(k+q,k) C_ai^Q(k,k+q)/(eps_i(k+q)-eps_a(k))',
-          'Pia,Qai->PQ', coefficient='+1/Nk')
+          'rPia,rQai->PQ', coefficient='+1/Nk')
     c.add('screened.left', 'screening', 'Z2025(39-40)',
           'T_PR = sum_Q eps_inv_PQ Vhalf_QR; Vhalf is identity in the whitened basis',
           'PQ,QR->PR')
@@ -66,22 +67,22 @@ def build():
           'PQ,QR->PR')
     c.add('bse.coulomb', 'kernel', 'Z2025(45)',
           '<i k1 a k1|V|j k2 b k2> = sum_PQ C_ia^P*(k1,k1) V_PQ(0) C_jb^Q(k2,k2)',
-          'Pia,Pjb->iajb', coefficient='+1',
-          transform='A=C_ia^*.conj(); B=C_jb; V(0)=I in the GDF-whitened basis; times the spin-channel factor alpha^(S/T) (alpha_s=2 singlet, alpha_t=0 triplet; spec §7 normalization, the factor is a channel selector, not a fixed scalar)')
+          'rPia,sPjb->riasjb', coefficient='+1',
+          transform='A=C_ia^*(k1,k1) stacked over k1 (label r, extent nk); B=C_jb(k2,k2) stacked over k2 (label s, extent nk); V(0)=I in the GDF-whitened basis; times the spin-channel factor alpha^(S/T) (alpha_s=2 singlet, alpha_t=0 triplet; spec §7 normalization, the factor is a channel selector, not a fixed scalar)')
     # Eq. (46) is C_ij^P* W_PQ C_ab^Q.  Contract the occupied side first:
-    #   Y_Q^{ij} = sum_P C_ij^P* W_PQ   (o^2*naux^2)
-    #   K^{ijab} = sum_Q Y_Q^{ij} C_ab^Q (o^2*v^2*naux)
+    #   Y_Q^{ij}(k1,q) = sum_P C_ij^P*(k1,k1+q) W_PQ(q)  (nk*o^2*naux^2 per q)
+    #   K^{ijab}(k1,k2) = sum_Q Y_Q^{ij}(k1,k2) C_ab^Q(k1,k2)  (o^2*v^2*naux per pair)
     # The opposite order builds X_P^{ab} = sum_Q W_PQ C_ab^Q first, which costs
-    # v^2*naux^2 for the intermediate and is (v/o)^2 times larger.
+    # v^2*naux^2 per pair for the intermediate and is (v/o)^2 times larger.
     c.add('bse.screened_left', 'kernel', 'Z2025(46)',
           'Y_Q^{ij}(k1,k2) = sum_P C_ij^{P*}(k1,k2) W_PQ(k2-k1)',
-          'Pij,PQ->Qij')
+          'rPij,PQ->rQij')
     c.add('bse.screened', 'kernel', 'Z2025(46)',
           '<i k1 j k2|W|a k1 b k2> = sum_Q Y_Q^{ij}(k1,k2) C_ab^Q(k1,k2)',
           'Qij,Qab->ijab', coefficient='-1')
     c.add('bse.sigma', 'response', 'Z2025(19,23)',
           'sigma_ia(k1) = sum_jb,k2 A_iajb(k1,k2) X_jb(k2)',
-          'iajb,jb->ia')
+          'riasjb,sjb->ria')
     assert_exact_coverage(c.cases, route_equations())
     require_validation(v, c.cases)
     c.write_csv(BASE / 'cases.csv')
@@ -134,9 +135,10 @@ velocity matrix elements are outside this contraction corpus.
 - `i,j`: occupied crystalline MOs, extent `o`.
 - `a,b`: virtual crystalline MOs, extent `v`.
 - `P,Q,R`: auxiliary indices, extent `naux`.
+- `r,s`: crystal-momentum indices entering contracted (`K`) or operand-reusing (`M`/`N`) contractions under spec §3 Rule 2A, extent `nk`.
 
 Extent relation (spatial family, spec §3): `ao = o + v` per unit cell
-(verified at o=4, v=22, naux=98; no row carries `ao` letters); `naux` is
+(verified at o=4, v=22, naux=98, nk=2; no row carries `ao` letters); `naux` is
 the GDF auxiliary dimension.
 
 The Eq. (43) AO-to-MO setup is the shared six-row `o/v` corpus
@@ -144,21 +146,26 @@ The Eq. (43) AO-to-MO setup is the shared six-row `o/v` corpus
 
 Auxiliary-basis tensors are PySCF GDF (`cderi`) factors, so the route is in the
 Coulomb-whitened basis: `V(0) = I` and `V^{{1/2}} = I`. Eq. (45) is therefore
-the two-factor `Pia,Pjb->iajb` contraction, and Eq. (39) reduces to
+the two-factor `rPia,sPjb->riasjb` contraction, and Eq. (39) reduces to
 `W = (I - chi0)^{{-1}}`; the two `screened.*` rows are the corresponding
 identity-metric stages, retained as explicit `naux^3` shape cases.
 
-Momentum transfer is call metadata, not a tensor index. `k1,k2` are selected
-before each contraction. All tensors are `c64`. Conjugation is explicit in the
+Under spec §3 Rule 2A, momentum axes that are contracted (`response.static`,
+`bse.sigma`) or give `Nk`-fold operand reuse (`bse.coulomb`, `bse.screened_left`)
+enter the binary with labels `r,s` and domain `nk`, while momentum transfer `q`
+and pure-batch pairs `(k1,k2)` in `screened.*` / `bse.screened` remain call
+metadata. All tensors are `c64`. Conjugation is explicit in the
 `transform` field where applicable; no time-reversal or real-arithmetic
 compression is used. Matrix inverses and the TDA eigensolver are outside the
 binary layer.
 
 ## Scaling and ordering
 
-MACs are products of distinct per-cell extents. `Nk` is a normalization, not a
-tensor extent. Cases are ordered by degree, occupied exponent, and auxiliary
-exponent. Use `macs` for concrete extent sorting. No benchmark timings were run.
+MACs are products of distinct extents in one binary (including `nk` where
+Rule 2A folds momentum indices into the contraction). `Nk` in `coefficient` is
+the Brillouin-zone average prefactor. Cases are ordered by degree, occupied
+exponent, and auxiliary exponent. Use `macs` for concrete extent sorting. No
+benchmark timings were run.
 
 Eq. (46), `C_ij^P* W_PQ C_ab^Q`, is a three-tensor product, so its binary
 lowering has an associativity choice. The corpus contracts the occupied side

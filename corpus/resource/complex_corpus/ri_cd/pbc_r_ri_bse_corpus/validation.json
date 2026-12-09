@@ -7,20 +7,21 @@
     "o": 4,
     "v": 22,
     "ao": 26,
-    "naux": 98
+    "naux": 98,
+    "nk": 2
   },
   "nk": 2,
   "spin_channel_alpha": 1.0,
-  "df_factor_maxdiff": 1.751557303357662e-14,
-  "response_maxdiff": 6.92587125763933e-17,
-  "coulomb_kernel_maxdiff": 2.0648894067623738e-16,
-  "screened_kernel_maxdiff": 1.757528100686656e-15,
-  "sigma_maxdiff": 5.3475422218306674e-15,
-  "eigenvalue_maxdiff": 1.27675647831893e-15,
+  "df_factor_maxdiff": 1.462276364158384e-14,
+  "response_maxdiff": 5.683039889681623e-17,
+  "coulomb_kernel_maxdiff": 3.840610783874643e-16,
+  "screened_kernel_maxdiff": 1.5253984650295785e-15,
+  "sigma_maxdiff": 7.119291619286993e-15,
+  "eigenvalue_maxdiff": 5.8494875609937935e-15,
   "tda_eigenvalues_first3": [
-    0.05252438845303759,
-    0.11943878826768795,
-    0.17132014319137176
+    0.05252438845311936,
+    0.11943878826771916,
+    0.1713201431915169
   ],
   "recorded_cases": [
     "bse.coulomb",
@@ -39,7 +40,7 @@
     "ao2mo.vo_right",
     "ao2mo.vv_right"
   ],
-  "recorded_n_contractions": 72,
+  "recorded_n_contractions": 62,
   "recorded_n_calls_per_case": {
     "ao2mo.occ_left": 8,
     "ao2mo.vir_left": 8,
@@ -47,15 +48,15 @@
     "ao2mo.ov_right": 8,
     "ao2mo.vo_right": 8,
     "ao2mo.vv_right": 8,
-    "response.static": 4,
+    "response.static": 2,
     "screened.left": 2,
     "screened.right": 2,
-    "bse.coulomb": 4,
-    "bse.screened_left": 4,
+    "bse.coulomb": 1,
+    "bse.screened_left": 2,
     "bse.screened": 4,
-    "bse.sigma": 4
+    "bse.sigma": 1
   },
-  "recorded_binary_maxdiff": 2.0837071103098846e-17,
+  "recorded_binary_maxdiff": 2.823925224926892e-17,
   "independent_package": null,
   "scope": "static RI-BSE response, screened kernels, and TDA spectrum",
   "passed": true,

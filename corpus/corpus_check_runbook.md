@@ -365,7 +365,7 @@ AFFINE = {
     'nso': ('ao', 1, '2*ao'),
 }
 
-SMALL = {'o': 4, 'v': 6, 'ao': 10, 'naux': 12, 'component': 3}
+SMALL = {'o': 4, 'v': 6, 'ao': 10, 'naux': 12, 'nk': 3, 'component': 3}
 
 COEF = re.compile(r'^[+-]\d+(/\d+)?$')                 # +1, -1/2, +2, ...
 COEF_CHARS = set('0123456789.+-*/() piNk^')
@@ -441,8 +441,8 @@ def main():
         problems.append(f'header has non-canonical columns: {extra}')
     if 'g' in extents:
         problems.append("g_exponent column forbidden (spec §3: 'g' is not a "
-                        'legal extent domain; momentum is call metadata, '
-                        "general MOs ride 'ao')")
+                        "legal extent domain; use explicit 'nk' for momentum "
+                        "axes under Rule 2A, and 'ao' for general MOs)")
     if args.check_header:
         if header != CORE + extent_cols or not extent_cols:
             problems.append(f'header is not the canonical schema: {header}')

@@ -31,13 +31,16 @@ functional coefficient.
 - `i,j`: occupied crystalline MOs per unit cell, extent `o`.
 - `u,v`: crystalline Gaussian AOs per unit cell, extent `ao`.
 - `P,Q`: periodic auxiliary indices, extent `naux`.
+- `r`: crystal-momentum index entering contracted (`K`) or operand-reusing (`M`/`N`) contractions under spec §3 Rule 2A, extent `nk`.
 
 Extent relation (spatial family, spec §3): `ao = o + v` per unit cell
-(verified at ao=26, o=4, v=22); `naux` is a fitted auxiliary basis over the
+(verified at ao=26, o=4, v=22, nk=2); `naux` is a fitted auxiliary basis over the
 crystalline AO products.
-- Every case is evaluated at one allowed momentum tuple. `Nk` in a coefficient
-  is an average over k points, not an extra tensor extent. Pair indices
-  `(k1,k2)` and transfer `q=k1-k2` are call metadata.
+- Under spec §3 Rule 2A, momentum indices that are contracted (`coulomb.aux_density`,
+  `exchange.matrix`, `energy.*`) or provide `Nk`-fold operand reuse (`coulomb.matrix`)
+  enter the binary with label `r` and domain `nk`, while pure-batch momentum loops
+  (`density.occupied` and shared `ao2mo.occupied`) and outer `k2` in `exchange.matrix`
+  remain call metadata. `Nk` in a coefficient is the Brillouin-zone average prefactor.
 
 `GDF[ki,kj,P,u,v]` is the complex three-center factor loaded from
 `sr_loop((k_i,k_j), compact=False)`. Its pair-momentum convention must be
@@ -54,21 +57,22 @@ hidden in any corpus contraction.
 
 ## Scaling and ordering
 
-MACs are the product of all distinct AO/MO/auxiliary extents in one binary.
-Momentum, spin occupation, and frequency counts are call multiplicities rather
+MACs are the product of all distinct AO/MO/auxiliary/momentum extents in one binary
+(including `nk` where Rule 2A folds a momentum index into the contraction).
+Remaining outer momentum loops and spin occupations are call multiplicities rather
 than tensor dimensions. The sequence is total degree descending, then occupied
 exponent ascending, then auxiliary exponent descending. Use the exact `macs`
 column for ordering at concrete extents. No timing measurement was made.
 
 | Seq | Case | Stage | Source | Bare binary | Pair extents | Exact MACs | Ref. MACs | Coeff. |
 |---:|---|---|---|---|---|---|---:|---:|
-| 1 | `exchange.matrix` | iteration | YB2026(69-74,86b) | `Piu,Piv->uv` | — | `ao^2*o*naux` | `264992` | +2/Nk |
-| 2 | `coulomb.aux_density` | iteration | YB2026(69-74,85a) | `Puv,vu->P` | — | `ao^2*naux` | `66248` | +1/Nk |
-| 3 | `coulomb.matrix` | iteration | YB2026(69-74,85b) | `P,Puv->uv` | — | `ao^2*naux` | `66248` | +1 |
-| 4 | `density.occupied` | iteration | YB2026(82) | `ui,vi->uv` | — | `ao^2*o` | `2704` | +2 |
-| 5 | `energy.coulomb` | energy | YB2026(84) | `uv,vu->` | — | `ao^2` | `676` | +1/(2Nk) |
-| 6 | `energy.exchange` | energy | YB2026(84); retained corpus convention | `uv,vu->` | — | `ao^2` | `676` | -1/(2Nk) |
-| 7 | `energy.hcore` | energy | YB2026(84) | `uv,vu->` | — | `ao^2` | `676` | +1/Nk |
+| 1 | `exchange.matrix` | iteration | YB2026(69-74,86b) | `rPiu,rPiv->uv` | — | `ao^2*o*naux*nk` | `529984` | +2/Nk |
+| 2 | `coulomb.aux_density` | iteration | YB2026(69-74,85a) | `rPuv,rvu->P` | — | `ao^2*naux*nk` | `132496` | +1/Nk |
+| 3 | `coulomb.matrix` | iteration | YB2026(69-74,85b) | `P,rPuv->ruv` | — | `ao^2*naux*nk` | `132496` | +1 |
+| 4 | `energy.coulomb` | energy | YB2026(84) | `ruv,rvu->` | — | `ao^2*nk` | `1352` | +1/(2Nk) |
+| 5 | `energy.exchange` | energy | YB2026(84); retained corpus convention | `ruv,rvu->` | — | `ao^2*nk` | `1352` | -1/(2Nk) |
+| 6 | `energy.hcore` | energy | YB2026(84) | `ruv,rvu->` | — | `ao^2*nk` | `1352` | +1/Nk |
+| 7 | `density.occupied` | iteration | YB2026(82) | `ui,vi->uv` | — | `ao^2*o` | `2704` | +2 |
 
 ## Numerical verification
 
@@ -80,14 +84,14 @@ Weigend auxiliary basis. It has nonzero imaginary MO and DF entries. PySCF
 directory on every run.
 
 - Maximum complex MO-imaginary magnitude: 2.426143e+00.
-- Density error: 2.220530e-16.
-- Coulomb J error: 2.696994e-13.
-- Exchange K error: 3.716205e-12.
-- Electronic-energy error: 1.001865e-12 hartree.
-- Total-energy error: 1.001865e-12 hartree.
-- Two-electron-energy error: 1.002975e-12 hartree.
-- Executed contractions: 20; saved calls: 14.
-- Reloaded recorded-binary error: 1.776772e-15.
+- Density error: 2.220446e-16.
+- Coulomb J error: 2.697395e-13.
+- Exchange K error: 3.716229e-12.
+- Electronic-energy error: 1.004974e-12 hartree.
+- Total-energy error: 1.003642e-12 hartree.
+- Two-electron-energy error: 1.004752e-12 hartree.
+- Executed contractions: 13; saved calls: 10.
+- Reloaded recorded-binary error: 6.661338e-15.
 - Reference passed: `True`; software route passed: `True`.
 - Passed: `True`.
 

@@ -35,9 +35,10 @@ velocity matrix elements are outside this contraction corpus.
 - `i,j`: occupied crystalline MOs, extent `o`.
 - `a,b`: virtual crystalline MOs, extent `v`.
 - `P,Q,R`: auxiliary indices, extent `naux`.
+- `r,s`: crystal-momentum indices entering contracted (`K`) or operand-reusing (`M`/`N`) contractions under spec §3 Rule 2A, extent `nk`.
 
 Extent relation (spatial family, spec §3): `ao = o + v` per unit cell
-(verified at o=4, v=22, naux=98; no row carries `ao` letters); `naux` is
+(verified at o=4, v=22, naux=98, nk=2; no row carries `ao` letters); `naux` is
 the GDF auxiliary dimension.
 
 The Eq. (43) AO-to-MO setup is the shared six-row `o/v` corpus
@@ -45,21 +46,26 @@ The Eq. (43) AO-to-MO setup is the shared six-row `o/v` corpus
 
 Auxiliary-basis tensors are PySCF GDF (`cderi`) factors, so the route is in the
 Coulomb-whitened basis: `V(0) = I` and `V^{1/2} = I`. Eq. (45) is therefore
-the two-factor `Pia,Pjb->iajb` contraction, and Eq. (39) reduces to
+the two-factor `rPia,sPjb->riasjb` contraction, and Eq. (39) reduces to
 `W = (I - chi0)^{-1}`; the two `screened.*` rows are the corresponding
 identity-metric stages, retained as explicit `naux^3` shape cases.
 
-Momentum transfer is call metadata, not a tensor index. `k1,k2` are selected
-before each contraction. All tensors are `c64`. Conjugation is explicit in the
+Under spec §3 Rule 2A, momentum axes that are contracted (`response.static`,
+`bse.sigma`) or give `Nk`-fold operand reuse (`bse.coulomb`, `bse.screened_left`)
+enter the binary with labels `r,s` and domain `nk`, while momentum transfer `q`
+and pure-batch pairs `(k1,k2)` in `screened.*` / `bse.screened` remain call
+metadata. All tensors are `c64`. Conjugation is explicit in the
 `transform` field where applicable; no time-reversal or real-arithmetic
 compression is used. Matrix inverses and the TDA eigensolver are outside the
 binary layer.
 
 ## Scaling and ordering
 
-MACs are products of distinct per-cell extents. `Nk` is a normalization, not a
-tensor extent. Cases are ordered by degree, occupied exponent, and auxiliary
-exponent. Use `macs` for concrete extent sorting. No benchmark timings were run.
+MACs are products of distinct extents in one binary (including `nk` where
+Rule 2A folds momentum indices into the contraction). `Nk` in `coefficient` is
+the Brillouin-zone average prefactor. Cases are ordered by degree, occupied
+exponent, and auxiliary exponent. Use `macs` for concrete extent sorting. No
+benchmark timings were run.
 
 Eq. (46), `C_ij^P* W_PQ C_ab^Q`, is a three-tensor product, so its binary
 lowering has an associativity choice. The corpus contracts the occupied side
@@ -73,11 +79,11 @@ common final step).
 
 | Seq | Case | Stage | Source | Bare binary | Pair extents | Exact MACs | Ref. MACs | Coeff. |
 |---:|---|---|---|---|---|---|---:|---:|
-| 1 | `bse.coulomb` | kernel | Z2025(45) | `Pia,Pjb->iajb` | — | `o^2*v^2*naux` | `758912` | +1 |
-| 2 | `bse.screened` | kernel | Z2025(46) | `Qij,Qab->ijab` | — | `o^2*v^2*naux` | `758912` | -1 |
-| 3 | `response.static` | response | Z2025(44) | `Pia,Qai->PQ` | — | `o*v*naux^2` | `845152` | +1/Nk |
-| 4 | `bse.screened_left` | kernel | Z2025(46) | `Pij,PQ->Qij` | — | `o^2*naux^2` | `153664` | +1 |
-| 5 | `bse.sigma` | response | Z2025(19,23) | `iajb,jb->ia` | — | `o^2*v^2` | `7744` | +1 |
+| 1 | `bse.coulomb` | kernel | Z2025(45) | `rPia,sPjb->riasjb` | — | `o^2*v^2*naux*nk^2` | `3035648` | +1 |
+| 2 | `bse.sigma` | response | Z2025(19,23) | `riasjb,sjb->ria` | — | `o^2*v^2*nk^2` | `30976` | +1 |
+| 3 | `response.static` | response | Z2025(44) | `rPia,rQai->PQ` | — | `o*v*naux^2*nk` | `1690304` | +1/Nk |
+| 4 | `bse.screened_left` | kernel | Z2025(46) | `rPij,PQ->rQij` | — | `o^2*naux^2*nk` | `307328` | +1 |
+| 5 | `bse.screened` | kernel | Z2025(46) | `Qij,Qab->ijab` | — | `o^2*v^2*naux` | `758912` | -1 |
 | 6 | `screened.left` | screening | Z2025(39-40) | `PQ,QR->PR` | — | `naux^3` | `941192` | +1 |
 | 7 | `screened.right` | screening | Z2025(39-40) | `PQ,QR->PR` | — | `naux^3` | `941192` | +1 |
 
@@ -94,18 +100,18 @@ PYTHONPATH=/home/smalloperator/work/ten4all_bench_job/work_space/pyscf /home/sma
 ```
 
 Every run creates a fresh temporary recording around response, screening, kernel
-construction, and TDA sigma. All 72 calls are saved,
+construction, and TDA sigma. All 62 calls are saved,
 reloaded, and checked for case coverage, equation, index extents, shapes,
 complex128 dtype, coefficients, call counts, and numerical outputs across all
 seven BSE plus six shared AO-to-MO case types. No pre-existing recording is read.
 
-- MO-factor error (shared Eq. 43 setup): 1.751557e-14.
-- Static response error: 6.925871e-17.
-- Coulomb kernel error: 2.064889e-16.
-- Screened kernel error: 1.757528e-15.
-- TDA sigma error: 5.347542e-15.
-- TDA lowest-three-eigenvalue error: 1.276756e-15 hartree.
-- Reloaded recorded-binary error: 2.083707e-17.
+- MO-factor error (shared Eq. 43 setup): 1.462276e-14.
+- Static response error: 5.683040e-17.
+- Coulomb kernel error: 3.840611e-16.
+- Screened kernel error: 1.525398e-15.
+- TDA sigma error: 7.119292e-15.
+- TDA lowest-three-eigenvalue error: 5.849488e-15 hartree.
+- Reloaded recorded-binary error: 2.823925e-17.
 - Independent reference stage passed: `True`.
 - Fresh software-route recording stage passed: `True`.
 - Final passed (requires both stages): `True`.

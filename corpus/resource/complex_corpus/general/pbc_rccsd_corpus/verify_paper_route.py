@@ -169,51 +169,48 @@ def case_table():
 
 
 def expected_call_counts(nkpts):
-    if nkpts != 2:
-        raise ValueError('The exhaustive recording contract is defined for Nk=2')
     k = nkpts
-    triangular = k * (k + 1) // 2
     return {
-        'tau.t1_outer': 2 * k**2 + triangular * k + 4 * k**3 + k + k**2,
-        'fki.tau': k**3,
-        'fac.tau': k**3,
-        'fkc.t1': k**2,
+        'tau.t1_outer': 4,
+        'fki.tau': k,
+        'fac.tau': k,
+        'fkc.t1': 1,
         'lki.fock_t1': k,
-        'lki.w': k**2,
+        'lki.w': 1,
         'lac.fock_t1': k,
-        'lac.vovv': k**2,
-        'woooo.t1': 2 * triangular * k,
-        'woooo.tau': triangular * k**2,
-        'wvvvv.t1': 2 * triangular * k,
-        'wvoov.t1_virtual': k**3,
-        'wvoov.t1_occupied': k**3,
-        'wvoov.tau': k**4,
-        'wvoov.exchange': k**4,
-        'wvovo.t1_virtual': k**3,
-        'wvovo.t1_occupied': k**3,
-        'wvovo.tau': k**4,
-        't2.vvvv': k**4,
-        't2.virtual_dress': k**3,
-        't2.occupied_dress': k**3,
-        't2.lvv': k**3,
-        't2.loo': k**3,
-        't2.virtual': k**3,
-        't2.occupied': k**3,
-        't2.wvoov_exchange': k**4,
-        't2.wvovo_exchange': k**4,
-        't2.oooo': k**4,
-        't2.wvoov_wvovo': k**4,
-        'energy.w': k**3,
-        'energy.t1_fov': k,
-        't1.outer_sv': k**2,
-        't1.outer_so': k**2,
+        'lac.vovv': 1,
+        'woooo.t1': 2 * k,
+        'woooo.tau': k,
+        'wvvvv.t1': 2 * k,
+        'wvoov.t1_virtual': k,
+        'wvoov.t1_occupied': k,
+        'wvoov.tau': k,
+        'wvoov.exchange': k,
+        'wvovo.t1_virtual': k,
+        'wvovo.t1_occupied': k,
+        'wvovo.tau': k,
+        't2.vvvv': k,
+        't2.virtual_dress': k,
+        't2.occupied_dress': k,
+        't2.lvv': k,
+        't2.loo': k,
+        't2.virtual': k,
+        't2.occupied': k,
+        't2.wvoov_exchange': k,
+        't2.wvovo_exchange': k,
+        't2.oooo': k,
+        't2.wvoov_wvovo': k,
+        'energy.w': 1,
+        'energy.t1_fov': 1,
+        't1.outer_sv': 1,
+        't1.outer_so': 1,
         't1.fock_t1t1': k,
         't1.fvv': k,
         't1.foo': k,
-        't1.fov_theta': k**2,
-        't1.w': k**2,
-        't1.svovv': k**3,
-        't1.sooov': k**3,
+        't1.fov_theta': 1,
+        't1.w': 1,
+        't1.svovv': k,
+        't1.sooov': k,
     }
 
 
@@ -239,7 +236,7 @@ def validate_recording(outdir, rec, cases, nkpts, expected_dtype):
     counts = Counter(call.get('case') for call in calls)
     recorded_counts = dict(counts)
     expected_counts = expected_call_counts(nkpts)
-    dimensions = {'o': 2, 'v': 3}
+    dimensions = {'o': 2, 'v': 3, 'nk': nkpts}
     expected_dtype = np.dtype(expected_dtype)
     recorded_error = 0.0
 
@@ -343,7 +340,7 @@ def check_fixture(nkpts, record=False, cases=None):
         't2_update_maxdiff': maxdiff(new2, ref2),
         'ccsd_energy_real_absdiff': abs(energy.real - reference_energy.real),
         'ccsd_energy_absdiff': abs(complex(energy - reference_energy)),
-        'dimensions': {'o': nkpts * cc.nocc, 'v': nkpts * (cc.nmo - cc.nocc),
+        'dimensions': {'o': cc.nocc, 'v': cc.nmo - cc.nocc,
                        'naux': 0, 'nk': nkpts},
     }
     if record:
@@ -355,6 +352,7 @@ def main():
     cases = case_table()
     unit = check_fixture(1)
     periodic = check_fixture(2, record=True, cases=cases)
+    periodic3 = check_fixture(3)
     result = {
         'pyscf': pyscf.__version__,
         'route': paper_kccsd_rhf.ROUTE,
@@ -367,6 +365,9 @@ def main():
         'kpoint_t1_update_maxdiff': periodic['t1_update_maxdiff'],
         'kpoint_t2_update_maxdiff': periodic['t2_update_maxdiff'],
         'kpoint_ccsd_energy_real_absdiff': periodic['ccsd_energy_real_absdiff'],
+        'kpoint3_t1_update_maxdiff': periodic3['t1_update_maxdiff'],
+        'kpoint3_t2_update_maxdiff': periodic3['t2_update_maxdiff'],
+        'kpoint3_ccsd_energy_real_absdiff': periodic3['ccsd_energy_real_absdiff'],
         'ccsd_energy_absdiff': periodic['ccsd_energy_absdiff'],
         'dimensions': periodic['dimensions'],
         'recorded_cases': periodic['recorded_cases'],
@@ -385,6 +386,8 @@ def main():
         'unit_weight_t1_update_maxdiff', 'unit_weight_t2_update_maxdiff',
         'unit_weight_ccsd_energy_real_absdiff', 'kpoint_t1_update_maxdiff',
         'kpoint_t2_update_maxdiff', 'kpoint_ccsd_energy_real_absdiff',
+        'kpoint3_t1_update_maxdiff', 'kpoint3_t2_update_maxdiff',
+        'kpoint3_ccsd_energy_real_absdiff',
     )
     result['reference_passed'] = bool(all(result[key] < 1e-8
                                           for key in reference_error_keys))

@@ -48,11 +48,11 @@ def _extent_expr(domain):
 
 def reference_dims(validation):
     """Reference extents from a validation.json dict (or its path): apply the
-    verifier aliases (`nocc`/`nao`) and drop call metadata (`nk`, `nw`)."""
+    verifier aliases (`nocc`/`nao`) and drop non-extent metadata (`nw`)."""
     if not isinstance(validation, dict):
         validation = json.loads(Path(validation).read_text())
     alias = {'nocc': 'o', 'nao': 'ao'}
-    drop = {'nk', 'nw'}
+    drop = {'nw'}
     dims = validation.get('dimensions') or {}
     return {alias.get(k, k): v for k, v in dims.items() if k not in drop}
 

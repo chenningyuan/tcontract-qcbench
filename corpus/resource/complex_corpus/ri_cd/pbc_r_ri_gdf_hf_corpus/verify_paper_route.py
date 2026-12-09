@@ -17,7 +17,8 @@ COMMON = next(p for p in (BASE.parent / '_common', BASE.parent.parent / '_common
 sys.path.insert(0, str(COMMON))
 from periodic_reference import make_reference, maxdiff
 
-PAIR_CASES = frozenset(('ao2mo.occupied', 'exchange.matrix'))
+PAIR_CASES = frozenset(('ao2mo.occupied',))
+SINGLE_K_CASES = frozenset(('density.occupied', 'exchange.matrix'))
 
 
 def load_cases():
@@ -41,13 +42,25 @@ def tensordot_contract(equation, a, b):
 
 
 def expected_execution_counts(nkpts):
-    return {case_id: nkpts**2 if case_id in PAIR_CASES else nkpts
-            for case_id in paper_jk.CASES}
+    counts = {}
+    for case_id in paper_jk.CASES:
+        if case_id in PAIR_CASES:
+            counts[case_id] = nkpts**2
+        elif case_id in paper_jk.FULL_MESH_CASES:
+            counts[case_id] = 1
+        else:
+            counts[case_id] = nkpts
+    return counts
 
 
 def expected_saved_counts(nkpts):
-    return {case_id: 1 if case_id in PAIR_CASES else nkpts
-            for case_id in paper_jk.CASES}
+    counts = {}
+    for case_id in paper_jk.CASES:
+        if case_id in PAIR_CASES or case_id in paper_jk.FULL_MESH_CASES:
+            counts[case_id] = 1
+        else:
+            counts[case_id] = min(2, nkpts)
+    return counts
 
 
 def verify_recording(outdir, recorder, rows, nao, nocc, naux, nkpts):
@@ -95,7 +108,7 @@ def verify_recording(outdir, recorder, rows, nao, nocc, naux, nkpts):
     if set(saved_counts) != set(paper_jk.CASES):
         errors.append('not every software-route case was saved')
 
-    sizes = {'P': naux, 'i': nocc, 'u': nao, 'v': nao}
+    sizes = {'P': naux, 'i': nocc, 'u': nao, 'v': nao, 'r': nkpts}
     recorded_error = 0.0
     seen = {case_id: [] for case_id in paper_jk.CASES}
     density_outputs = {}
@@ -154,10 +167,10 @@ def verify_recording(outdir, recorder, rows, nao, nocc, naux, nkpts):
     for case_id in paper_jk.CASES:
         if case_id in PAIR_CASES:
             expected_tuples = [(0, 1)]
-        elif case_id in paper_jk.DIAGONAL_CASES:
-            expected_tuples = [(kpt, kpt) for kpt in range(nkpts)]
+        elif case_id in paper_jk.FULL_MESH_CASES:
+            expected_tuples = [()]
         else:
-            expected_tuples = [(kpt,) for kpt in range(nkpts)]
+            expected_tuples = [(kpt,) for kpt in range(min(2, nkpts))]
         if sorted(seen[case_id]) != expected_tuples:
             errors.append(f'{case_id}: recorded k-point tuples {seen[case_id]} != {expected_tuples}')
     if set(density_outputs) != set(range(nkpts)):

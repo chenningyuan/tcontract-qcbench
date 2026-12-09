@@ -54,7 +54,7 @@ REFERENCE = {
     # the exchange-fitting basis the corpus's paper requires (Weigend 2008), 470 functions here
     "ghf": dict(o=50, v=302, ao=176, naux=470, nso=352),
     "pyscf_spatial": dict(o=25, v=151, ao=176),                 # §4.2, PySCF, spatial family, Dyall v2z
-    "periodic": dict(o=4, v=54, ao=58, naux=168),               # §4.4
+    "periodic": dict(o=4, v=54, ao=58, naux=168, nk=27),        # §4.4 (3x3x3 Gamma mesh)
 }
 # The reference system each corpus runs on. A corpus that is not listed runs on the real one.
 SYSTEM = {
@@ -74,6 +74,123 @@ SYSTEM = {
 # §4.4: the two periodic corpora with direct integrals have no auxiliary basis.
 NO_AUXILIARY = {"pbc_rccsd_corpus", "pbc_rccsd_t_corpus"}
 
+# §3.2 / §4.4: remaining outer-loop call multiplicities of the periodic paper routes at the
+# 3x3x3 Gamma-centred diamond reference (nk = 27; PySCF KRGWAC default nw = 100, nw_sigma = nw + 1).
+# Non-periodic corpora execute one call per listed binary (calls = 1).
+GW_NW = 100
+
+
+def _kccsd_t_calls(mesh=(3, 3, 3)):
+    """Exact paper_kccsd_t_rhf call counts on a uniform Gamma-centred k-mesh."""
+    kpts = list(itertools.product(*(range(n) for n in mesh)))
+    nk = len(kpts)
+    add3 = lambda a, b, c: tuple((kpts[a][d] + kpts[b][d] + kpts[c][d]) % mesh[d] for d in range(3))
+    abc_by_sum = Counter()
+    for ka in range(nk):
+        for kb in range(ka + 1):
+            for kc in range(kb + 1):
+                abc_by_sum[add3(ka, kb, kc)] += 1
+    ijk_w_by_sum = Counter()
+    for ki in range(nk):
+        for kj in range(nk):
+            for kk in range(nk):
+                n_distinct = 1 if ki == kj == kk else (3 if ki == kj or kj == kk or ki == kk else 6)
+                ijk_w_by_sum[add3(ki, kj, kk)] += 6 * n_distinct
+    n_triples = sum(abc_by_sum.values())
+    n_pw = nk**2 * n_triples
+    n_v = 6 * nk * n_triples
+    n_w = sum(cnt * ijk_w_by_sum[s] for s, cnt in abc_by_sum.items())
+    return {
+        "T.connected.virtual": n_w,
+        "T.connected.occupied": n_w,
+        "T.disconnected": n_v,
+        "T.energy.pw_rw": n_pw,
+    }
+
+
+def _periodic_calls(nk, nw):
+    return {
+        "cd_ri_ao2mo_corpus": {
+            "df.mo_occ_left": nk**2,
+            "df.mo_vir_left": nk**2,
+            "df.mo_oo_right": nk**2,
+            "df.mo_ov_right": nk**2,
+            "df.mo_vo_right": nk**2,
+            "df.mo_vv_right": nk**2,
+        },
+        "pbc_r_ri_gdf_hf_corpus": {
+            "density.occupied": nk,
+            "coulomb.aux_density": 1,
+            "coulomb.matrix": 1,
+            "exchange.matrix": nk,
+            "energy.hcore": 1,
+            "energy.coulomb": 1,
+            "energy.exchange": 1,
+        },
+        "pbc_r_ri_gw_corpus": {
+            "response.polarizability": nk * nw,
+            "screened.left": nk * nw,
+            "sigma.contract": nk**2 * nw,
+            "sigma.green": nk**2 * nw * (nw + 1),
+            "sigma.exchange": nk,
+        },
+        "pbc_r_ri_bse_corpus": {
+            "response.static": nk,
+            "screened.left": nk,
+            "screened.right": nk,
+            "bse.coulomb": 1,
+            "bse.screened_left": nk,
+            "bse.screened": nk**2,
+            "bse.sigma": 1,
+        },
+        "pbc_rccsd_corpus": {
+            "tau.t1_outer": 4,
+            "fki.tau": nk,
+            "fac.tau": nk,
+            "fkc.t1": 1,
+            "lki.fock_t1": nk,
+            "lki.w": 1,
+            "lac.fock_t1": nk,
+            "lac.vovv": 1,
+            "woooo.t1": 2 * nk,
+            "woooo.tau": nk,
+            "wvvvv.t1": 2 * nk,
+            "wvoov.t1_virtual": nk,
+            "wvoov.t1_occupied": nk,
+            "wvoov.tau": nk,
+            "wvoov.exchange": nk,
+            "wvovo.t1_virtual": nk,
+            "wvovo.t1_occupied": nk,
+            "wvovo.tau": nk,
+            "t2.vvvv": nk,
+            "t2.virtual_dress": nk,
+            "t2.occupied_dress": nk,
+            "t2.lvv": nk,
+            "t2.loo": nk,
+            "t2.virtual": nk,
+            "t2.occupied": nk,
+            "t2.wvoov_exchange": nk,
+            "t2.wvovo_exchange": nk,
+            "t2.oooo": nk,
+            "t2.wvoov_wvovo": nk,
+            "energy.w": 1,
+            "energy.t1_fov": 1,
+            "t1.outer_sv": 1,
+            "t1.outer_so": 1,
+            "t1.fock_t1t1": nk,
+            "t1.fvv": nk,
+            "t1.foo": nk,
+            "t1.fov_theta": 1,
+            "t1.w": 1,
+            "t1.svovv": nk,
+            "t1.sooov": nk,
+        },
+        "pbc_rccsd_t_corpus": _kccsd_t_calls((3, 3, 3)),
+    }
+
+
+PERIODIC_CALLS = _periodic_calls(REFERENCE["periodic"]["nk"], GW_NW)
+
 # §3.3: declared pairs, as (f64 corpus, f64 case, c64 corpus, c64 case, pair id, canonical owner).
 # A shared signature is only a candidate; nothing is a pair until it is listed here.
 PAIRS = []
@@ -85,11 +202,11 @@ STANDARD_PACKED = {
     "ao_root": "ao(ao-1)/2",
 }
 # Domains that a reference system declares; anything else in `index_domains` is a packed pair domain.
-BASE_DOMAINS = {"o", "v", "ao", "naux", "nso", "component"}
+BASE_DOMAINS = {"o", "v", "ao", "naux", "nso", "nk", "component"}
 
 COLUMNS = [
     "record", "suite", "corpus", "case_id", "equation", "index_domains",
-    "selected", "entry_reason", "represented_by", "pair", "owner",
+    "selected", "entry_reason", "represented_by", "pair", "owner", "calls",
     "work_share", "footprint_share",
     "macs", "m", "n", "k", "batch", "a", "b", "c", "footprint", "peak", "intensity",
     "class", "family", "tier",
@@ -224,9 +341,17 @@ def read_pool():
             base["naux"] = 0
         with open(CORPUS / rec["dir"] / "cases.csv", newline="", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
+                system = SYSTEM.get(corpus, "real")
+                if system == "periodic":
+                    assert corpus in PERIODIC_CALLS and row["case_id"] in PERIODIC_CALLS[corpus], (
+                        f"Missing periodic call multiplicity for {corpus}/{row['case_id']}"
+                    )
+                    calls = PERIODIC_CALLS[corpus][row["case_id"]]
+                else:
+                    calls = 1
                 pool.append({
                     "suite": suite, "corpus": corpus, "order": order,
-                    "system": SYSTEM.get(corpus, "real"),
+                    "system": system, "calls": calls,
                     "case_id": row["case_id"], "sequence": int(row["sequence"]), "row": row,
                     "cost": cost_row(row, base, BYTES_PER_ELEMENT[suite]),
                 })
@@ -250,13 +375,13 @@ def name(row):
 # --------------------------------------------------------------------------- steps 2 to 7, and the checks of step 9
 def select(pool):
     """Fills the selection fields of every row. Returns the selected rows and the classes left without one."""
-    # step 2: shares within each method (one corpus)
+    # step 2: shares within each method (one corpus), weighted by outer-loop call multiplicity
     for key, share in (("macs", "work_share"), ("footprint", "footprint_share")):
         total = defaultdict(int)
         for row in pool:
-            total[row["corpus"]] += row["cost"][key]
+            total[row["corpus"]] += row["calls"] * row["cost"][key]
         for row in pool:
-            row[share] = row["cost"][key] / total[row["corpus"]]
+            row[share] = (row["calls"] * row["cost"][key]) / total[row["corpus"]]
 
     by_corpus, by_case = defaultdict(list), {}
     for row in pool:
@@ -367,6 +492,7 @@ def table_lines(pool, recorded):
             "equation": row["row"]["equation"], "index_domains": row["row"]["index_domains"],
             "selected": "yes" if row["selected"] else "no", "entry_reason": row["entry_reason"],
             "represented_by": row["represented_by"], "pair": row["pair"], "owner": row["owner"],
+            "calls": row["calls"],
             "work_share": f"{100 * row['work_share']:.4f}", "footprint_share": f"{100 * row['footprint_share']:.4f}",
             "macs": cost["macs"], "m": cost["m"], "n": cost["n"], "k": cost["k"], "batch": cost["batch"],
             "a": cost["a"], "b": cost["b"], "c": cost["c"],
