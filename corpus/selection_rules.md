@@ -459,7 +459,11 @@ For the X2CAMF corpora DIRAC reports 185 orbitals in the symmetry basis, deletes
 9 of them by the spherical projection and none for linear dependence (smallest
 overlap eigenvalue 1.5e-3), and runs the SCF on `NORB = 176`. `nso = 352`
 follows from the spherical count; `ao = 185` is the space of the Cholesky
-vectors, see §4.3.
+vectors, see §4.3. Thus the X2CAMF spinor relation is `o + v = nso = 352`, not
+`o + v = 2*ao`: the native recorder's packed spinor-AO axis has extent
+`2*185 = 370`, but that axis is route-storage metadata, neither the corpus's
+scalar Cartesian `ao` domain nor its spinor `nso`, and is never used to cost
+an AO-labelled corpus row.
 
 The run: closed shell, 50 electrons, X2C with the molecular mean-field AMFI,
 SCF converged in 18 iterations to `E = −2682.023058065291 Ha`.
