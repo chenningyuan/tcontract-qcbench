@@ -1,0 +1,697 @@
+#!/usr/bin/env python3
+"""Build the ZQCBench seed manifest from the recordings and registry.py.
+
+usage: python3 corpus/seed_generator/build_manifest.py --evidence-root DIR [--check]
+
+    --evidence-root  the seed-probe directory holding the recordings (or set
+                     ZQCBENCH_SEED_EVIDENCE); it is only read
+    --check          rebuild in memory and compare with the committed manifest
+
+The manifest (zqcbench_seed_manifest.json) is the contract between the
+recordings and the seed generator: for every selected c64 row it names each
+operand's tensor, its scope table and where the table comes from, and for
+every recorded call site it records which recording holds the real operands.
+Nothing large is written: the recordings stay where they are, the manifest
+holds their hashes.
+
+The build checks the registry against the evidence and stops on the first
+claim that fails:
+
+  * the sources of one measured tensor are equal array for array (recordings
+    of one tensor in several binaries), up to the stated conjugation;
+  * a recorded shape is the tensor's reference shape;
+  * every operand of a recorded row equals its tensor, or the stated view of
+    it: this is what proves the alias rows (exchange.matrix contracts one
+    array with its conjugate; ao.eri_direct and t2.ring_t1t1_outer contract
+    an array with itself);
+  * a DIRAC row's recorded operand has the content hash of its tensor;
+  * a declared scope is based on measured tensors;
+  * the selection's 70 c64 rows and the registry name the same rows, and 13
+    of them are anchors.
+
+Provenance is per tensor.  `measured_reference` means an exact-reference
+recording holds that very array.  A row is `measured_reference` when its
+binary was recorded at the reference extents and every operand tensor is.
+
+A row's `recording.status` is one of three.  `exact_reference`: the row was
+recorded at the reference extents.  `other_extents_only`: it was not, and
+every operand tensor's scope is declared from recordings of the same binary
+at other extents (`complex_jk_response`, and the `pbc_rccsd` and
+`pbc_rccsd_t` rows from the pre-Rule-2A `kccsd@diamond221` recording).
+`none`: it was not, and no such recording is behind the scopes, which come
+from related measured tensors, recorded side files or tensors measured in
+other rows.  The last two both carry declared scopes.  The seed probe's
+inventory.py counts one row as recorded at other extents, not 15, because it
+matches a row by corpus and equation string, and Rule 2A changed the
+equations of the 14 periodic CCSD(T) rows.
+"""
+
+import collections
+import copy
+import csv
+import hashlib
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / 'selection'))
+import build_selection          # noqa: E402  (the single source of the selected rows)
+import registry                 # noqa: E402
+import rng                      # noqa: E402
+from scope import QLEV, scope_table   # noqa: E402
+
+OUT = HERE / 'zqcbench_seed_manifest.json'
+SCHEMA = 'zqcbench-seed-manifest/1'
+ANCHOR_MAX_BYTES = 64 * 2 ** 20            # plan 1.4: an anchor row's A+B+C fit in 64 MiB
+ROLES = 'ABC'
+LAYOUT = 'C (row-major, label order), little-endian'
+
+
+class BuildError(Exception):
+    """A registry claim the recordings contradict, or evidence that is missing."""
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as handle:
+        for block in iter(lambda: handle.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def same_values(left, right, conj_right=False, slab=1 << 18):
+    """Whether two arrays hold the same values (optionally conjugated on the right)."""
+    if left.shape != right.shape:
+        return False
+    if left.ndim == 1 and left.shape[0] <= slab:
+        return bool(np.array_equal(left, np.conj(right) if conj_right else right))
+    for start in range(0, left.shape[0], slab):
+        a = left[start:start + slab]
+        b = right[start:start + slab]
+        if not np.array_equal(a, np.conj(b) if conj_right else b):
+            return False
+    return True
+
+
+def resolve(template, tag):
+    """The tensor a row operand names at a call site; None is the site-less family holder."""
+    if '{site}' not in template:
+        return template
+    return template.replace('@{site}', '') if tag is None else template.format(site=tag)
+
+
+class Recordings:
+    """Read-only access to the PySCF recordings and the DIRAC scope tables."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        for name, rel in registry.EVIDENCE.items():
+            if not (self.root / rel).is_file():
+                raise BuildError('evidence file %s (%s) is not under %s; point --evidence-root at '
+                                 'the seed-probe directory that holds the recordings' % (
+                                     name, rel, self.root))
+        self.evidence = {name: dict(path=rel, sha256=sha256_file(self.root / rel))
+                         for name, rel in registry.EVIDENCE.items()}
+        self.index = {}
+        with open(self.root / registry.EVIDENCE['rows']) as handle:
+            for line in handle:
+                rec = json.loads(line)
+                self.index[rec['id']] = rec
+        with open(self.root / registry.EVIDENCE['dirac_manifest']) as handle:
+            self.dirac_manifest = json.load(handle)
+        with open(self.root / registry.EVIDENCE['dirac_scope']) as handle:
+            self.dirac_scope = json.load(handle)
+        with open(self.root / registry.EVIDENCE['chol_layout']) as handle:
+            self.chol_layout = json.load(handle)
+        self._operands = {}
+        self._tables = {}
+        self.systems = {}
+
+    def recording(self, rec_id):
+        if rec_id not in self.index:
+            raise BuildError('recording %s is not in the seed-probe index; the recording must be '
+                             'present before its tensors can be measured' % rec_id)
+        return self.index[rec_id]
+
+    def system_of(self, rec_id):
+        rec_system = self.recording(rec_id)['system']
+        if rec_system not in registry.RECORDING_SYSTEM:
+            raise BuildError('recording %s runs on %s, a system the registry does not map to a '
+                             'reference system; add it to registry.RECORDING_SYSTEM' % (
+                                 rec_id, rec_system))
+        return registry.RECORDING_SYSTEM[rec_system]
+
+    def operand(self, rec_id, role):
+        """(array as recorded, file sha256, dtype, shape) of one recorded operand."""
+        key = (rec_id, role)
+        if key in self._operands:
+            return self._operands[key]
+        rec = self.recording(rec_id)
+        which = ROLES.index(role)
+        rel = 'data/' + rec['files'][which]        # rows.jsonl paths are relative to data/
+        path = self.root / rel
+        if not path.is_file():
+            raise BuildError('operand file %s of recording %s is missing under %s' % (
+                rel, rec_id, self.root))
+        shape = tuple(rec['shapes'][which])
+        count = int(np.prod(shape)) if shape else 1
+        size = path.stat().st_size
+        if size == 16 * count:
+            dtype = np.dtype('complex128')
+        elif size == 8 * count:
+            dtype = np.dtype('float64')        # an exactly-real operand, stored by the recorder
+        else:
+            raise BuildError('%s holds %d bytes, neither c64 nor f64 for shape %s' % (
+                rel, size, shape))
+        arr = np.memmap(path, dtype=dtype, mode='r', shape=shape or (1,), order='F')
+        entry = dict(array=arr, sha256=sha256_file(path), dtype=dtype.name, shape=list(shape),
+                     file=rel)
+        self._operands[key] = entry
+        if rec['system'] not in self.systems:
+            self.systems[rec['system']] = self._system_info(rec['system'])
+        return entry
+
+    def _system_info(self, system):
+        info_path = self.root / 'data' / system / 'info.json'
+        if not info_path.is_file():
+            raise BuildError('info.json of recording system %s is missing; it names the code '
+                             'version and the system' % system)
+        with open(info_path) as handle:
+            info = json.load(handle)
+        return dict(info=info, info_sha256=sha256_file(info_path))
+
+    def table_of(self, entry):
+        """The scope table of one recorded file, cached by content."""
+        token = (entry['sha256'], entry['dtype'])
+        if token not in self._tables:
+            self._tables[token] = scope_table(entry['array'])
+        return copy.deepcopy(self._tables[token])
+
+    def pooled(self, system, case, role):
+        """Every recorded call site of one binary operand at other extents."""
+        recs = sorted((rec for rec in self.index.values()
+                       if rec['system'] == system and rec['case'].split('@')[0] == case),
+                      key=lambda rec: rec['id'])
+        if not recs:
+            raise BuildError('no recording of case %s on %s; the other-extents basis of a declared '
+                             'scope must exist' % (case, system))
+        return dict(recordings=[rec['id'] for rec in recs],
+                    entries=[self.operand(rec['id'], role) for rec in recs])
+
+    def dirac(self, stem):
+        name = stem + '.c8'
+        if name not in self.dirac_scope['tensors']:
+            raise BuildError('%s is not in the DIRAC scope table; the reference recording must '
+                             'cover every DIRAC tensor of the registry' % name)
+        return self.dirac_scope['tensors'][name]
+
+    def dirac_table(self, stem):
+        entry = self.dirac(stem)
+        if entry['nonfinite']:
+            raise BuildError('%s holds %d non-finite values; a measured scope must be finite'
+                             % (stem, entry['nonfinite']))
+        qabs = None if entry['zero_frac'] == 1.0 else [float(x) for x in entry['qabs']]
+        return dict(elements=int(entry['elements']), zero_frac=float(entry['zero_frac']),
+                    denormal_frac=float(entry['denormal_frac']), nonfinite=int(entry['nonfinite']),
+                    max_abs=float(entry['max_abs']),
+                    rms=None if entry['rms'] is None else float(entry['rms']),
+                    im_frac=float(entry['im_frac']), exactly_real=entry['im_frac'] == 0.0,
+                    abs_quantiles=qabs,
+                    abs_quantiles_log2=None if qabs is None else [float(x) for x in np.log2(qabs)])
+
+    def dirac_shape(self, stem):
+        """The recorded shape of a DIRAC file: the manifest's, or a side file's from its count."""
+        recorded = self.dirac(stem)['shape']
+        if recorded is not None:
+            return [int(x) for x in recorded]
+        dims = self.dirac_manifest['dimensions']
+        nso = build_selection.REFERENCE['x2camf']['nso']
+        side = {'input_chol_ao': [dims['naux'], dims['ao'], dims['ao']],
+                'input_coefficients': [nso, dims['ao']],
+                'input_oooo': [dims['o']] * 4}
+        base = stem.split('__')[0]
+        if base not in side:
+            raise BuildError('%s is a side file without a shape; give it one in build_manifest.'
+                             'Recordings.dirac_shape' % stem)
+        shape = side[base]
+        count = int(np.prod(shape))
+        if count != self.dirac(stem)['elements']:
+            raise BuildError('%s has %d elements, not the %d of shape %s' % (
+                stem, self.dirac(stem)['elements'], count, shape))
+        return shape
+
+
+def scalar_block(ev):
+    """The block facts the scalar-AO Cholesky scope is derived from (choltail evidence)."""
+    layout, blocks = ev.chol_layout['layout'], ev.chol_layout['file_lower_blocks']
+    if layout.get('diagonal_blocks_equal') is not True or any(
+            x != 0.0 for x in layout['off_diagonal_blocks_largest']):
+        raise BuildError('choltail evidence does not show two equal diagonal blocks and zero '
+                         'off-diagonal blocks: the scalar-block scope of the AO Cholesky vectors '
+                         'cannot be derived')
+    block_elements, zeros = blocks['elements'] // 4, blocks['zeros']
+    if 4 * block_elements != blocks['elements'] or (zeros - 2 * block_elements) % 2:
+        raise BuildError('choltail element counts are not a 2x2 block structure of equal blocks')
+    return dict(packed_elements=blocks['elements'], block_elements=block_elements,
+                block_zeros=(zeros - 2 * block_elements) // 2)
+
+
+def extents_of(domains, system):
+    if domains is None:
+        return None
+    by_label, _ = build_selection.extents_of(
+        {'index_domains': domains, 'pair_extents': '', 'case_id': 'tensor'},
+        build_selection.REFERENCE[system])
+    return [int(by_label[label]) for label in by_label]
+
+
+def tensor_table(tid, spec, tensors, ev, block):
+    """(scope table, provenance, recorded shape, storage dtype) of one tensor."""
+    system = tid.split(':', 1)[0]
+    if system not in build_selection.REFERENCE:
+        raise BuildError('%s names system %s, which has no reference extents' % (tid, system))
+    extents = extents_of(spec['domains'], system)
+    if spec['labels'] is not None and extents is not None and len(spec['labels']) != len(extents):
+        raise BuildError('%s: %d axis names for %d extents'
+                         % (tid, len(spec['labels']), len(extents)))
+    if spec['kind'] == 'measured':
+        canonical, recorded, sources, storage = None, None, [], None
+        for src in spec['sources']:
+            if src['kind'] == 'recording':
+                rec_system = ev.system_of(src['recording'])
+                if rec_system != system:
+                    raise BuildError('%s: recording %s runs on %s, not on %s' % (
+                        tid, src['recording'], rec_system, system))
+                entry = ev.operand(src['recording'], src['role'])
+                if src['view'] not in (None, 'conj'):
+                    raise BuildError('%s: view %r is not checked by the builder; implement the '
+                                     'check before claiming it' % (tid, src['view']))
+                if canonical is None:
+                    canonical, recorded, storage = entry, entry['shape'], entry['dtype']
+                    table = ev.table_of(entry)
+                elif not same_values(canonical['array'], entry['array'],
+                                     conj_right=(src['view'] == 'conj')):
+                    first = spec['sources'][0]
+                    raise BuildError('%s: recording %s operand %s is not the same array as %s '
+                                     'operand %s (view %r); split the tensor or fix the view' % (
+                                         tid, src['recording'], src['role'], first['recording'],
+                                         first['role'], src['view']))
+                sources.append(dict(recording=src['recording'], role=src['role'], view=src['view'],
+                                    sha256=entry['sha256'], dtype=entry['dtype']))
+            else:
+                entry = ev.dirac(src['stem'])
+                if canonical is None:
+                    canonical = entry
+                    recorded, storage = ev.dirac_shape(src['stem']), 'complex128'
+                    table = ev.dirac_table(src['stem'])
+                elif entry['sha256'] != canonical['sha256']:
+                    raise BuildError('%s: DIRAC file %s has content hash %s, not the %s of %s; '
+                                     'the sources of one tensor must be one array' % (
+                                         tid, src['stem'], entry['sha256'], canonical['sha256'],
+                                         spec['sources'][0]['stem']))
+                sources.append(dict(stem=src['stem'], sha256=entry['sha256'], dtype='complex128'))
+            if extents is not None and recorded != extents:
+                raise BuildError('%s: recorded shape %s is not the reference extents %s' % (
+                    tid, recorded, extents))
+        provenance = dict(kind='measured_reference', source_extents=list(recorded),
+                          recordings=sources, side_file=bool(spec.get('side_file')),
+                          recording_id=None if spec['sources'][0]['kind'] == 'recording'
+                          else registry.DIRAC_RECORDING)
+        return table, provenance, list(recorded), storage
+    if spec['kind'] == 'other_extents':
+        groups = [ev.pooled(src['system'], src['case'], src['role']) for src in spec['pooled']]
+        entries = [entry for group in groups for entry in group['entries']]
+        table = scope_table([entry['array'] for entry in entries])
+        content = hashlib.sha256(''.join(sorted(entry['sha256'] for entry in entries)).encode())
+        provenance = dict(kind='declared', basis_kind='other_extents_recording',
+                          source_extents=[list(shape) for shape in sorted(
+                              {tuple(entry['shape']) for entry in entries})],
+                          source_recordings=[dict(system=src['system'], case=src['case'],
+                                                  role=src['role'], count=len(group['recordings']))
+                                             for src, group in zip(spec['pooled'], groups)],
+                          source_content_sha256=content.hexdigest(),
+                          relation='the same binary operand recorded at other extents, pooled over '
+                                   'every recorded call site',
+                          limitation='recorded on %s, not on the reference system; the table at '
+                                     'the reference extents is not measured' % '; '.join(sorted(
+                                         registry.OTHER_EXTENTS[src['system']]['system']
+                                         for src in spec['pooled'])),
+                          confidence='medium')
+        return table, provenance, None, None
+    basis_id = spec['basis'][0]
+    basis = tensors[basis_id]
+    pooled_basis = basis['provenance']['kind'] == 'declared' and \
+        basis['provenance']['basis_kind'] == 'other_extents_recording'
+    if basis['provenance']['kind'] != 'measured_reference' and not pooled_basis:
+        raise BuildError('%s is declared from %s, which is itself declared from related tensors; '
+                         'a declared scope needs a measured or an other-extents basis' % (
+                             tid, basis_id))
+    table = copy.deepcopy(basis['scope'])
+    if spec['adjust'].get('scalar_block'):
+        if table['elements'] != block['packed_elements']:
+            raise BuildError('%s: the packed Cholesky side file has %d elements, the layout '
+                             'evidence %d' % (tid, table['elements'], block['packed_elements']))
+        table['elements'] = block['block_elements']
+        table['zero_frac'] = block['block_zeros'] / block['block_elements']
+        if table['rms']:
+            table['rms'] = math.sqrt(2.0) * table['rms']
+    if spec['structure']:
+        carrier = tensors[spec['structure']]
+        if carrier['provenance']['kind'] != 'measured_reference':
+            raise BuildError('%s takes its structure from %s, which is not measured' % (
+                tid, spec['structure']))
+        table['exactly_real'] = carrier['scope']['exactly_real']
+        table['im_frac'] = carrier['scope']['im_frac']
+    basis_kind = ('other_extents_recording' if pooled_basis else
+                  'recorded_side_file' if basis['provenance'].get('side_file') else
+                  'related_tensor')
+    provenance = dict(kind='declared', basis_kind=basis_kind,
+                      basis=list(spec['basis']), structure_from=spec['structure'],
+                      source_extents=basis['provenance']['source_extents'],
+                      relation=spec['relation'], limitation=spec['limitation'],
+                      confidence=spec['confidence'])
+    return table, provenance, None, None
+
+
+def check_site(row_name, registry_row, site, tensors, ev):
+    """A recorded row's operands are its tensors (PySCF: by value, DIRAC: by content hash)."""
+    for role in ROLES:
+        spec = registry_row['operands'].get(role)
+        if spec is None:
+            continue
+        tid = resolve(spec[0], site['tag'])
+        tensor = tensors.get(tid)
+        if tensor is None or tensor['provenance']['kind'] != 'measured_reference':
+            raise BuildError('%s: the recorded site %s uses %s, whose scope is not measured'
+                             % (row_name, site['tag'], tid))
+        if spec[1] not in (None, 'conj'):
+            raise BuildError('%s: operand view %r is not checked by the builder' % (
+                row_name, spec[1]))
+        first = tensor['provenance']['recordings'][0]
+        if site.get('recording'):
+            entry, head = ev.operand(site['recording'], role), ev.operand(
+                first['recording'], first['role'])
+            if not same_values(head['array'], entry['array'], conj_right=(spec[1] == 'conj')):
+                raise BuildError('%s: recorded operand %s of %s is not %s of tensor %s (view %r)'
+                                 % (row_name, role, site['recording'],
+                                    'the stated view' if spec[1] else 'the array', tid, spec[1]))
+        else:
+            stem = '%s__%06d__%s' % (site['dirac'][0], site['dirac'][1], role)
+            if ev.dirac(stem)['sha256'] != first['sha256']:
+                raise BuildError('%s: recorded operand %s does not have the content hash of '
+                                 'tensor %s' % (row_name, stem, tid))
+
+
+def anchor_file(row_name, tag, role, tid, rec_id, rec_role, view, ev):
+    """One real operand of an anchor row, in the bundle's canonical layout."""
+    entry = ev.operand(rec_id, rec_role)
+    arr = np.conj(entry['array']) if view == 'conj' else entry['array']
+    arr = np.ascontiguousarray(arr.reshape(entry['shape']))
+    return dict(row=row_name, site=tag, role=role, tensor=tid, recording=rec_id,
+                recorded_role=rec_role, view=view,
+                file='%s__%s__%s.%s' % (row_name.replace('/', '__'), tag or 'call', role,
+                                        'c128' if arr.dtype == np.complex128 else 'f64'),
+                shape=list(arr.shape), dtype=arr.dtype.name, bytes=int(arr.nbytes),
+                layout=LAYOUT, sha256=hashlib.sha256(arr.tobytes()).hexdigest(),
+                derived=None if rec_role == role else 'recorded as the output of %s' % rec_id)
+
+
+def build(root):
+    ev = Recordings(root)
+    block = scalar_block(ev)
+    with open(build_selection.OUT, newline='', encoding='utf-8') as handle:
+        selected = {(rec['corpus'], rec['case_id']): rec for rec in csv.DictReader(handle)
+                    if rec['suite'] == 'c64' and rec['selected'] == 'yes'}
+    if set(selected) != set(registry.ROWS):
+        raise BuildError('the registry holds %d rows and the selection selects %d c64 rows; they '
+                         'must name the same rows: %s' % (
+                             len(registry.ROWS), len(selected),
+                             sorted(set(selected) ^ set(registry.ROWS))))
+    tensors = {}
+    for tid, spec in registry.TENSORS.items():      # registry order: bases come before dependents
+        table, provenance, recorded, storage = tensor_table(tid, spec, tensors, ev, block)
+        system = tid.split(':', 1)[0]
+        entry = dict(system=system, labels=spec['labels'], index_domains=spec['domains'],
+                     reference_extents=extents_of(spec['domains'], system),
+                     structure='exactly_real' if table['exactly_real'] else 'complex',
+                     scope=table, provenance=provenance,
+                     per_site=bool(spec.get('per_site')), note=spec['note'])
+        if recorded is not None and recorded != entry['reference_extents']:
+            entry['recorded_shape'] = recorded
+        if storage is not None:
+            entry['storage_dtype'] = storage
+        tensors[tid] = entry
+    rows, files = [], []
+    for key, registry_row in registry.ROWS.items():
+        rec, row_name = selected[key], '%s/%s' % key
+        tags = [site['tag'] for site in registry_row['sites']]
+        calls = int(rec['calls'])
+        if len(tags) > calls:
+            raise BuildError('%s: %d recorded sites for %d calls' % (row_name, len(tags), calls))
+        for site in registry_row['sites']:
+            check_site(row_name, registry_row, site, tensors, ev)
+        operands, kinds, bases = {}, set(), set()
+        for role, spec in registry_row['operands'].items():
+            if spec is None:
+                operands[role] = None
+                continue
+            for tag in tags or [None]:
+                tid = resolve(spec[0], tag)
+                tensor = tensors.get(tid)
+                if tensor is None:
+                    raise BuildError('%s: operand %s names the undefined tensor %s' % (
+                        row_name, role, tid))
+                if tag is None and '{site}' in spec[0] and not tensor['per_site']:
+                    raise BuildError('%s: operand %s must use a recorded site or a per-site family'
+                                     % (row_name, role))
+                if tags and tensor['provenance']['kind'] != 'measured_reference':
+                    raise BuildError('%s: a recorded row must have measured operand tensors; '
+                                     '%s is %s' % (row_name, tid, tensor['provenance']['kind']))
+                kinds.add(tensor['provenance']['kind'])
+                bases.add(tensor['provenance'].get('basis_kind'))
+            operands[role] = dict(tensor=spec[0], view=spec[1])
+        # Known only from recordings at other extents: declared scopes, but not unrecorded.
+        status = ('exact_reference' if tags else
+                  'other_extents_only' if bases == {'other_extents_recording'} else 'none')
+        row = dict(corpus=key[0], case=key[1], equation=rec['equation'],
+                   index_domains=rec['index_domains'], tier=int(rec['tier']),
+                   entry_reason=rec['entry_reason'], calls=calls,
+                   footprint_bytes=int(rec['footprint']), peak_bytes=int(rec['peak']),
+                   operand_bytes={role: int(rec[role.lower()]) for role in ROLES},
+                   gemm={name: int(rec[name]) for name in ('m', 'n', 'k', 'batch')},
+                   operands=operands,
+                   scope_provenance='measured_reference' if tags and kinds == {'measured_reference'}
+                   else 'declared',
+                   recording=dict(status=status,
+                                  sites=[dict(tag=site['tag'],
+                                              recording=site.get('recording'),
+                                              dirac=site.get('dirac'))
+                                         for site in registry_row['sites']]),
+                   away_from_reference_extents='unverified',
+                   note=registry_row['note'] or None)
+        if calls > len(tags):
+            unrecorded = registry_row['unrecorded'] or dict(tag_format='call{n}', scope_from=None)
+            if unrecorded['scope_from'] is not None and unrecorded['scope_from'] not in tags:
+                raise BuildError('%s: unrecorded sites take their scope from %s, which is not a '
+                                 'recorded site' % (row_name, unrecorded['scope_from']))
+            row['unrecorded_sites'] = dict(count=calls - len(tags),
+                                           tag_format=unrecorded['tag_format'],
+                                           scope_from=unrecorded['scope_from'],
+                                           scope_provenance='declared')
+        if row['footprint_bytes'] <= ANCHOR_MAX_BYTES:
+            here = []
+            for site in registry_row['sites']:
+                if site.get('recording'):
+                    for role in ROLES:          # a scalar output (operand None) is recorded too
+                        spec = registry_row['operands'].get(role)
+                        if spec is not None or role == 'C':
+                            here.append(anchor_file(
+                                row_name, site['tag'], role,
+                                resolve(spec[0], site['tag']) if spec else None, site['recording'],
+                                role, spec[1] if spec else None, ev))
+            for role, (rec_id, rec_role) in registry_row.get('real', {}).items():
+                spec = registry_row['operands'][role]
+                here.append(anchor_file(row_name, '', role, resolve(spec[0], None), rec_id,
+                                        rec_role,
+                                        spec[1], ev))
+            roles = [role for role in ROLES if row['operands'][role] is not None]
+            missing = [role for role in roles if not any(f['role'] == role for f in here)]
+            row['anchor'] = dict(eligible=True, available=not missing,
+                                 reason=None if not missing
+                                 else 'operand %s has no recording at the reference extents'
+                                 % ' and '.join(missing))
+            files.extend(here)
+        else:
+            row['anchor'] = dict(eligible=False, available=False, reason='A+B+C exceed 64 MiB')
+        rows.append(row)
+    eligible = sum(row['anchor']['eligible'] for row in rows)
+    if eligible != 13:
+        raise BuildError('%d rows qualify as anchors, not 13' % eligible)
+    used = sorted({rec['recording'] for tensor in tensors.values()
+                   for rec in tensor['provenance'].get('recordings', []) if 'recording' in rec}
+                  | {entry['recording'] for entry in files}
+                  | {site['recording'] for reg_row in registry.ROWS.values()
+                     for site in reg_row['sites'] if site.get('recording')})
+    pyscf_recordings = {}
+    for rec_id in used:
+        rec = ev.recording(rec_id)
+        pyscf_recordings[rec_id] = dict(
+            system=rec['system'], reference_system=ev.system_of(rec_id), case=rec['case'],
+            equation=rec['equation'], kptij=rec.get('kptij'),
+            operands={role: dict(file=ev.operand(rec_id, role)['file'],
+                                 shape=ev.operand(rec_id, role)['shape'],
+                                 dtype=ev.operand(rec_id, role)['dtype'],
+                                 sha256=ev.operand(rec_id, role)['sha256'])
+                      for role in ROLES})
+    declared = [t['provenance'] for t in tensors.values() if t['provenance']['kind'] == 'declared']
+    counter = lambda values: dict(sorted(collections.Counter(values).items()))   # noqa: E731
+    coverage = dict(
+        rows=len(rows),
+        rows_by_provenance=counter(row['scope_provenance'] for row in rows),
+        rows_by_recording=counter(row['recording']['status'] for row in rows),
+        tensors=len(tensors),
+        tensors_by_provenance=counter(t['provenance']['kind'] for t in tensors.values()),
+        declared_by_basis_kind=counter(p['basis_kind'] for p in declared),
+        declared_by_confidence=counter(p['confidence'] for p in declared),
+        anchor_rows=eligible,
+        anchor_rows_with_every_operand_real=sum(row['anchor']['available'] for row in rows),
+        anchor_rows_without_real_operands=[
+            '%s/%s' % (row['corpus'], row['case']) for row in rows
+            if row['anchor']['eligible'] and not row['anchor']['available']],
+        anchor_bundle_files=len(files), anchor_bundle_bytes=sum(f['bytes'] for f in files),
+        anchor_footprint_bytes=sum(row['footprint_bytes'] for row in rows
+                                   if row['anchor']['eligible']))
+    return dict(
+        schema=SCHEMA,
+        policies=dict(
+            seeded_values_valid_for=['non-anchor L1 rows', 'every L2 row'],
+            same_generator_for_L1_and_L2='L1 passes the reference extents of this manifest, L2 the '
+                                         'extents a solver produced; tensor identity and scope '
+                                         'provenance do not change with the extents',
+            alias='operands that are one tensor keep that: generate the tensor once and take the '
+                  'conjugate as a view (view "conj" in rows[].operands)',
+            structural_fidelity='the scope fill reproduces the distribution of |x| (quantiles, '
+                                'maximum), the zero fraction and the real/imaginary split as the '
+                                'norm ratio ||Im x|| / ||x||; it does not reproduce the phase '
+                                'element by element, nor symmetry, rank or zero pattern, and no '
+                                'structural control fill is defined',
+            phase_model='x is the drawn modulus r times (a, g b) / |(a, g b)| for a uniform '
+                        'point (a, b) of the unit disk and g = im_frac**2 / (1 - im_frac**2): '
+                        '|x| is r, and ||Im x|| / ||x|| is the table\'s im_frac in expectation. '
+                        'It differs from the experimental fill of make_variants.py, which scales '
+                        'a uniform phase by im_frac / sqrt(1 - im_frac**2) and so moves |x| away '
+                        'from the table by up to that factor',
+            away_from_reference_extents='value-independent timing (plan 1.4) was measured at the '
+                                        'reference extents only: seeded-versus-real timing at '
+                                        'other extents is unverified',
+            denormal='every drawn modulus below 2**-511 is an exact zero; every generated '
+                     'component is zero or a normal number: none is denormal, inf or NaN',
+            recording_status='rows[].recording.status: "exact_reference", recorded at the '
+                             'reference extents; "other_extents_only", not recorded there and '
+                             'every operand scope declared from recordings of the same binary '
+                             'at other extents; "none", not recorded there and no such '
+                             'recording behind the scopes.  The seed probe\'s inventory.py '
+                             'counts one row as recorded at other extents: it matches a row by '
+                             'corpus and equation string, and Rule 2A changed the equations of '
+                             'the 14 pbc_rccsd and pbc_rccsd_t rows'),
+        generator=dict(
+            id='zqcbench-philox-scope/1',
+            entry_point='generate(tensor_id, extents, scope, base_seed, canonical_layout, dtype)',
+            modules=dict(generated='generator.py', random_words='rng.py', tables='scope.py'),
+            stream='Philox4x64-10; key = SHA-256("zqcbench-seed/1|" + base_seed + "|" + '
+                   'tensor_id)[0:16] little-endian; element j at rejection attempt r is the '
+                   'counter (j, r, 0, 0)',
+            citation='Salmon, Moraes, Dror and Shaw, Parallel random numbers: as easy as 1, 2, 3, '
+                     'SC11, doi:10.1145/2063384.2063405; constants, key schedule and round as in '
+                     'the reference implementation Random123 v1.14.0 (D. E. Shaw Research), '
+                     'include/Random123/philox.h, checked against its published known-answer '
+                     'vectors in tests/kat_vectors',
+            constants=dict(multipliers=[hex(x) for x in rng.PHILOX_M],
+                           weyl=[hex(x) for x in rng.PHILOX_W], rounds=rng.PHILOX_ROUNDS,
+                           stream_label=rng.STREAM_LABEL)),
+        base_seed_default=20261128,
+        systems={name: dict(extents=dict(sorted(base.items())), recorded=(name in ev.systems))
+                 for name, base in sorted(build_selection.REFERENCE.items())},
+        quantile_levels=list(QLEV),
+        denormal_policy=dict(floor='2**-511', floor_log2=-511, unit='drawn modulus',
+                             rule='an element whose drawn modulus (which is |x|) is below the '
+                                  'floor is an exact zero, both parts; a kept element may have one '
+                                  'component below the floor when its direction puts the modulus '
+                                  'in the other, and each component is zero or normal',
+                             effective_zero_fraction='zero_frac + (1 - zero_frac) * '
+                                                     'floor_zero_mass, computed by '
+                                                     'scope.effective_zero_frac'),
+        evidence=ev.evidence,
+        recordings=dict(
+            pyscf=pyscf_recordings,
+            pyscf_systems={system: dict(reference_system=registry.RECORDING_SYSTEM.get(system),
+                                        **info) for system, info in sorted(ev.systems.items())},
+            dirac=dict(recording=registry.DIRAC_RECORDING,
+                       route=ev.dirac_manifest['route'],
+                       n_contractions=ev.dirac_manifest['n_contractions'],
+                       dimensions=ev.dirac_manifest['dimensions'],
+                       ao_block_skipped=ev.dirac_manifest['ao_block_skipped'],
+                       scope_written=ev.dirac_scope['written'], scope_host=ev.dirac_scope['host'],
+                       note='the DIRAC binaries are not local: their tables are the owner\'s '
+                            'scope.json, taken as recorded; the tensors name each file and its '
+                            'content hash')),
+        tensors=tensors,
+        rows=rows,
+        anchor_bundle=dict(name='zqcbench-seed-v1',
+                           rule='footprint A+B+C <= 64 MiB at the reference extents',
+                           layout=LAYOUT + '; .c128 complex128, .f64 float64',
+                           outside_git=True, files=files,
+                           total_bytes=sum(f['bytes'] for f in files)),
+        coverage=coverage)
+
+
+def main(argv):
+    root = None
+    if '--evidence-root' in argv:
+        root = argv[argv.index('--evidence-root') + 1]
+    root = root or os.environ.get('ZQCBENCH_SEED_EVIDENCE')
+    if root is None:
+        print('usage: build_manifest.py --evidence-root DIR [--check]\n'
+              'The recordings are not in git: pass the seed-probe directory with --evidence-root '
+              'or set ZQCBENCH_SEED_EVIDENCE.', file=sys.stderr)
+        return 2
+    try:
+        manifest = build(root)
+    except BuildError as exc:
+        print('build_manifest: %s' % exc, file=sys.stderr)
+        return 1
+    text = json.dumps(manifest, indent=1, ensure_ascii=False) + '\n'
+    if '--check' in argv:
+        current = OUT.read_text(encoding='utf-8') if OUT.exists() else None
+        if current != text:
+            print('%s is not what the recordings and registry build; run build_manifest.py '
+                  '--evidence-root DIR to rewrite it' % OUT.name)
+            return 1
+        print('%s is up to date: %d rows, %d tensors' % (
+            OUT.name, len(manifest['rows']), len(manifest['tensors'])))
+        return 0
+    OUT.write_text(text, encoding='utf-8', newline='\n')
+    coverage = manifest['coverage']
+    print('rows: %d; scope provenance %s; recording %s' % (
+        coverage['rows'], coverage['rows_by_provenance'], coverage['rows_by_recording']))
+    print('tensors: %d; provenance %s; declared by basis %s, by confidence %s' % (
+        coverage['tensors'], coverage['tensors_by_provenance'], coverage['declared_by_basis_kind'],
+        coverage['declared_by_confidence']))
+    print('anchor rows: %d, %d with every operand real; bundle %d files, %.2f MiB; without real '
+          'operands: %s' % (coverage['anchor_rows'],
+                            coverage['anchor_rows_with_every_operand_real'],
+                            coverage['anchor_bundle_files'],
+                            coverage['anchor_bundle_bytes'] / 2 ** 20,
+                            coverage['anchor_rows_without_real_operands']))
+    print('wrote %s' % OUT)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
