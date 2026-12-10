@@ -35,18 +35,18 @@ Each point represents one method corpus; bubble area is proportional to its numb
 
 ## 2 · Bench blueprint
 
-[![Bench blueprint. Declared reference systems fix the shapes; one selection rule serves both suites; L1 carries real operands, L2 the declared fills, and the real-versus-fill gate licenses a comparison at the measured shape only; correctness precedes timing; the knobs sit beside the flow; every row records what was asked and what ran; the output separates the publish level from the author level.](plan/bench_blueprint.svg)](plan/bench_blueprint.png)
+[![Bench blueprint. Declared reference systems fix the shapes; one selection rule serves both suites; L1 runs at the reference extents, with real operands in the anchor bundle and seeded operands outside it, and L2 runs the same generator at solver-chosen extents; the real-versus-fill gate licenses a comparison at the measured shape only; correctness precedes timing; the knobs sit beside the flow; every row records what was asked and what ran; the output separates the publish level from the author level.](plan/bench_blueprint.svg)](plan/bench_blueprint.png)
 
 The blueprint is the target structure of the final benchmark, not the current state:
 
 - **Declared reference systems** fix `o`, `v`, `nao`, `naux`, `nso` and the k selection. The shapes are outputs of those systems, never solved from a memory cap.
 - **One selection rule** serves both suites, and L2 adds no case to L1. A few cases are paired across the suites; a real-versus-complex comparison is one case run in both dtypes at one shape.
-- **L1** carries real operands from pinned QC runs, shipped as a hash-checked bundle with its manifest. **L2** carries a seeded fill and solver-chosen shapes, ships nothing, and runs on the probes.
+- **L1** runs at the extents of its reference system. Where a row fits the anchor bundle, its operands are real — recorded from pinned QC runs and shipped as a hash-checked bundle with its manifest; outside the bundle they come from the deterministic seed generator, at the same extents and from the same manifest. **L2** runs that same generator at solver-chosen shapes, ships nothing, and runs on the probes. The ZQCBench seed manifest is [`corpus/seed_generator/zqcbench_seed_manifest.json`](corpus/seed_generator/zqcbench_seed_manifest.json); the generator, its coverage and its limitations are under *The seed and scope package for zqcbench* in [1.4](plan/1.4-data-generator.md).
 - **Real vs. fill** is measured at the reference shape. It licenses a comparison between the layers at that shape only; elsewhere the pair is `unverified`.
 - **L3** is a separate layer with its own corpus: a whole algorithm, run as a sequence of binary contractions in two implementations and compared on whole-run time. It takes the same contraction libraries as L1 and L2 and nothing else from them.
 - **Correctness precedes timing.** Every row records what was asked, what ran and all its samples. The output separates the **publish level** (full corpus, 1T and 4T) from the **author level** (more points per knob, on the probes, with the total cost bounded).
 
-The figure is generated from `figure/bench_blueprint/blueprint.py` in the benchmark workspace.
+The figure is generated from `figure/bench_blueprint/blueprint.py` in the benchmark workspace. Its L1 and L2 boxes predate the seed and scope package (2026-12-10) and have not been redrawn: they still show every L1 operand as real and the L2 fill as a per-tensor scale. The bullets above are the current model.
 
 ## 3 · To-do
 
