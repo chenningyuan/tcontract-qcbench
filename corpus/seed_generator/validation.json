@@ -280,7 +280,7 @@
    "name": "component_product_lower_bound",
    "passed": true,
    "metrics": {
-    "scopes_with_phase": 112,
+    "scopes_with_phase": 113,
     "scopes_without_phase": 14,
     "phase_grid_holds": true,
     "minimum_modulus_exponent": -158.0,
@@ -349,7 +349,7 @@
      "pbc_rccsd_t_corpus": 3,
      "complex_jk_response_corpus": 1
     },
-    "tensors": 126,
+    "tensors": 127,
     "anchors": 13,
     "anchors_with_every_operand_real": 12,
     "problems": []
@@ -359,11 +359,11 @@
    "name": "scope_fidelity_on_manifest_tensors",
    "passed": true,
    "metrics": {
-    "tensors": 80,
+    "tensors": 69,
     "too_small_for_four_probes": [],
-    "worst_tolerance_ratio": 0.5833802149298026,
-    "worst_tensor": "periodic:ccsd.eris_vovv",
-    "probes": 2180,
+    "worst_tolerance_ratio": 0.6232001395748281,
+    "worst_tensor": "periodic:ccsd.t1",
+    "probes": 1877,
     "outside_tolerance": []
    }
   },
@@ -1144,7 +1144,7 @@
     "index": {
      "files": 46,
      "same_file_list": true,
-     "manifest_sha256": "a75c69ef6a55b13131d6704e3d360fda5f587710bc75a290d7b1ff2cab22b2f8",
+     "manifest_sha256": "802ee177cf2b012f50466eccc61df598e023b989bf9563db82956ce240ccec44",
      "index_is_of_this_manifest": true
     }
    }

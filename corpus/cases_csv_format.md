@@ -236,6 +236,36 @@ and uppercase is *not* reserved for packed labels (the complex
 `cd_ri_ao2mo_corpus` uses `P` for `naux`, while `rccsd_corpus` uses `P,Q,R`
 for pair roots).
 
+### 3.1 One call of a Rule 2A row: where its operands are declared
+
+`cases.csv` describes a row as a binary: its equation, its index domains,
+its coefficient. It does not say how a periodic route builds one call's two
+operands from the quantities it holds — which block of which tensor, gathered
+at which k-points. For the rows that have a recording at the reference extents
+the recording is that statement. For the 14 `pbc_rccsd` and `pbc_rccsd_t`
+rows, which have none at any extent of their Rule 2A equations, the statement
+is made once, in `corpus/seed_generator/registry.py` (`REALIZATIONS`), and
+carried by the seed manifest as `rows[].realization`:
+
+- each parent tensor carries every momentum axis the route indexes its
+  quantity by (domain `nk`, labels `r,s,t`) before its block axes;
+- a row's realization names the call's metadata (a channel such as `q`, or a
+  (T) momentum sextuple) and, per operand, the parent, an index expression per
+  momentum axis — an operand label, a metadata name, the Gamma point, or
+  `K(a, b, c)` for the route's `kconserv[a, b, c]` on the reference mesh
+  (`momentum.kconserv` of the manifest) — the operand's labels on the parent's
+  block axes, and whether the route conjugates the block;
+- the calls the route makes around it are counted by the selection (`calls`)
+  and are never an axis of a tensor.
+
+`verify_call_realizations.py` checks every realization against the fork's
+routes, call by call, at small extents, and `build_manifest.py` builds the
+manifest only from a record that passed. A row may state its call sites this
+way and still be never planned or generated (status `plan_only`): the two
+tier-2 rows are, and their statements are checked the same way. Plan 1.4
+(*The seed and scope package for zqcbench*) has the checks and what they do
+not show.
+
 ## 4. The counted columns (`macs`, `degree`, `*_exponent`)
 
 All three are derived from the label→domain map, under three rules:

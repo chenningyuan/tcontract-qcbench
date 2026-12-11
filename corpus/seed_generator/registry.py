@@ -24,6 +24,12 @@ canonical tensor without generating anything: 'conj', or ('T', axes) for a
 transpose.  Tensor ids end in "@site" for k-point and call-site tensors; a row
 operand names a site tensor by a template with "{site}".
 
+A periodic CCSD and (T) row -- Rule 2A, a call made over momentum axes that no
+recording at other extents has -- says instead how one of its calls is made
+from its tensors (`realization`, REALIZATIONS below); two of them only state it
+and are never generated (`plan_only`).  verify_call_realizations.py checks
+every realization against the route and writes the record.
+
 The registry was fixed from the route sources (what each einsum consumes),
 not from labels: the paper modules under corpus/resource/.../_common, and the
 PySCF fork's paper_jk.py, paper_kccsd_rhf.py and paper_kccsd_t_rhf.py.
@@ -204,50 +210,74 @@ M('periodic:gw_green_nl@call001', 'nl', 'n:ao,l:ao', [R(W + '005', 'C')], 'Green
 # ------------------------------------------------------- periodic CCSD/(T) ----
 # No reference-extents recording exists.  The 2x2x1 STO-3G recording holds every
 # selected CCSD binary, per k-point pair; the (T) binaries were never recorded.
+# Under Rule 2A these are the parents a call reads: each carries every momentum
+# axis the route indexes its quantity by (r, s, t; domain nk) before its block
+# axes, and the table of the blocks that were recorded, carried over the
+# momentum axes.  What one call takes from its parent -- a slice at the call's
+# channel, a sector gathered through kconserv, or the whole array -- is the
+# row's realization (REALIZATIONS, below); verify_call_realizations.py checks
+# every one against the route, call by call.
 K = 'kccsd@diamond221'
-O('periodic:ccsd.t1', 'ia', 'i:o,a:v',
+O('periodic:ccsd.t1', 'ria', 'r:nk,i:o,a:v',
   [POOL(K, 'wvvvv.t1', 'B'), POOL(K, 't2.occupied', 'B'), POOL(K, 'wvovo.t1_virtual', 'B')],
-  'T1 amplitude', per_site=True)
-O('periodic:ccsd.t2', 'ijab', 'i:o,j:o,a:v,b:v', [POOL(K, 't2.wvoov_exchange', 'B')],
-  'T2 amplitude', per_site=True)
-O('periodic:ccsd.tau', 'ijab', 'i:o,j:o,a:v,b:v',
+  'T1 amplitude over the mesh: block (i, a) at k-point r')
+O('periodic:ccsd.t2', 'rstijab', 'r:nk,s:nk,t:nk,i:o,j:o,a:v,b:v',
+  [POOL(K, 't2.wvoov_exchange', 'B')],
+  'T2 amplitude over the mesh: block (i, j, a, b) at (ki, kj, ka) = (r, s, t)')
+O('periodic:ccsd.tau', 'rstijab', 'r:nk,s:nk,t:nk,i:o,j:o,a:v,b:v',
   [POOL(K, 't2.vvvv', 'B'), POOL(K, 'energy.w', 'A'), POOL(K, 't1.svovv', 'B')],
-  'tau (T2 plus the T1 outer product on the conserved block)', per_site=True)
-O('periodic:ccsd.tau_term', 'ijab', 'i:o,j:o,a:v,b:v', [POOL(K, 't1.fov_theta', 'B')],
-  'the 2 T2 - T2^T combination with the T1 outer product of the singles residual', per_site=True)
-O('periodic:ccsd.vertex', 'ijcd', 'i:o,j:o,c:v,d:v',
-  [POOL(K, 'energy.w', 'B'), POOL(K, 'lac.vovv', 'A')],
-  'the (2 T2 - T2^T) vertex', per_site=True)
-O('periodic:ccsd.w_vvvv', 'abcd', 'a:v,b:v,c:v,d:v', [POOL(K, 't2.vvvv', 'A')], 'W_vvvv',
-  per_site=True)
-O('periodic:ccsd.w_voov', 'akic', 'a:v,k:o,i:o,c:v', [POOL(K, 't2.wvoov_exchange', 'A')], 'W_voov',
-  per_site=True)
-O('periodic:ccsd.s_vovv', 'akcd', 'a:v,k:o,c:v,d:v', [POOL(K, 't1.svovv', 'A')],
-  'the S_vovv-type intermediate of the singles residual', per_site=True)
-O('periodic:ccsd.occupied', 'akij', 'a:v,k:o,i:o,j:o', [POOL(K, 't2.occupied', 'A')],
-  'the dressed occupied intermediate of the doubles residual', per_site=True)
-O('periodic:ccsd.l_vv', 'ac', 'a:v,c:v', [POOL(K, 't2.lvv', 'A')], 'L_vv', per_site=True)
-O('periodic:ccsd.f_ov', 'kc', 'k:o,c:v', [POOL(K, 't1.fov_theta', 'A')], 'F_ov with its phase',
-  per_site=True)
-O('periodic:ccsd.eris_vovv', 'akcd', 'a:v,k:o,c:v,d:v',
+  'tau = T2 with T1[ki] (x) T1[kj] added where ka = ki, at (r, s, t) = (ki, kj, ka)')
+O('periodic:ccsd.tau_term', 'srijab', 's:nk,r:nk,i:o,j:o,a:v,b:v', [POOL(K, 't1.fov_theta', 'B')],
+  'theta[s, r] of the singles residual: 2 T2[ki = r, kj = s, ka = r] - T2[ki = s, kj = r, ka = r] '
+  'with i and j exchanged, plus T1[s] (x) T1[s] with a and b exchanged where s = r; the axes '
+  'are in the order of the equation, s first')
+O('periodic:ccsd.vertex', 'rstijab', 'r:nk,s:nk,t:nk,i:o,j:o,a:v,b:v', [POOL(K, 'energy.w', 'B')],
+  'the energy vertex 2 (ij|ab) - (ij|ba), kb = ki - ka + kj, built by the route from the oovv '
+  'integrals, at (r, s, t) = (ki, kj, ka)')
+O('periodic:ccsd.vertex_vovv', 'rsakcd', 'r:nk,s:nk,a:v,k:o,c:v,d:v', [POOL(K, 'lac.vovv', 'A')],
+  'the vovv vertex of the L_vv intermediate, 2 (ka kk|cd) - (ka kk|dc) with c and d exchanged, '
+  'built by the route from the vovv integrals, at (r, s) = (ka, kk)')
+O('periodic:ccsd.w_vvvv', 'rstabcd', 'r:nk,s:nk,t:nk,a:v,b:v,c:v,d:v', [POOL(K, 't2.vvvv', 'A')],
+  'W_vvvv: (r, s, t) = (ka, kb, kc)')
+O('periodic:ccsd.w_voov', 'rstakic', 'r:nk,s:nk,t:nk,a:v,k:o,i:o,c:v',
+  [POOL(K, 't2.wvoov_exchange', 'A')], 'W_voov: (r, s, t) = (ka, kk, ki)')
+O('periodic:ccsd.s_vovv', 'rstakcd', 'r:nk,s:nk,t:nk,a:v,k:o,c:v,d:v', [POOL(K, 't1.svovv', 'A')],
+  'the S_vovv-type intermediate of the singles residual: 2 (ka ki|cd) - (ka ki|dc) with c and d '
+  'exchanged, the second block at kd = ka - kj + ki, formed for each ka; (r, s, t) = (ka, ki, kj)')
+O('periodic:ccsd.occupied', 'rstakij', 'r:nk,s:nk,t:nk,a:v,k:o,i:o,j:o',
+  [POOL(K, 't2.occupied', 'A')],
+  'the dressed occupied intermediate of the doubles residual, the conjugate ooov block '
+  '[kj, ki, kk] as (c, i, l, k) plus the outputs of t2.occupied_dress: (r, s, t) = (ki, kj, ka)')
+O('periodic:ccsd.l_vv', 'rac', 'r:nk,a:v,c:v', [POOL(K, 't2.lvv', 'A')],
+  'L_vv over the mesh, its diagonal lower by the virtual orbital energies as update_amps leaves '
+  'it: block (a, c) at k-point r')
+O('periodic:ccsd.f_ov', 'rkc', 'r:nk,k:o,c:v', [POOL(K, 't1.fov_theta', 'A')],
+  'the F_ov intermediate of the route, the fock ov block plus the output of fkc.t1: block (k, c) '
+  'at k-point r')
+O('periodic:ccsd.eris_vovv', 'rstakcd', 'r:nk,s:nk,t:nk,a:v,k:o,c:v,d:v',
   [POOL(K, 'wvvvv.t1', 'A'), POOL(K, 'wvovo.t1_virtual', 'A')],
-  '(ia||bc)-type two-electron integrals', per_site=True)
+  '(ia||bc)-type two-electron integrals: (r, s, t) = (ka, kk, kc)')
 O('periodic:ccsd.eris_ooov', 'klic', 'k:o,l:o,i:o,c:v', [POOL(K, 'woooo.t1', 'A')],
   '(ij||ka)-type two-electron integrals', per_site=True)
 O('periodic:ccsd.eris_oovv', 'klcd', 'k:o,l:o,c:v,d:v', [POOL(K, 'wvoov.tau', 'A')],
   '(ij||ab)-type two-electron integrals', per_site=True)
-for tid, first, note in (('periodic:cct.eris_vovv', 'periodic:ccsd.eris_vovv',
-                          'conj-transposed (ia||bc)-type integrals of the connected virtual term'),
-                         ('periodic:cct.eris_ooov', 'periodic:ccsd.eris_ooov',
-                          'conj-transposed (ij||ka)-type integrals of the connected occupied term'),
-                         ('periodic:cct.eris_oovv', 'periodic:ccsd.eris_oovv',
-                          'conj-transposed (ij||ab)-type integrals of the disconnected term')):
-    base = TENSORS[first]
-    X(tid, base['labels'], base['domains'], [first],
+for tid, first, labels, domains, note in (
+        ('periodic:cct.eris_vovv', 'periodic:ccsd.eris_vovv', 'rstakcd',
+         'r:nk,s:nk,t:nk,a:v,k:o,c:v,d:v',
+         '(ia||bc)-type integrals of the connected virtual term, as the route holds the block '
+         '(a, k, c, d) at (r, s, t) = (kf, ki, kb); the operand is the conjugated block'),
+        ('periodic:cct.eris_ooov', 'periodic:ccsd.eris_ooov', 'rstklic',
+         'r:nk,s:nk,t:nk,k:o,l:o,i:o,c:v',
+         '(ij||ka)-type integrals of the connected occupied term, as the route holds the block '
+         '(k, l, i, c) at (r, s, t) = (kj, ki, km); the operand is the conjugated block'),
+        ('periodic:cct.eris_oovv', 'periodic:ccsd.eris_oovv', 'rstklcd',
+         'r:nk,s:nk,t:nk,k:o,l:o,c:v,d:v',
+         '(ij||ab)-type integrals of the disconnected term, as the route holds the block '
+         '(k, l, c, d) at (r, s, t) = (ki, kj, ka); the operand is the conjugated block')):
+    X(tid, labels, domains, [first],
       'the integral class this operand contracts, as recorded at other extents',
       'the periodic (T) route has no recording at any extent; conjugation and the '
-      'transpose are views outside the binary and do not change the table', 'high', note,
-      per_site=True)
+      'transpose are views outside the binary and do not change the table', 'high', note)
 
 # ------------------------------------------------------------- GHF (c2h3br) ----
 H = 'ghf_ri@c2h3br.'
@@ -455,15 +485,49 @@ O('pyscf_spatial:jk.response_density', 'sr', 's:ao,r:ao',
 ROWS = collections.OrderedDict()
 
 
-def row(corpus, case, operands, sites=(), unrecorded=None, note='', real=None):
+def row(corpus, case, operands, sites=(), unrecorded=None, note='', real=None,
+        realization=None, plan_only=None):
     """`real`: role -> (recording, role) where a real operand of an unrecorded binary exists
-    as a recorded output; the operand's view applies to it."""
+    as a recorded output; the operand's view applies to it.
+
+    `realization`: how one call of a Rule 2A row is made from its tensors (REALIZATIONS).
+    `plan_only`: the same, stated and not executable: the row is never generated."""
     ROWS[(corpus, case)] = dict(operands=operands, sites=list(sites), unrecorded=unrecorded,
-                                note=note, real=real or {})
+                                note=note, real=real or {}, realization=realization,
+                                plan_only=plan_only)
 
 
 def site(tag, recording=None, dirac=None):
     return dict(tag=tag, recording=recording, dirac=dirac)
+
+
+# REALIZATIONS: what one call of a periodic CCSD and (T) row takes from its tensors.
+# Rule 2A (corpus/cases_csv_format.md, section 3) puts the momentum indices the
+# contraction reuses or contracts into the equation (labels r, s, t) and leaves
+# the channel and the outer loops to the call.  A call is then made from its
+# parents by `read`: for each momentum axis of the parent an index expression
+# over the operand's momentum labels, the call's metadata and K(a, b, c), the
+# k-point of a - b + c on the mesh as the route's own kconserv gives it (0 is the
+# Gamma point); the parent's block axes are named by the operand's other labels,
+# in the block's own order, and `conj` says the route hands the conjugated block.
+# The metadata is the channel of the call; the row's `calls` (the selection's) is
+# how many times the route makes it, and is never an axis of a tensor.
+# verify_call_realizations.py runs the routes and checks every recorded call
+# against these; build_manifest.py carries them into the manifest.
+def K(a, b, c):
+    return ['K', a, b, c]
+
+
+def read(tensor, momenta, axes, conj=False):
+    return dict(tensor=tensor, momenta=momenta, axes=axes, conj=conj)
+
+
+P = 'periodic:ccsd.'
+# The metadata of a (T) call is its momentum sextuple; the sector conserves
+# momentum, so kc is the sixth k-point: kc = ki + kj + kk - ka - kb.
+SIX = ['ki', 'kj', 'kk', 'ka', 'kb', 'kc']
+_SUM3 = K(K('ki', '0', 'kj'), '0', 'kk')          # ki + kj + kk
+SECTOR = K(K(_SUM3, 'ka', '0'), 'kb', '0')         # minus ka, minus kb
 
 
 DF = 'pbc_r_ri_gdf_hf_corpus'
@@ -529,40 +593,90 @@ row(GW, 'sigma.green', {'A': ('periodic:gw_mnl@sigma.green', None), 'B': ('perio
     dict(tag_format='call{n}', scope_from='call001'))
 KC = 'pbc_rccsd_corpus'
 ALL = dict(tag_format='call{n}', scope_from=None)
-row(KC, 't2.vvvv', {'A': ('periodic:ccsd.w_vvvv@{site}', None), 'B':
-                    ('periodic:ccsd.tau@{site}', None),
-                    'C': None}, unrecorded=ALL)
-row(KC, 't2.wvoov_exchange', {'A': ('periodic:ccsd.w_voov@{site}', None),
-                              'B': ('periodic:ccsd.t2@{site}', None), 'C': None}, unrecorded=ALL)
-row(KC, 'wvvvv.t1', {'A': ('periodic:ccsd.eris_vovv@{site}', None),
-                     'B': ('periodic:ccsd.t1@{site}', None), 'C': None}, unrecorded=ALL)
-row(KC, 'energy.w', {'A': ('periodic:ccsd.tau@{site}', None),
-                     'B': ('periodic:ccsd.vertex@{site}', None), 'C': None},
-    unrecorded=ALL, note='the two operands are different tensors: tau and the (2 T2 - T2^T) vertex')
-row(KC, 't1.svovv', {'A': ('periodic:ccsd.s_vovv@{site}', None), 'B':
-                     ('periodic:ccsd.tau@{site}', None),
-                     'C': None}, unrecorded=ALL)
-row(KC, 't2.lvv', {'A': ('periodic:ccsd.l_vv@{site}', None), 'B': ('periodic:ccsd.t2@{site}', None),
-                   'C': None}, unrecorded=ALL)
-row(KC, 'wvovo.t1_virtual', {'A': ('periodic:ccsd.eris_vovv@{site}', None),
-                             'B': ('periodic:ccsd.t1@{site}', None), 'C': None}, unrecorded=ALL)
-row(KC, 't2.occupied', {'A': ('periodic:ccsd.occupied@{site}', None),
-                        'B': ('periodic:ccsd.t1@{site}', None), 'C': None}, unrecorded=ALL)
-row(KC, 'lac.vovv', {'A': ('periodic:ccsd.vertex@{site}', None), 'B':
-                     ('periodic:ccsd.t1@{site}', None),
-                     'C': None}, unrecorded=ALL)
-row(KC, 't1.fov_theta', {'A': ('periodic:ccsd.f_ov@{site}', None),
-                         'B': ('periodic:ccsd.tau_term@{site}', None), 'C': None}, unrecorded=ALL)
-row(KC, 'tau.t1_outer', {'A': ('periodic:ccsd.t1@{site}', None), 'B':
-                         ('periodic:ccsd.t1@{site}', None),
-                         'C': None}, unrecorded=ALL, note='both operands are the T1 array')
+TIER2 = 'tier 2: stated so that the plan covers it, and never generated, allocated or shrunk'
+# A plan_only row states its call sites the way a realized row does (`sites`,
+# one per call site of the route; `equation` None is the corpus row's own), so
+# that verify_call_realizations.py can check the statement against the route's
+# calls at small extents.  Nothing plans or generates the row itself.
+row(KC, 't2.vvvv', {'A': (P + 'w_vvvv', None), 'B': (P + 'tau', None), 'C': None}, unrecorded=ALL,
+    plan_only=dict(metadata=['Q'], reason=TIER2,
+                   sites=[dict(equation=None, metadata=['Q'],
+                               A=read(P + 'w_vvvv', ['r', K('0', 'r', 'Q'), 's'], 'abcd'),
+                               B=read(P + 'tau', ['t', K('0', 't', 'Q'), 's'], 'ijcd'))]))
+row(KC, 't2.wvoov_exchange',
+    {'A': (P + 'w_voov', None), 'B': (P + 't2', None), 'C': None}, unrecorded=ALL,
+    realization=dict(metadata=['q'], loop='one call per k-point q, Nk calls',
+                     A=read(P + 'w_voov', ['r', 's', K('r', 'q', '0')], 'akic'),
+                     B=read(P + 't2', ['s', 't', K('t', 'q', '0')], 'kjbc')))
+row(KC, 'wvvvv.t1', {'A': (P + 'eris_vovv', None), 'B': (P + 't1', None), 'C': None},
+    unrecorded=ALL,
+    plan_only=dict(metadata=['kb', 'ka'], reason=TIER2, sites=[
+        dict(equation=None, metadata=['kb'],
+             A=read(P + 'eris_vovv', ['r', 'kb', 's'], 'akcd'), B=read(P + 't1', ['kb'], 'kb')),
+        dict(equation='rsbkdc,ka->rsabcd', metadata=['ka'],
+             A=read(P + 'eris_vovv', ['r', 'ka', K('ka', 's', 'r')], 'bkdc'),
+             B=read(P + 't1', ['ka'], 'ka'))]))
+row(KC, 'energy.w', {'A': (P + 'tau', None), 'B': (P + 'vertex', None), 'C': None}, unrecorded=ALL,
+    realization=dict(metadata=[], loop='one call over the whole mesh',
+                     A=read(P + 'tau', ['r', 's', 't'], 'ijab'),
+                     B=read(P + 'vertex', ['r', 's', 't'], 'ijab')),
+    note='the two operands are different tensors: tau and the energy vertex the route builds '
+         'from the oovv integrals')
+row(KC, 't1.svovv', {'A': (P + 's_vovv', None), 'B': (P + 'tau', None), 'C': None}, unrecorded=ALL,
+    realization=dict(metadata=['ka'], loop='one call per k-point ka, Nk calls',
+                     A=read(P + 's_vovv', ['ka', 'r', 's'], 'akcd'),
+                     B=read(P + 'tau', ['ka', 'r', 's'], 'ikcd')))
+row(KC, 't2.lvv', {'A': (P + 'l_vv', None), 'B': (P + 't2', None), 'C': None}, unrecorded=ALL,
+    realization=dict(metadata=['ka'], loop='one call per k-point ka, Nk calls',
+                     A=read(P + 'l_vv', ['ka'], 'ac'),
+                     B=read(P + 't2', ['r', 's', 'ka'], 'ijcb')))
+row(KC, 'wvovo.t1_virtual', {'A': (P + 'eris_vovv', None), 'B': (P + 't1', None), 'C': None},
+    unrecorded=ALL,
+    realization=dict(metadata=['ki'], loop='one call per k-point ki, Nk calls',
+                     A=read(P + 'eris_vovv', ['r', 's', K('r', 'ki', 's')], 'akcd'),
+                     B=read(P + 't1', ['ki'], 'id')))
+row(KC, 't2.occupied', {'A': (P + 'occupied', None), 'B': (P + 't1', None), 'C': None},
+    unrecorded=ALL,
+    realization=dict(metadata=['kb'], loop='one call per k-point kb, Nk calls',
+                     A=read(P + 'occupied', ['r', K('s', 'r', 'kb'), 's'], 'akij'),
+                     B=read(P + 't1', ['kb'], 'kb')))
+row(KC, 'lac.vovv', {'A': (P + 'vertex_vovv', None), 'B': (P + 't1', None), 'C': None},
+    unrecorded=ALL,
+    realization=dict(metadata=[], loop='one call over the whole mesh',
+                     A=read(P + 'vertex_vovv', ['r', 's'], 'akcd'),
+                     B=read(P + 't1', ['s'], 'kd')),
+    note='A is the vovv vertex of its own class, not the energy vertex')
+row(KC, 't1.fov_theta', {'A': (P + 'f_ov', None), 'B': (P + 'tau_term', None), 'C': None},
+    unrecorded=ALL,
+    realization=dict(metadata=[], loop='one call over the whole mesh',
+                     A=read(P + 'f_ov', ['r'], 'kc'),
+                     B=read(P + 'tau_term', ['s', 'r'], 'kica')),
+    note='A carries the output of fkc.t1, a case the selection does not carry')
+row(KC, 'tau.t1_outer', {'A': (P + 't1', None), 'B': (P + 't1', None), 'C': None}, unrecorded=ALL,
+    realization=dict(metadata=[], loop='four call sites, each over the whole mesh',
+                     A=read(P + 't1', ['r'], 'ia'),
+                     B=read(P + 't1', ['s'], 'jb')),
+    note='both operands are the T1 array')
 KT = 'pbc_rccsd_t_corpus'
-row(KT, 'T.connected.virtual', {'A': ('periodic:cct.eris_vovv@{site}', None),
-                                'B': ('periodic:ccsd.t2@{site}', None), 'C': None}, unrecorded=ALL)
-row(KT, 'T.connected.occupied', {'A': ('periodic:cct.eris_ooov@{site}', None),
-                                 'B': ('periodic:ccsd.t2@{site}', None), 'C': None}, unrecorded=ALL)
-row(KT, 'T.disconnected', {'A': ('periodic:cct.eris_oovv@{site}', None),
-                           'B': ('periodic:ccsd.t1@{site}', None), 'C': None}, unrecorded=ALL)
+LOOP = ("one call per momentum-conserving sextuple; the count is the route's, not Nk**6")
+row(KT, 'T.connected.virtual', {'A': ('periodic:cct.eris_vovv', None), 'B': (P + 't2', None),
+                                'C': None}, unrecorded=ALL,
+    realization=dict(metadata=SIX, loop=LOOP, kc=SECTOR,
+                     A=read('periodic:cct.eris_vovv', [K('kk', 'kc', 'kj'), 'ki', 'kb'], 'diba',
+                            conj=True),
+                     B=read(P + 't2', ['kk', 'kj', 'kc'], 'kjcd')))
+row(KT, 'T.connected.occupied', {'A': ('periodic:cct.eris_ooov', None), 'B': (P + 't2', None),
+                                 'C': None}, unrecorded=ALL,
+    realization=dict(metadata=SIX, loop=LOOP, kc=SECTOR,
+                     A=read('periodic:cct.eris_ooov', ['kj', 'ki', K('ki', 'ka', 'kj')], 'jklc',
+                            conj=True),
+                     B=read(P + 't2', [K('ki', 'ka', 'kj'), 'kk', 'kb'], 'liba')))
+row(KT, 'T.disconnected', {'A': ('periodic:cct.eris_oovv', None), 'B': (P + 't1', None),
+                           'C': None}, unrecorded=ALL,
+    realization=dict(metadata=SIX, loop='one call per conserving sextuple with kk = kc; the '
+                              "count is the route's", kc=SECTOR,
+                     A=read('periodic:cct.eris_oovv', ['ki', 'kj', 'ka'], 'ijab', conj=True),
+                     B=read(P + 't1', ['kk'], 'kc')))
 GH = 'complex_ri_ghf_gks_corpus'
 row(GH, 'exchange.metric', {'A': ('ghf:occupied_transform', None), 'B': ('ghf:v_half_inv', None),
                             'C': ('ghf:exchange_factors', None)}, [site('', H + '006')])
