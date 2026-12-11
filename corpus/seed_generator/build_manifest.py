@@ -27,7 +27,14 @@ claim that fails:
   * a DIRAC row's recorded operand has the content hash of its tensor;
   * a declared scope is based on measured tensors;
   * the selection's 70 c64 rows and the registry name the same rows, and 13
-    of them are anchors.
+    of them are anchors;
+  * the 12 periodic CCSD and (T) rows the registry realize are those that
+    call_realizations.json says were checked call by call against the routes
+    and passed, the 2 it only states are those the record lists (their call
+    sites checked the same way), both count the calls the selection counts,
+    every operand a realization or a stated call site builds has the bytes
+    the selection gives it at the reference extents, and the record's
+    kconserv of the reference mesh is a table of a - b + c.
 
 Provenance is per tensor.  `measured_reference` means an exact-reference
 recording holds that very array.  A row is `measured_reference` when its
@@ -44,6 +51,20 @@ other rows.  The last two both carry declared scopes.  The seed probe's
 inventory.py counts one row as recorded at other extents, not 15, because it
 matches a row by corpus and equation string, and Rule 2A changed the
 equations of the 14 periodic CCSD(T) rows.
+
+The 14 periodic CCSD and (T) rows are those rows: no recording at the
+reference extents, and none at other extents of their Rule 2A equations.  For
+12 of them (tier 1) `rows[].realization` says how one call is made from its
+parent tensors -- which block of which tensor, at what k-points gathered
+through `momentum.kconserv`, the reference mesh's table -- and for the other 2
+(tier 2) why they are only stated.  The build takes both from the registry and
+trusts them only as far as call_realizations.json does: that file is written
+by verify_call_realizations.py after it ran the fork's routes on small systems
+and found every captured call's operands equal to what the realization builds.
+The build refuses a record that did not pass, does not match the registry, or
+counts calls differently from the selection, and it checks here, at the
+reference extents, that every operand a realization builds has the bytes the
+selection gives it.
 """
 
 import collections
@@ -422,6 +443,224 @@ def anchor_file(row_name, tag, role, tid, rec_id, rec_role, view, ev):
                 derived=None if rec_role == role else 'recorded as the output of %s' % rec_id)
 
 
+REALIZATIONS = HERE / 'call_realizations.json'
+REALIZATION_SCHEMA = 'zqcbench-call-realizations/1'
+CORPUS_INDEX = HERE.parent / 'corpus_index.csv'
+MOMENTUM_DOMAIN = 'nk'
+CALL_KIND = {'pbc_rccsd_corpus': 'ccsd', 'pbc_rccsd_t_corpus': 'triples'}
+
+
+def case_rows(corpus):
+    """case -> the row of a corpus's cases.csv."""
+    with open(CORPUS_INDEX, newline='', encoding='utf-8') as handle:
+        where = next(rec['dir'] for rec in csv.DictReader(handle) if rec['corpus'] == corpus)
+    with open(HERE.parent / where / 'cases.csv', newline='', encoding='utf-8') as handle:
+        return {row['case_id']: row for row in csv.DictReader(handle)}
+
+
+def realization_record():
+    """call_realizations.json: what running the routes said about the realizations."""
+    if not REALIZATIONS.is_file():
+        raise BuildError('%s is missing: run verify_call_realizations.py against the PySCF fork '
+                         'before building the manifest' % REALIZATIONS.name)
+    record = json.loads(REALIZATIONS.read_text(encoding='utf-8'))
+    if record.get('schema') != REALIZATION_SCHEMA or record.get('passed') is not True:
+        raise BuildError('%s is schema %r and says passed = %r; the manifest is built only from a '
+                         'record of schema %s that passed'
+                         % (REALIZATIONS.name, record.get('schema'), record.get('passed'),
+                            REALIZATION_SCHEMA))
+    return record
+
+
+def expression(expr, labels, metadata, where):
+    """An index expression with its names resolved: the Gamma point is 0, an
+    operand label is its position in the operand, the call's metadata ['meta', name]."""
+    if isinstance(expr, list):
+        if len(expr) != 4 or expr[0] != 'K':
+            raise BuildError('%s: %r is not ["K", a, b, c]' % (where, expr))
+        return ['K'] + [expression(part, labels, metadata, where) for part in expr[1:]]
+    if expr == '0':
+        return 0
+    if expr in metadata:
+        return ['meta', expr]
+    if expr in labels:
+        return labels.index(expr)
+    raise BuildError('%s: %r is neither the Gamma point, the call\'s metadata %s, nor a label of %s'
+                     % (where, expr, metadata, labels))
+
+
+def positions(expr, found):
+    """The operand positions an expression resolves to."""
+    if isinstance(expr, list):
+        for part in expr[1:]:
+            positions(part, found)
+    elif isinstance(expr, int):
+        found.add(expr)
+
+
+def operand_of(row_name, role, read, labels, metadata, registry_row, tensors, by_label, wanted_bytes):
+    """One operand a call takes from its parent, checked against its tensor and
+    the selection's bytes: (what the manifest says of it, what axes it maps)."""
+    tensor = tensors.get(read['tensor'])
+    if tensor is None:
+        raise BuildError('%s: the realization of operand %s reads the undefined tensor %s'
+                         % (row_name, role, read['tensor']))
+    declared = registry_row['operands'][role]
+    if declared[0] != read['tensor'] or declared[1] is not None:
+        raise BuildError('%s: operand %s is declared as %r but realized from %r; the row\'s '
+                         'operand names the realized tensor and carries no view of its own'
+                         % (row_name, role, declared, read['tensor']))
+    if set(metadata) & set(labels):
+        raise BuildError('%s: a metadata name of the call is also a label of operand %s'
+                         % (row_name, role))
+    domains = tensor['index_domains'].split(',')
+    block = [label for label, domain in zip(tensor['labels'], domains)
+             if not domain.endswith(':' + MOMENTUM_DOMAIN)]
+    if len(tensor['labels']) - len(block) != len(read['momenta']):
+        raise BuildError('%s: %s has %d momentum axes, the realization of operand %s indexes %d'
+                         % (row_name, read['tensor'], len(tensor['labels']) - len(block), role,
+                            len(read['momenta'])))
+    # What each axis of the parent is for this call: an index expression for a
+    # momentum axis, the operand's position for a block axis.
+    sources = [expression(e, labels, metadata, row_name) for e in read['momenta']]
+    taken = set()
+    for e in sources:
+        positions(e, taken)
+    left = [label for pos, label in enumerate(labels) if pos not in taken]
+    if sorted(read['axes']) != sorted(left) or len(set(read['axes'])) != len(read['axes']):
+        raise BuildError('%s: the realization of operand %s names the block axes of %s as %r; '
+                         'they are the operand labels %s' % (row_name, role, read['tensor'],
+                                                             read['axes'], left))
+    sources += [labels.index(label) for label in read['axes']]
+    extents = [int(by_label[label]) for label in labels]
+    out = dict(tensor=read['tensor'], labels=labels, extents=extents,
+               elements=int(np.prod(extents)), conj=bool(read['conj']),
+               momenta=read['momenta'], axes=read['axes'])
+    out['bytes'] = 16 * out['elements']
+    if out['bytes'] != wanted_bytes:
+        raise BuildError('%s: operand %s is %s = %d elements by the realization, %d bytes in '
+                         'the selection' % (row_name, role, labels, out['elements'], wanted_bytes))
+    return out, (read['tensor'], bool(read['conj']), sources, extents)
+
+
+def realization_of(row_name, registry_row, rec, cases, tensors):
+    """rows[].realization: what one call of the row takes from its tensors, or
+    the call sites it only states; checked against the tensors and the selection."""
+    case = cases[rec['case_id']]
+    if case['equation'] != rec['equation'] or case['index_domains'] != rec['index_domains']:
+        raise BuildError('%s: cases.csv and the selection do not give the row the same equation and '
+                         'index domains' % row_name)
+    by_label, _ = build_selection.extents_of(
+        {'index_domains': rec['index_domains'], 'pair_extents': '', 'case_id': rec['case_id']},
+        build_selection.REFERENCE[build_selection.SYSTEM.get(rec['corpus'], 'real')])
+    bytes_of = {role: int(rec[role.lower()]) for role in 'AB'}
+    stated = registry_row.get('plan_only')
+    if stated is not None:
+        out = dict(status='plan_only', metadata=list(stated['metadata']), reason=stated['reason'],
+                   sites=[])
+        for site in stated['sites']:
+            equation = site['equation'] or rec['equation']
+            entry = dict(equation=equation, metadata=list(site['metadata']))
+            for role, labels in zip('AB', equation.split('->')[0].split(',')):
+                entry[role], _ = operand_of(row_name, role, site[role], labels, site['metadata'],
+                                            registry_row, tensors, by_label, bytes_of[role])
+            out['sites'].append(entry)
+        return out
+    spec = registry_row['realization']
+    metadata = spec['metadata']
+    if len(set(metadata)) != len(metadata):
+        raise BuildError('%s: the metadata names %s are not distinct' % (row_name, metadata))
+    out = dict(status='realized', metadata=list(metadata), loop=spec['loop'],
+               coefficient=case['coefficient'])
+    maps = {}
+    for role in ('A', 'B'):
+        out[role], maps[role] = operand_of(row_name, role, spec[role], case[role + '_indices'],
+                                           metadata, registry_row, tensors, by_label, bytes_of[role])
+    out['alias'] = maps['A'] == maps['B']
+    if 'kc' in spec:
+        out['kc'] = spec['kc']
+    return out
+
+
+def check_record(record, selected):
+    """The record realizes the rows the registry realizes, states the rows it
+    only states, counts the calls the selection counts, and holds every realized
+    row in the fixture the harness realizes again."""
+    realized = sorted('%s/%s' % key for key, row in registry.ROWS.items()
+                      if row.get('realization') is not None)
+    stated = sorted('%s/%s' % key for key, row in registry.ROWS.items()
+                    if row.get('plan_only') is not None)
+    if record.get('realized') != realized or [e['row'] for e in record.get('plan_only', [])] != stated:
+        raise BuildError('call_realizations.json realizes %s and states %s; the registry realizes %s '
+                         'and states %s' % (record.get('realized'),
+                                            [e['row'] for e in record.get('plan_only', [])],
+                                            realized, stated))
+    for entry in record['plan_only']:
+        corpus, case = entry['row'].split('/', 1)
+        spec = registry.ROWS[(corpus, case)]['plan_only']
+        if {k: v for k, v in entry.items() if k != 'row'} != spec:
+            raise BuildError('call_realizations.json states %s as %s; the registry says %s'
+                             % (entry['row'], entry, spec))
+    for name in realized:
+        corpus, case = name.split('/', 1)
+        counted = record['calls'][CALL_KIND[corpus]].get(case)
+        if counted != int(selected[(corpus, case)]['calls']):
+            raise BuildError('call_realizations.json counts %s calls of %s, the selection %s'
+                             % (counted, name, selected[(corpus, case)]['calls']))
+    in_fixture = {call['row'] for group in record['fixture'] for call in group['calls']}
+    missing = [name for name in realized if name not in in_fixture]
+    if missing:
+        raise BuildError('call_realizations.json holds no call of %s in its fixture' % missing)
+    for group in record['fixture']:
+        for tid, tensor in group['tensors'].items():
+            if tid not in registry.TENSORS or registry.TENSORS[tid]['labels'] != tensor['labels'] \
+                    or registry.TENSORS[tid].get('per_site'):
+                raise BuildError('call_realizations.json holds %s as %s, which is not a tensor of '
+                                 'the registry with those labels' % (tid, tensor['labels']))
+
+
+def momentum_of(record):
+    """The reference mesh's kconserv as the manifest carries it, checked as a table of a - b + c."""
+    mesh = record['reference_mesh']
+    nk = int(mesh['nk'])
+    if mesh['mesh'] != [3, 3, 3] or nk != build_selection.REFERENCE['periodic']['nk']:
+        raise BuildError('the reference mesh of call_realizations.json is %s with %d k-points; the '
+                         'selection declares nk = %d on the 3x3x3 mesh'
+                         % (mesh['mesh'], nk, build_selection.REFERENCE['periodic']['nk']))
+    table = np.asarray(mesh['kconserv'], dtype=np.int64)
+    if table.size != nk ** 3 or table.min() < 0 or table.max() >= nk:
+        raise BuildError('kconserv of the reference mesh: %d entries in [%d, %d], not %d in '
+                         '[0, %d)' % (table.size, table.min(), table.max(), nk ** 3, nk))
+    table = table.reshape(nk, nk, nk)
+    k = np.arange(nk)
+    if not np.array_equal(table[k[:, None], k[:, None], k[None, :]], np.broadcast_to(k, (nk, nk))) \
+            or not np.array_equal(table[:, 0, 0], k) or mesh['gamma_index'] != 0:
+        raise BuildError('kconserv of the reference mesh is not a - b + c: K(a, a, c) is not c, or '
+                         'K(a, 0, 0) is not a')
+    checked = record['checks'] + [record['streamed']]
+    realized = [found for entry in checked for found in entry['rows'].values()]
+    stated = [found for entry in checked for found in entry.get('stated_sites', [])]
+    return dict(
+        domain=MOMENTUM_DOMAIN, nk=nk, mesh=mesh['mesh'], gamma_index=0,
+        lattice_angstrom=mesh['lattice'],
+        table='kconserv[a, b, c] is the k-point of a - b + c on the reference mesh, by '
+              'kpts_helper.get_kconserv; row-major over (a, b, c), nk**3 entries',
+        kconserv=[int(x) for x in mesh['kconserv']],
+        provenance=dict(
+            file=REALIZATIONS.name, schema=record['schema'], sha256=sha256_file(REALIZATIONS),
+            fork_commit=record['fork']['commit'], fork_branch=record['fork']['branch'],
+            pyscf=record['pyscf'],
+            checked=dict(systems=[entry['system'] for entry in checked],
+                         calls_of_routes=sum(entry['calls_of_route'] for entry in checked),
+                         realized_calls=sum(found['calls'] for found in realized),
+                         stated_sites_checked=len(stated),
+                         stated_calls=sum(found['calls'] for found in stated),
+                         operands_apart=max(found['operands_apart'] for found in realized + stated),
+                         hand_relative=max(found['hand_relative'] for found in realized + stated),
+                         against_native=[entry['native'] for entry in checked
+                                         if entry.get('native')])))
+
+
 def build(root):
     ev = Recordings(root)
     block = scalar_block(ev)
@@ -447,6 +686,10 @@ def build(root):
         if storage is not None:
             entry['storage_dtype'] = storage
         tensors[tid] = entry
+    record = realization_record()
+    momentum = momentum_of(record)
+    check_record(record, selected)
+    cases = {}
     rows, files = [], []
     for key, registry_row in registry.ROWS.items():
         rec, row_name = selected[key], '%s/%s' % key
@@ -504,6 +747,10 @@ def build(root):
                                            tag_format=unrecorded['tag_format'],
                                            scope_from=unrecorded['scope_from'],
                                            scope_provenance='declared')
+        if registry_row.get('realization') is not None or registry_row.get('plan_only') is not None:
+            if key[0] not in cases:
+                cases[key[0]] = case_rows(key[0])
+            row['realization'] = realization_of(row_name, registry_row, rec, cases[key[0]], tensors)
         if row['footprint_bytes'] <= ANCHOR_MAX_BYTES:
             here = []
             for site in registry_row['sites']:
@@ -566,7 +813,12 @@ def build(root):
             if row['anchor']['eligible'] and not row['anchor']['available']],
         anchor_bundle_files=len(files), anchor_bundle_bytes=sum(f['bytes'] for f in files),
         anchor_footprint_bytes=sum(row['footprint_bytes'] for row in rows
-                                   if row['anchor']['eligible']))
+                                   if row['anchor']['eligible']),
+        rows_by_realization=counter(row['realization']['status'] for row in rows
+                                    if 'realization' in row),
+        realized_operand_tensors=len({row['realization'][role]['tensor'] for row in rows
+                                      if row.get('realization', {}).get('status') == 'realized'
+                                      for role in 'AB'}))
     return dict(
         schema=SCHEMA,
         policies=dict(
@@ -599,7 +851,18 @@ def build(root):
                              'recording behind the scopes.  The seed probe\'s inventory.py '
                              'counts one row as recorded at other extents: it matches a row by '
                              'corpus and equation string, and Rule 2A changed the equations of '
-                             'the 14 pbc_rccsd and pbc_rccsd_t rows'),
+                             'the 14 pbc_rccsd and pbc_rccsd_t rows',
+            realization='rows[].realization: how one call of a periodic CCSD or (T) row is made '
+                        'from its tensors under Rule 2A, as the route makes it.  A parent tensor '
+                        'carries every momentum axis the route indexes its quantity by (domain '
+                        'nk) before its block axes and is generated over all of them with its '
+                        'declared scope; a call takes a slice at its channel, a sector gathered '
+                        'through kconserv of the reference mesh (momentum.kconserv), the whole '
+                        'array, or one block.  The calls the route makes around it are the '
+                        'call\'s metadata and rows[].calls, never an axis of a tensor.  '
+                        'status "realized" was checked call by call against the route at small '
+                        'extents (call_realizations.json); status "plan_only" states its call '
+                        'sites in the same words, checked the same way, and is never generated'),
         generator=dict(
             id='zqcbench-philox-scope/1',
             entry_point='generate(tensor_id, extents, scope, base_seed, canonical_layout, dtype)',
@@ -641,6 +904,7 @@ def build(root):
                        note='the DIRAC binaries are not local: their tables are the owner\'s '
                             'scope.json, taken as recorded; the tensors name each file and its '
                             'content hash')),
+        momentum=momentum,
         tensors=tensors,
         rows=rows,
         anchor_bundle=dict(name='zqcbench-seed-v1',
@@ -689,6 +953,9 @@ def main(argv):
                             coverage['anchor_bundle_files'],
                             coverage['anchor_bundle_bytes'] / 2 ** 20,
                             coverage['anchor_rows_without_real_operands']))
+    print('realizations: %s over %d operand tensors; kconserv of the reference mesh: nk %d, %d '
+          'entries' % (coverage['rows_by_realization'], coverage['realized_operand_tensors'],
+                       manifest['momentum']['nk'], len(manifest['momentum']['kconserv'])))
     print('wrote %s' % OUT)
     return 0
 
