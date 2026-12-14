@@ -34,7 +34,7 @@ The 16 MiB direct-`tcbench` pilot is **author-level only**; its missing `--aa 2`
 
 ### Stage 0 — preflight (before any paid allocation)
 
-- HPC host: exclusive allocation, boost/`performance` readable on an owned CPU, observer cpus, measured domain idle, 251 GiB memory, TBLIS `skx` prefix and `libtblis.so` hash, OpenBLAS 0.3.26, the branch binary (`d70676c4`) and its feature set;
+- HPC host: exclusive allocation, boost/`performance` readable on an owned CPU, observer cpus, measured domain idle, 251 GiB memory, TBLIS `skx` prefix and `libtblis.so` hash, OpenBLAS 0.3.26, the branch binary at the pin (`b5d2581a` since 2026-12-14, the harness commit on `070b4bd8`; the pre-check runs used the same knob patch at `d70676c4`) and its feature set;
 - SLURM status: on 2026-11-28 the only node `ps` is `IDLE+DRAIN` in both `research` (default, unlimited, not exclusive) and `bench` (`Exclusive=NODE`, max 4 h); the reason is `gres/gpu GRES autodetected core affinity 0-15 on node ps doesn't match socket boundaries (Socket 0 is cores 0-63)`; `sbatch --test-only` returns `allocation failure: Requested node configuration is not available`; the user has no `sudo`. So SLURM is **not usable** until the admin fixes the GPU GRES/affinity (or removes the GPU GRES); the direct `pinned.sh` is the fallback. Even after a fix, the `bench` 4 h cap is too short for the 18-case 200 MiB confirm, so that would need `research --exclusive` or a chunked job;
 - 200 MiB single-case smoke: `ij-ik-kj`, 1T, f64, `plan,packed,ttgt,tblis`, 1 rep; confirm the realized shapes (`m=n=k≈5136`), the ~1.7 GiB RSS, and the runtime (~26 s for four engines at 1 rep);
 - 200 MiB `verify` on the screen cases (f64/c64, 1T/4T) — it is the expensive part; abort before timing if it fails;
