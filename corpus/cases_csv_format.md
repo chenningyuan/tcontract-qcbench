@@ -258,6 +258,29 @@ carried by the seed manifest as `rows[].realization`:
 - the calls the route makes around it are counted by the selection (`calls`)
   and are never an axis of a tensor.
 
+**One row is one call: the canonical recorded site.** A recording may hold
+several parallel call sites of the same equation (the same binary at different
+outer-loop momenta or call numbers). The row's executable call is the
+lexicographically smallest recorded site tag; the other sites are
+`retired_sites` provenance with their recording and the reason, never active
+`recording.sites`, tensors, anchor files or generation work. The three
+multi-site rows and their choices are `pbc_r_ri_gdf_hf_corpus/exchange.matrix`
+(`k0`, with `k1` retired), `pbc_r_ri_bse_corpus/response.static` (`call001`,
+with `call002` retired) and `pbc_r_ri_bse_corpus/screened.left` (`k0`, with
+`k1` retired). `response.static`'s recorder kept neither site's q index, so
+its canonical call carries `external_momentum: unknown_fixed_representative`
+and no q value is claimed; the `k0` choices are fixed recorded tags, not
+newly inferred physics. `rows[].calls` and `rows[].unrecorded_sites` remain
+the application's outer-loop provenance: they say how often the route makes
+the call and are never enumerated by generation, verify or run. The six
+alternate tensors (`periodic:p_iu@k1`, `periodic:k_matrix@k1`,
+`periodic:mo3c_ov@call002`, `periodic:mo3c_vo@call002`,
+`periodic:polarizability@call002`, `periodic:epsilon_inv@k1`) are retired from
+the active registry; their raw recordings are not deleted. This changes the
+seed manifest from 127 tensors, 46 anchor-bundle files and 225,942,512 bytes to
+121 tensors, 37 files and 159,054,256 bytes. Earlier gate and smoke results were
+run on the old manifest and do not cover this changed contract.
+
 `verify_call_realizations.py` checks every realization against the fork's
 routes, call by call, at small extents, and `build_manifest.py` builds the
 manifest only from a record that passed. A row may state its call sites this

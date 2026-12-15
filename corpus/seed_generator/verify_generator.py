@@ -21,7 +21,9 @@ Self-contained (always run):
   * a conservative lower bound on every nonzero component product of two
     manifest tensors, which must stay above the subnormal boundary so that a
     future scope table cannot let component products underflow unnoticed;
-  * the manifest's internal consistency, and scope fidelity on its small
+  * the manifest's internal consistency, including the canonical-call contract
+    (one active site per row, the lexicographically smallest recorded tag,
+    retired sites as provenance only), and scope fidelity on its small
     tensors at the reference extents.
 
 With --evidence-root (the recordings):
@@ -774,6 +776,54 @@ def resolve(template, tag):
     return template.replace('@{site}', '') if tag is None else template.format(site=tag)
 
 
+def check_canonical_call(row, name, problems):
+    """One row is one call: the active site is canonical and the metadata says so."""
+    sites = row['recording']['sites']
+    if len(sites) > 1:
+        problems.append('%s: %d active recording sites; one row is one call' % (name, len(sites)))
+    call = row.get('canonical_call')
+    if not isinstance(call, dict):
+        problems.append('%s: canonical_call is missing' % name)
+        return
+    retired = row.get('retired_sites', [])
+    tags = [site['tag'] for site in sites] + [entry.get('tag') for entry in retired]
+    if len(set(tags)) != len(tags):
+        problems.append('%s: duplicate recorded site tags %r' % (name, tags))
+    selection = call.get('selection')
+    if sites:
+        if call.get('site') != sites[0]['tag']:
+            problems.append('%s: canonical_call.site %r is not the active site %r'
+                            % (name, call.get('site'), sites[0]['tag']))
+        if selection not in ('sole_recorded_site',
+                             'lexicographically_smallest_recorded_site_tag'):
+            problems.append('%s: selection %r for a row with a recorded site' % (name, selection))
+        if selection == 'sole_recorded_site' and retired:
+            problems.append('%s: sole_recorded_site with %d retired sites' % (name, len(retired)))
+        if selection == 'lexicographically_smallest_recorded_site_tag' and not retired:
+            problems.append('%s: lexicographic selection without retired sites' % name)
+        if tags and sites[0]['tag'] != min(tags):
+            problems.append('%s: active site %r is not the smallest recorded tag %r'
+                            % (name, sites[0]['tag'], min(tags)))
+    else:
+        if call.get('site') is not None:
+            problems.append('%s: site_less_holder with site %r' % (name, call.get('site')))
+        if selection != 'site_less_holder':
+            problems.append('%s: selection %r for a site-less row' % (name, selection))
+        if retired:
+            problems.append('%s: site_less_holder with %d retired sites' % (name, len(retired)))
+    for entry in retired:
+        if not entry.get('tag') or not entry.get('reason') or not (
+                entry.get('recording') or entry.get('dirac')):
+            problems.append('%s: retired site without tag, recording or reason: %r' % (name, entry))
+    expected = ('unknown_fixed_representative'
+                if (row['corpus'], row['case']) == ('pbc_r_ri_bse_corpus', 'response.static')
+                else 'realization_metadata' if 'realization' in row
+                else 'recorded_site_tag' if sites else 'not_applicable')
+    if call.get('external_momentum') != expected:
+        problems.append('%s: external_momentum %r, expected %r'
+                        % (name, call.get('external_momentum'), expected))
+
+
 def check_manifest():
     manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
     tensors, rows = manifest['tensors'], manifest['rows']
@@ -803,6 +853,7 @@ def check_manifest():
         name = row['corpus'] + '/' + row['case']
         if row['away_from_reference_extents'] != 'unverified':
             problems.append('%s: away_from_reference_extents is not "unverified"' % name)
+        check_canonical_call(row, name, problems)
         tags = [site['tag'] for site in row['recording']['sites']]
         kinds, bases = set(), set()
         for role, operand in row['operands'].items():
@@ -830,8 +881,9 @@ def check_manifest():
         if row['scope_provenance'] != expected:
             problems.append('%s: scope_provenance %s for recording %s and tensors %s' % (
                 name, row['scope_provenance'], row['recording']['status'], sorted(kinds)))
-        first = row['recording']['sites'][0] if row['recording']['sites'] else None
-        if measured and first and not first['recording'] and not first['dirac']:
+        site = next((entry for entry in row['recording']['sites']
+                     if entry['tag'] == row.get('canonical_call', {}).get('site')), None)
+        if measured and site and not site['recording'] and not site['dirac']:
             problems.append('%s: recorded site without a recording' % name)
         if 'unrecorded_sites' in row and row['unrecorded_sites']['scope_provenance'] != 'declared':
             problems.append('%s: unrecorded sites are not declared' % name)
@@ -850,7 +902,14 @@ def check_manifest():
         and recorded == {'exact_reference': 30, 'none': 25, 'other_extents_only': 15} \
         and other == {'pbc_rccsd_corpus': 11, 'pbc_rccsd_t_corpus': 3,
                       'complex_jk_response_corpus': 1} \
-        and len(anchors) == 13 and sum(row['anchor']['available'] for row in anchors) == 12
+        and len(anchors) == 13 and sum(row['anchor']['available'] for row in anchors) == 12 \
+        and len(tensors) == 121 \
+        and len(manifest['anchor_bundle']['files']) == 37 \
+        and manifest['anchor_bundle']['total_bytes'] == 159054256 \
+        and manifest['coverage']['canonical_call_selection'] == {
+            'site_less_holder': 40, 'sole_recorded_site': 27,
+            'lexicographically_smallest_recorded_site_tag': 3} \
+        and manifest['coverage']['retired_sites'] == 3
     return ok, dict(rows=len(rows), rows_by_provenance=count, rows_by_recording=recorded,
                     other_extents_only_by_corpus=other, tensors=len(tensors),
                     anchors=len(anchors),
@@ -1016,8 +1075,10 @@ def check_real_vs_seeded(root):
             zero_tolerance=zero_tol, im_fraction_real=im_real, im_fraction_seeded=im_seed,
             im_fraction_squared_difference=im_gap, im_fraction_squared_tolerance=im_tol,
             passed=passed))
-    # Real versus real between recorded sites of one tensor: how far apart two genuine
-    # recordings of the same operand are, the natural scale for d(real, seeded).
+    # Real versus real between recorded sites of one tensor.  The canonical-call
+    # contract keeps retired cross-site comparisons out of the active scope; a family
+    # may still hold two active site tensors (c_vir@k0 and c_vir@k1, gw_mnl at two
+    # calls), and those comparisons remain.
     cross = {}
     for family, members in sorted(arrays.items()):
         members = sorted(members.items())
@@ -1029,12 +1090,16 @@ def check_real_vs_seeded(root):
                     empirical(np.sort(a), cuts), empirical(np.sort(b), cuts))
     excess = [m['ks_real_seeded'] - m['ks_real_table'] for m in metrics]
     worst = int(np.argmax(excess)) if excess else None
+    cross_note = (None if cross else
+                  'no active tensor family holds two recorded site tensors; retired cross-site '
+                  'comparisons are not in the active scope')
     return not failures, dict(
         files=len(metrics), failed=failures,
         worst_excess_of_seeded_over_table=None if worst is None else excess[worst],
         worst_file=None if worst is None else metrics[worst]['file'],
         largest_real_seeded=None if worst is None else max(m['ks_real_seeded'] for m in metrics),
-        real_vs_real_between_recorded_sites=cross, details=metrics)
+        real_vs_real_between_recorded_sites=cross,
+        real_vs_real_between_recorded_sites_note=cross_note, details=metrics)
 
 
 def check_bundle(directory):

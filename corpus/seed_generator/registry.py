@@ -30,6 +30,14 @@ from its tensors (`realization`, REALIZATIONS below); two of them only state it
 and are never generated (`plan_only`).  verify_call_realizations.py checks
 every realization against the route and writes the record.
 
+One row is one equation and one executable binary call.  A recording may hold
+several parallel call sites of the same equation; the canonical site is the
+lexicographically smallest recorded tag (`canonical_site`, below), and the
+other sites stay named as `retired_sites` provenance: never active
+`recording.sites`, tensors, anchor files or generation work.  `row()` applies
+the rule, and build_manifest.py refuses a registry row that still names more
+than one active site rather than choosing one silently.
+
 The registry was fixed from the route sources (what each einsum consumes),
 not from labels: the paper modules under corpus/resource/.../_common, and the
 PySCF fork's paper_jk.py, paper_kccsd_rhf.py and paper_kccsd_t_rhf.py.
@@ -141,12 +149,12 @@ M('periodic:coulomb_weights', 'P', 'P:naux', [R(G + '004', 'A')],
   'metric inverse; a different SCF iteration from aux_density, hence a separate tensor')
 M('periodic:j_matrix', 'ruv', 'r:nk,u:ao,v:ao', [R(G + '004', 'C'), R(G + '009', 'B')],
   'Coulomb matrix')
+# exchange.matrix's k1 site and screened.left's k1 site are retired: their
+# tensors (p_iu@k1, k_matrix@k1, epsilon_inv@k1) are not declared here, and
+# their recordings stay in the seed-probe index as retired_sites provenance.
 M('periodic:p_iu@k0', 'rPiu', 'r:nk,P:naux,i:o,u:ao', [R(G + '005', 'A')], 'occupied block of the '
   'MO 3-center integrals at k-point 0')
-M('periodic:p_iu@k1', 'rPiu', 'r:nk,P:naux,i:o,u:ao', [R(G + '007', 'A')], 'occupied block of the '
-  'MO 3-center integrals at k-point 1')
 M('periodic:k_matrix@k0', 'uv', 'u:ao,v:ao', [R(G + '005', 'C')], 'exchange matrix at k-point 0')
-M('periodic:k_matrix@k1', 'uv', 'u:ao,v:ao', [R(G + '007', 'C')], 'exchange matrix at k-point 1')
 M('periodic:p_in', 'Pin', 'P:naux,i:o,n:ao',
   [R(A + '001', 'C'), R(A + '003', 'A'), R(A + '004', 'A')],
   '3-center integrals transformed on one occupied index')
@@ -157,24 +165,16 @@ M('periodic:p_ai', 'Pai', 'P:naux,a:v,i:o', [R(A + '005', 'C')], '3-center integ
   'on one virtual and one occupied index')
 M('periodic:mo3c_vv', 'Qab', 'Q:naux,a:v,b:v', [R(A + '006', 'C'), R(B + '010', 'B')],
   '3-center integrals transformed on two virtual indices')
+# response.static's call002 site is retired: its three tensors are not declared.
 M('periodic:mo3c_ov@call001', 'rPia', 'r:nk,P:naux,i:o,a:v', [R(B + '001', 'A'), R(B + '007', 'B')],
   'MO 3-center integrals, occupied-virtual block, at q = 0')
-M('periodic:mo3c_ov@call002', 'rPia', 'r:nk,P:naux,i:o,a:v', [R(B + '002', 'A')],
-  'MO 3-center integrals, occupied-virtual block, at a second q (not retained by the recorder)')
 M('periodic:mo3c_vo@call001', 'rQai', 'r:nk,Q:naux,a:v,i:o', [R(B + '001', 'B')],
   'the transposed occupied-virtual block with orbital-energy weights, q of call 1')
-M('periodic:mo3c_vo@call002', 'rQai', 'r:nk,Q:naux,a:v,i:o', [R(B + '002', 'B')],
-  'the transposed occupied-virtual block with orbital-energy weights, q of call 2')
 M('periodic:polarizability@call001', 'PQ', 'P:naux,Q:naux', [R(B + '001', 'C')], 'static response '
   '(polarizability) of call 1')
-M('periodic:polarizability@call002', 'PQ', 'P:naux,Q:naux', [R(B + '002', 'C')], 'static response '
-  '(polarizability) of call 2')
 M('periodic:epsilon_inv@k0', 'PQ', 'P:naux,Q:naux',
   [R(B + '003', 'A'), R(B + '003', 'C'), R(B + '004', 'A'), R(B + '004', 'C'), R(B + '008', 'B')],
   'inverse dielectric screening (I - chi)^-1 at k-point 0')
-M('periodic:epsilon_inv@k1', 'PQ', 'P:naux,Q:naux',
-  [R(B + '005', 'A'), R(B + '005', 'C'), R(B + '006', 'A'), R(B + '006', 'C'), R(B + '009', 'B')],
-  'inverse dielectric screening (I - chi)^-1 at k-point 1')
 M('periodic:identity_metric', 'QR', 'Q:naux,R:naux',
   [R(B + '003', 'B'), R(B + '004', 'B'), R(B + '005', 'B'), R(B + '006', 'B')],
   'the identity standing in for the Coulomb metric of the screened contraction')
@@ -491,14 +491,86 @@ def row(corpus, case, operands, sites=(), unrecorded=None, note='', real=None,
     as a recorded output; the operand's view applies to it.
 
     `realization`: how one call of a Rule 2A row is made from its tensors (REALIZATIONS).
-    `plan_only`: the same, stated and not executable: the row is never generated."""
-    ROWS[(corpus, case)] = dict(operands=operands, sites=list(sites), unrecorded=unrecorded,
-                                note=note, real=real or {}, realization=realization,
-                                plan_only=plan_only)
+    `plan_only`: the same, stated and not executable: the row is never generated.
+
+    `sites`: the recorded call sites.  One row is one call: the canonical site is the
+    lexicographically smallest recorded tag; the others are kept as `retired_sites`."""
+    canonical, selection, retired = canonical_site(list(sites))
+    ROWS[(corpus, case)] = dict(operands=operands,
+                                sites=[] if canonical is None else [canonical],
+                                retired_sites=retired, selection=selection,
+                                unrecorded=unrecorded, note=note, real=real or {},
+                                realization=realization, plan_only=plan_only)
 
 
 def site(tag, recording=None, dirac=None):
     return dict(tag=tag, recording=recording, dirac=dirac)
+
+
+# One row is one equation and one executable binary call.  A recording may hold
+# several parallel call sites of the same equation; the canonical site is the
+# lexicographically smallest recorded tag.  The others stay named as retired
+# provenance and are never active recording.sites, tensors, anchor files or
+# generation work.  `row()` applies the rule; build_manifest.py refuses a
+# registry row that still names more than one active site.
+SELECTION_LEXICOGRAPHIC = 'lexicographically_smallest_recorded_site_tag'
+SELECTION_SOLE = 'sole_recorded_site'
+SELECTION_SITE_LESS = 'site_less_holder'
+EXTERNAL_UNKNOWN = 'unknown_fixed_representative'
+EXTERNAL_RECORDED = 'recorded_site_tag'
+EXTERNAL_REALIZATION = 'realization_metadata'
+EXTERNAL_NOT_APPLICABLE = 'not_applicable'
+RETIREMENT_REASON = ('lexicographically larger than the canonical recorded tag; retired from '
+                     'the active call and kept as historical evidence, its raw recording is not '
+                     'deleted')
+
+
+def canonical_site(sites):
+    """(canonical site or None, selection, retired sites) of a row's recorded sites."""
+    if not sites:
+        return None, SELECTION_SITE_LESS, []
+    ordered = sorted(sites, key=lambda entry: entry['tag'])
+    retired = [dict(tag=entry['tag'], recording=entry.get('recording'),
+                    dirac=entry.get('dirac'), reason=RETIREMENT_REASON)
+               for entry in ordered[1:]]
+    return ordered[0], (SELECTION_LEXICOGRAPHIC if retired else SELECTION_SOLE), retired
+
+
+def external_momentum(corpus, case, registry_row):
+    """What the canonical call's external momentum is, honestly.
+
+    `response.static` is the one row whose recorder kept call sites without
+    their q index: its q is an unknown fixed representative, never q = 0.
+    """
+    if (corpus, case) == ('pbc_r_ri_bse_corpus', 'response.static'):
+        return EXTERNAL_UNKNOWN
+    if registry_row.get('realization') is not None or registry_row.get('plan_only') is not None:
+        return EXTERNAL_REALIZATION
+    if registry_row['sites']:
+        return EXTERNAL_RECORDED
+    return EXTERNAL_NOT_APPLICABLE
+
+
+def canonical_call(corpus, case, registry_row):
+    """The manifest's per-row canonical_call, or ValueError on an inconsistent row."""
+    sites, retired = registry_row['sites'], registry_row.get('retired_sites', [])
+    if len(sites) > 1:
+        raise ValueError('%d active recording sites; one row is one call and the registry must '
+                         'name the canonical site only' % len(sites))
+    tags = [entry['tag'] for entry in sites] + [entry['tag'] for entry in retired]
+    if len(set(tags)) != len(tags):
+        raise ValueError('duplicate recorded site tags %r' % tags)
+    if tags and (sites[0]['tag'] if sites else None) != min(tags):
+        raise ValueError('the active site is not the lexicographically smallest recorded tag %r'
+                         % min(tags))
+    expected = (SELECTION_LEXICOGRAPHIC if retired else
+                SELECTION_SOLE if sites else SELECTION_SITE_LESS)
+    if registry_row['selection'] != expected:
+        raise ValueError('selection %r does not match %d active and %d retired sites'
+                         % (registry_row['selection'], len(sites), len(retired)))
+    return dict(site=sites[0]['tag'] if sites else None,
+                selection=registry_row['selection'],
+                external_momentum=external_momentum(corpus, case, registry_row))
 
 
 # REALIZATIONS: what one call of a periodic CCSD and (T) row takes from its tensors.
@@ -562,8 +634,9 @@ row(BSE, 'response.static', {'A': ('periodic:mo3c_ov@{site}', None),
                              'C': ('periodic:polarizability@{site}', None)},
     [site('call001', B + '001'), site('call002', B + '002')],
     dict(tag_format='call{n:03d}', scope_from='call001'),
-    'the recorder kept two call sites without their q index; call001 holds the same array as '
-    'bse.coulomb, whose q is 0')
+    'the recorder kept two call sites without their q index; call001 is the canonical site by '
+    'tag order and its external q is unknown_fixed_representative (the array is the one '
+    'bse.coulomb records, which does not recover the lost q index)')
 row(BSE, 'bse.coulomb', {'A': ('periodic:mo3c_ov@call001', CONJ), 'B':
                          ('periodic:mo3c_ov@call001', None),
                          'C': ('periodic:bse_coulomb_c', None)}, [site('', B + '007')],

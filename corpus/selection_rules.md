@@ -1028,4 +1028,12 @@ multiplicity (`calls`).
   could fall below 2⁻¹⁰⁷⁴, where they are no longer representable. Its scope
   tables, their provenance (30 rows measured at the reference extents, 40
   declared) and its limitations are listed under *The seed and scope package
-  for zqcbench* on the plan's 1.4 page.
+  for zqcbench* on the plan's 1.4 page. One row is one call: when a recording
+  holds parallel call sites of one equation, the active site is the
+  lexicographically smallest recorded tag and the others are `retired_sites`
+  provenance, never active sites, tensors, anchor files or generation work.
+  The three multi-site rows are `pbc_r_ri_gdf_hf_corpus/exchange.matrix`
+  (`k0`), `pbc_r_ri_bse_corpus/response.static` (`call001`, q
+  `unknown_fixed_representative`) and `pbc_r_ri_bse_corpus/screened.left`
+  (`k0`). The manifest is 121 tensors, 37 anchor-bundle files and 159,054,256
+  bytes; earlier gate and smoke results belong to the old 127-tensor manifest.

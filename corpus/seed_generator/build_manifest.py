@@ -52,6 +52,18 @@ inventory.py counts one row as recorded at other extents, not 15, because it
 matches a row by corpus and equation string, and Rule 2A changed the
 equations of the 14 periodic CCSD(T) rows.
 
+One row is one equation and one executable binary call.  When a recording
+holds several parallel call sites of the same equation, the canonical call is
+the lexicographically smallest recorded tag; every other site is carried as
+`rows[].retired_sites` provenance with its recording and the reason, and is
+never an active `recording.sites` entry, tensor, anchor file or generation
+work.  `rows[].canonical_call` records the choice and what the call's external
+momentum is: `response.static`'s recorder did not keep the q index, so its
+external momentum is `unknown_fixed_representative`, and no q value is
+claimed.  `rows[].calls` and `rows[].unrecorded_sites` remain the
+application's outer-loop provenance: they count how often the route makes the
+call and are never enumerated by generation, verify or run.
+
 The 14 periodic CCSD and (T) rows are those rows: no recording at the
 reference extents, and none at other extents of their Rule 2A equations.  For
 12 of them (tier 1) `rows[].realization` says how one call is made from its
@@ -693,6 +705,14 @@ def build(root):
     rows, files = [], []
     for key, registry_row in registry.ROWS.items():
         rec, row_name = selected[key], '%s/%s' % key
+        if len(registry_row['sites']) > 1:
+            raise BuildError('%s: %d active recording sites; one row is one call and the registry '
+                             'must name the canonical site only'
+                             % (row_name, len(registry_row['sites'])))
+        try:
+            call = registry.canonical_call(key[0], key[1], registry_row)
+        except ValueError as exc:
+            raise BuildError('%s: %s' % (row_name, exc))
         tags = [site['tag'] for site in registry_row['sites']]
         calls = int(rec['calls'])
         if len(tags) > calls:
@@ -736,14 +756,18 @@ def build(root):
                                               recording=site.get('recording'),
                                               dirac=site.get('dirac'))
                                          for site in registry_row['sites']]),
+                   canonical_call=call,
+                   **({'retired_sites': copy.deepcopy(registry_row['retired_sites'])}
+                      if registry_row['retired_sites'] else {}),
                    away_from_reference_extents='unverified',
                    note=registry_row['note'] or None)
-        if calls > len(tags):
+        retired_count = len(registry_row['retired_sites'])
+        if calls > len(tags) + retired_count:
             unrecorded = registry_row['unrecorded'] or dict(tag_format='call{n}', scope_from=None)
             if unrecorded['scope_from'] is not None and unrecorded['scope_from'] not in tags:
                 raise BuildError('%s: unrecorded sites take their scope from %s, which is not a '
                                  'recorded site' % (row_name, unrecorded['scope_from']))
-            row['unrecorded_sites'] = dict(count=calls - len(tags),
+            row['unrecorded_sites'] = dict(count=calls - len(tags) - retired_count,
                                            tag_format=unrecorded['tag_format'],
                                            scope_from=unrecorded['scope_from'],
                                            scope_provenance='declared')
@@ -780,15 +804,19 @@ def build(root):
     eligible = sum(row['anchor']['eligible'] for row in rows)
     if eligible != 13:
         raise BuildError('%d rows qualify as anchors, not 13' % eligible)
-    used = sorted({rec['recording'] for tensor in tensors.values()
-                   for rec in tensor['provenance'].get('recordings', []) if 'recording' in rec}
-                  | {entry['recording'] for entry in files}
-                  | {site['recording'] for reg_row in registry.ROWS.values()
-                     for site in reg_row['sites'] if site.get('recording')})
+    active_recordings = ({rec['recording'] for tensor in tensors.values()
+                          for rec in tensor['provenance'].get('recordings', [])
+                          if 'recording' in rec}
+                         | {entry['recording'] for entry in files}
+                         | {site['recording'] for reg_row in registry.ROWS.values()
+                            for site in reg_row['sites'] if site.get('recording')})
+    retired_recordings = {site['recording'] for reg_row in registry.ROWS.values()
+                          for site in reg_row.get('retired_sites', []) if site.get('recording')}
+    used = sorted(active_recordings | retired_recordings)
     pyscf_recordings = {}
     for rec_id in used:
         rec = ev.recording(rec_id)
-        pyscf_recordings[rec_id] = dict(
+        entry = dict(
             system=rec['system'], reference_system=ev.system_of(rec_id), case=rec['case'],
             equation=rec['equation'], kptij=rec.get('kptij'),
             operands={role: dict(file=ev.operand(rec_id, role)['file'],
@@ -796,6 +824,13 @@ def build(root):
                                  dtype=ev.operand(rec_id, role)['dtype'],
                                  sha256=ev.operand(rec_id, role)['sha256'])
                       for role in ROLES})
+        if rec_id in retired_recordings - active_recordings:
+            entry['historical_only'] = True
+            entry['retired_from'] = sorted(
+                '%s/%s' % key for key, reg_row in registry.ROWS.items()
+                if any(site.get('recording') == rec_id
+                       for site in reg_row.get('retired_sites', [])))
+        pyscf_recordings[rec_id] = entry
     declared = [t['provenance'] for t in tensors.values() if t['provenance']['kind'] == 'declared']
     counter = lambda values: dict(sorted(collections.Counter(values).items()))   # noqa: E731
     coverage = dict(
@@ -818,7 +853,11 @@ def build(root):
                                     if 'realization' in row),
         realized_operand_tensors=len({row['realization'][role]['tensor'] for row in rows
                                       if row.get('realization', {}).get('status') == 'realized'
-                                      for role in 'AB'}))
+                                      for role in 'AB'}),
+        canonical_call_selection=counter(row['canonical_call']['selection'] for row in rows),
+        canonical_call_external_momentum=counter(row['canonical_call']['external_momentum']
+                                                 for row in rows),
+        retired_sites=sum(len(row.get('retired_sites', [])) for row in rows))
     return dict(
         schema=SCHEMA,
         policies=dict(
@@ -852,6 +891,17 @@ def build(root):
                              'counts one row as recorded at other extents: it matches a row by '
                              'corpus and equation string, and Rule 2A changed the equations of '
                              'the 14 pbc_rccsd and pbc_rccsd_t rows',
+            canonical_call='one row is one equation and one executable binary call, at its '
+                           'canonical recorded site: the lexicographically smallest recorded '
+                           'tag (rows[].canonical_call.selection). rows[].retired_sites names '
+                           'the other recorded sites with their recording and the reason; they '
+                           'are historical evidence only, never active recording.sites, tensors, '
+                           'anchor files or generation work. response.static\'s recorder did not '
+                           'keep the q index, so its external_momentum is '
+                           'unknown_fixed_representative and no q value is claimed. '
+                           'rows[].calls and rows[].unrecorded_sites are the application\'s '
+                           'outer-loop provenance: they count how often the route makes the call '
+                           'and are never enumerated by generation, verify or run',
             realization='rows[].realization: how one call of a periodic CCSD or (T) row is made '
                         'from its tensors under Rule 2A, as the route makes it.  A parent tensor '
                         'carries every momentum axis the route indexes its quantity by (domain '
