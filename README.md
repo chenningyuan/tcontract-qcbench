@@ -66,3 +66,12 @@ The revision plan is a list of targets, one page each under [`plan/`](plan/READM
 ## Related repositories
 
 [tcontract-rs](https://github.com/tensor4all/tcontract-rs) · [tcontract-benchmark](https://github.com/tensor4all/tcontract-benchmark) · [campaign-toolkit](https://github.com/tensor4all/campaign-toolkit) · [tensor4all-agent-rules](https://github.com/tensor4all/tensor4all-agent-rules)
+
+## License
+
+This repository is licensed under the MIT License (see [`LICENSE`](LICENSE);
+`SPDX-License-Identifier: MIT`). Copyright (c) 2026 Ning-Yuan Chen.
+
+The license covers the repository's seed generator and normative Python code
+(`corpus/seed_generator/`), the seed manifest, the golden fixture,
+`call_realizations.json`, and the related seed data and documentation.
