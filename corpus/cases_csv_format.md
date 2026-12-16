@@ -155,17 +155,23 @@ The standard vocabulary:
   spatial MOs, or complex spinors.
 - `ao` — atomic-orbital count: always the **spatial (scalar) AO basis**.
   Never the spinor-AO basis — a letter running over the 2-component AO
-  (spinor) basis rides `nso`, not `ao`.
-- `nso` — spinor-AO basis count, extent `2*ao`. An **affine domain**: like a
-  packed pair it is not in the extent block (no `nso_exponent` column), a
-  letter of domain `nso` counts as its base domain `ao` to the first power in
-  `degree`/`*_exponent`, and `macs` keeps the `nso` name. Declared once per
-  corpus (the §6.4 declaration discipline) whenever a corpus's rows carry
-  both spatial-AO and spinor-AO letters. Precedent: `complex_ri_ghf_gks`,
-  whose Coulomb rows contract the real spatial three-center integrals (`ao`)
-  while its density/exchange/energy rows run over the spinor-AO basis
-  (`nso`) — the same letters meaning different bases per row, told apart only
-  by that row's `index_domains`.
+  (spinor) basis rides `nso`, not `ao`. The scalar basis's angular space is
+  part of the corpus declaration when Cartesian and spherical counts differ.
+- `nso` — spinor-AO basis count. Its standard row-domain map is the **affine
+  domain** `nso = 2*ao`: like a packed pair it is not in the extent block (no
+  `nso_exponent` column), a letter of domain `nso` counts as its base domain
+  `ao` to the first power in `degree`/`*_exponent`, and `macs` keeps the `nso`
+  name. Declared once per corpus (the §6.4 declaration discipline) whenever a
+  corpus's rows carry both spatial-AO and spinor-AO letters. Precedent:
+  `complex_ri_ghf_gks`, whose Coulomb rows contract the real spatial
+  three-center integrals (`ao`) while its density/exchange/energy rows run
+  over the spinor-AO basis (`nso`) — the same letters meaning different bases
+  per row, told apart only by that row's `index_domains`. The affine shortcut
+  is valid when `ao` is the spherical scalar basis underlying the spinors. A
+  corpus whose AO-labelled rows use a different scalar integral space declares
+  `nso` independently instead of inferring it from that `ao`. The X2CAMF
+  reference is the precedent: `nso=352` from 176 spherical functions, while
+  its Cholesky `ao=185` is Cartesian; its rows do not use the `nso` domain.
 - `naux` — auxiliary (RI/DF/CD) dimension. The flavor — fitted auxiliary
   basis vs. Cholesky rank — is physics the `CORPUS.md` names explicitly; it
   never changes the column or its counting.
@@ -195,27 +201,32 @@ The standard vocabulary:
 - Packed pair domains (§6): `oroot` `osym` `vroot` `vsym` `ao_root`, plus
   corpus-declared compound roots.
 
-**Extent relations (orbital families).** The relation between `ao` and the
-MO domains is corpus-level metadata with exactly two standard forms, and
+**Extent relations (orbital families).** The relation between the AO/spinor
+space and the MO domains is corpus-level metadata with two family forms, and
 every `CORPUS.md` states which one its corpus is in (an "Extent relation"
 line in its index/extent section):
 
 - **spatial (non-spinor) family:** `ao = o + v` — the MO basis spans the AO
   basis; `o`/`v` count spatial MOs.
-- **spinor (two-component) family:** `o + v = 2*ao` — `o`/`v` count complex
-  spinors spanning the spinor-AO space `nso = 2*ao` (a corpus whose rows
-  never use `v` still states the relation; the unused domain is the
-  remainder `v = nso - o`).
+- **spinor (two-component) family:** `o + v = nso` — `o`/`v` count complex
+  spinors spanning the spinor space `nso` (a corpus whose rows never use `v`
+  still states the relation; the unused domain is the remainder
+  `v = nso - o`). When the spinors come directly from the spherical scalar AO
+  basis, the standard affine map gives `nso = 2*ao` and hence
+  `o + v = 2*ao`. That equality is a special case, not the family invariant:
+  at the DIRAC X2CAMF reference, `nso=352` comes from 176 spherical functions
+  while the Cholesky rows' `ao=185` is the separate Cartesian integral space.
 
 One corpus, one family. The relation is a scaling identity, not an extent
 column — no row's `macs`/`degree` changes with it — but every consumer that
 resolves extents from domain names (the lint's executability pass at
-reference extents, a harness sizing cells from o/v/ao/naux ratios) needs it,
-so the `CORPUS.md` statement is mandatory and the verifier's `dimensions`
-must agree with it: a spinor corpus records its spinor `o`/`v` (and `nso`
-where the domain is declared), never the spatial halves. Doubling an extent
-silently is forbidden — a spinor-sized basis is expressed by the `nso`
-domain, never by mentally reading `ao` as `2*ao`.
+verification extents, a harness sizing cells from o/v/ao/naux ratios) needs
+it, so the `CORPUS.md` statement is mandatory and the verifier's `dimensions`
+must agree with it at the declared verification system. The selected benchmark
+reference separately records any Cartesian/spherical split. A spinor corpus
+records its spinor `o`/`v` (and `nso` where the domain is declared), never the
+spatial halves. Doubling an extent silently is forbidden — a spinor-sized basis
+is expressed by the `nso` domain, never by mentally reading `ao` as `2*ao`.
 
 Letters are assigned per corpus by convention (`i,j,k,l,m,n` occupied;
 `a,b,c,d,e,f` virtual; `u,v,x,y` external; `P,Q` auxiliary; `r,s,t` k-points
@@ -224,6 +235,68 @@ semantics**: any letter may carry any domain, `index_domains` is what counts,
 and uppercase is *not* reserved for packed labels (the complex
 `cd_ri_ao2mo_corpus` uses `P` for `naux`, while `rccsd_corpus` uses `P,Q,R`
 for pair roots).
+
+### 3.1 One call of a Rule 2A row: where its operands are declared
+
+`cases.csv` describes a row as a binary: its equation, its index domains,
+its coefficient. It does not say how a periodic route builds one call's two
+operands from the quantities it holds — which block of which tensor, gathered
+at which k-points. For the rows that have a recording at the reference extents
+the recording is that statement. For the 14 `pbc_rccsd` and `pbc_rccsd_t`
+rows, which have none at any extent of their Rule 2A equations, the statement
+is made once, in `corpus/seed_generator/registry.py` (`REALIZATIONS`), and
+carried by the seed manifest as `rows[].realization`:
+
+- each parent tensor carries every momentum axis the route indexes its
+  quantity by (domain `nk`, labels `r,s,t`) before its block axes;
+- a row's realization names the call's metadata (a channel such as `q`, or a
+  (T) momentum sextuple) and, per operand, the parent, an index expression per
+  momentum axis — an operand label, a metadata name, the Gamma point, or
+  `K(a, b, c)` for the route's `kconserv[a, b, c]` on the reference mesh
+  (`momentum.kconserv` of the manifest) — the operand's labels on the parent's
+  block axes, and whether the route conjugates the block;
+- the calls the route makes around it are counted by the selection (`calls`)
+  and are never an axis of a tensor.
+
+**One row is one call: the canonical recorded site.** A recording may hold
+several parallel call sites of the same equation (the same binary at different
+outer-loop momenta or call numbers). The row's executable call is the
+lexicographically smallest recorded site tag; the other sites are
+`retired_sites` provenance with their recording and the reason, never active
+`recording.sites`, tensors, anchor files or generation work. The three
+multi-site rows and their choices are `pbc_r_ri_gdf_hf_corpus/exchange.matrix`
+(`k0`, with `k1` retired), `pbc_r_ri_bse_corpus/response.static` (`call001`,
+with `call002` retired) and `pbc_r_ri_bse_corpus/screened.left` (`k0`, with
+`k1` retired). `rows[].canonical_call.external_momentum` says what the call's
+outer momentum is, read off the recordings rather than assumed:
+`not_applicable` (a molecular row, a site-less row, or a periodic binary
+called once over the whole array), `recorded_site_tag` (the tag carries the
+k-point indices, as `k0` and `k0-1` do), `recorded_kptij` (the recording's
+`kptij` carries them and the tag is only a call number, as for the GW
+`sigma.contract` and `sigma.green`), `unknown_fixed_representative` (a call
+made several times whose momentum nothing records: `response.static`, whose
+recorder kept neither site's q index, and the GW `screened.left`; no value is
+claimed), or `realization_metadata` (a Rule 2A row). The `k0` choices are
+fixed recorded tags, not newly inferred physics, and the retired sites did
+not distribute like them (plan 1.4, limitations). `rows[].calls` and
+`rows[].unrecorded_sites` remain the application's outer-loop provenance:
+they say how often the route makes the call and are never enumerated by
+generation, verify or run. The six
+alternate tensors (`periodic:p_iu@k1`, `periodic:k_matrix@k1`,
+`periodic:mo3c_ov@call002`, `periodic:mo3c_vo@call002`,
+`periodic:polarizability@call002`, `periodic:epsilon_inv@k1`) are retired from
+the active registry; their raw recordings are not deleted. This changes the
+seed manifest from 127 tensors, 46 anchor-bundle files and 225,942,512 bytes to
+121 tensors, 37 files and 159,054,256 bytes. Earlier gate and smoke results were
+run on the old manifest and do not cover this changed contract.
+
+`verify_call_realizations.py` checks every realization against the fork's
+routes, call by call, at small extents, and `build_manifest.py` builds the
+manifest only from a record that passed. A row may state its call sites this
+way and still be never planned or generated (status `plan_only`): the two
+tier-2 rows are, and their statements are checked the same way. Plan 1.4
+(*The seed and scope package for zqcbench*) has the checks and what they do
+not show.
 
 ## 4. The counted columns (`macs`, `degree`, `*_exponent`)
 
@@ -404,14 +477,15 @@ in the shared builder module, in `CORPUS.md`, and the lint carries the map.
 The CSV itself is dtype-blind (§1.4); complexness shows up only as:
 
 - **Domains**: `component` (fixed 3, excluded from counts), `nso`
-  (spinor-AO affine domain, extent `2*ao`, counting as `ao^1` — §3), and `nk`
-  (periodic k-point extent for contracted/`K` and operand-reusing free `M`/`N`
-  momentum axes under Rule 2A — §3) are the complex-specific extent vocabulary;
-  `g` remains forbidden (§3), outer/channel and pure-batch momentum loops stay
-  call metadata, and general MOs ride `ao`. Each corpus
+  (spinor-AO domain with standard affine map `2*ao`, counting as `ao^1` — §3),
+  and `nk` (periodic k-point extent for contracted/`K` and operand-reusing
+  free `M`/`N` momentum axes under Rule 2A — §3) are the complex-specific
+  extent vocabulary; `g` remains forbidden (§3), outer/channel and pure-batch
+  momentum loops stay call metadata, and general MOs ride `ao`. Each corpus
   also states its orbital family (§3): spatial `ao = o + v` or spinor
-  `o + v = 2*ao` — the factor of two for 2-component bases is a declared
-  domain/relation, never a silent extent doubling.
+  `o + v = nso`. The usual `nso = 2*ao` applies when both use the same
+  spherical parent basis; a separate scalar integral space is declared
+  explicitly, never handled by silent extent doubling.
 - **Conjugation** as `transform` text (einsum has no conjugation operand
   syntax; the harness/verifier applies it operand-side).
 - **k-normalization monomials** in `coefficient` (§7).

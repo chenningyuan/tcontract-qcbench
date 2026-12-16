@@ -134,11 +134,15 @@ instead of re-listing them, so this file is their single owner.
   row's `index_domains` is authoritative.
 - `P,Q`: Cholesky vectors, extent `naux`.
 
-Extent relation (spinor family, spec §3): `o + v = 2*ao` — the occupied and
-virtual spinors span a spinor-AO space of twice the scalar-AO count; the
-synthetic fixture builds exactly `nmo = 2*nao` (`_common/x2camf_paper.py`),
-and the `dimensions` in `validation.json` are the spinor counts (`naux` is a
-Cholesky rank, not a fitted auxiliary basis).
+Extent relation (spinor family, spec §3): `o + v = nso` — the occupied and
+virtual spinors span the spinor space. The synthetic fixture has no spherical
+projection and builds exactly `nmo = nso = 2*nao` (`_common/x2camf_paper.py`),
+so its `validation.json` dimensions satisfy `o + v = 2*ao` and record spinor
+counts. At the DIRAC benchmark reference, `ao` is instead the 185-function
+Cartesian integral space of the Cholesky vectors, while `nso = 352` follows
+from the 176 spherical functions: `o + v = 352`, independently of
+`2*ao = 370`. Here and everywhere, `naux` is a Cholesky rank, not a fitted
+auxiliary basis.
 
 MO coefficients are AO by general-spinor matrices. Bra transformations conjugate the
 coefficient; the AO amplitude transformations do not conjugate the virtual coefficients.
@@ -149,8 +153,10 @@ coefficients on a spinor-AO axis and embedding the scalar-AO Cholesky tensor in 
 two equal diagonal blocks. This is the tensor form of the native α–α plus β–β MO
 transform; adding α+β into one scalar-AO coefficient matrix introduces cross terms,
 while separate scalar-AO ladders omit independent component pairs. Consequently the
-native recording's `ao` extent is twice DIRAC's scalar-AO count. The synthetic reference
-extents above are unchanged.
+native recording's packed spinor-AO axis has extent `2*ao`: 42 in the compact native
+check and 370 at the benchmark reference. This axis is recorder-storage metadata, not
+the corpus's scalar Cartesian `ao` domain or its spinor `nso`; corpus AO-labelled rows
+continue to use the scalar extent 185 at the benchmark reference.
 
 ## Scaling and ordering
 

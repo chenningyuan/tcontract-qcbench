@@ -459,7 +459,11 @@ For the X2CAMF corpora DIRAC reports 185 orbitals in the symmetry basis, deletes
 9 of them by the spherical projection and none for linear dependence (smallest
 overlap eigenvalue 1.5e-3), and runs the SCF on `NORB = 176`. `nso = 352`
 follows from the spherical count; `ao = 185` is the space of the Cholesky
-vectors, see §4.3.
+vectors, see §4.3. Thus the X2CAMF spinor relation is `o + v = nso = 352`, not
+`o + v = 2*ao`: the native recorder's packed spinor-AO axis has extent
+`2*185 = 370`, but that axis is route-storage metadata, neither the corpus's
+scalar Cartesian `ao` domain nor its spinor `nso`, and is never used to cost
+an AO-labelled corpus row.
 
 The run: closed shell, 50 electrons, X2C with the molecular mean-field AMFI,
 SCF converged in 18 iterations to `E = −2682.023058065291 Ha`.
@@ -935,13 +939,13 @@ multiplicity (`calls`).
   again.** `ghf_ri@c2h3br` on the paper's auxiliary basis: 7 rows, 1305 MiB,
   the paper route within 4.1e-9 of PySCF's RI-JK in J (relative to its largest
   element, §2) and 1.8e-10 in K (against 1.0e-8 and 4.7e-12 on cc-pVTZ-RI);
-  the generator's extent entry for it (`make_variants.py`) follows, and its
-  three timing cases are generated again from it (HPC2 jobs 14404237 and
-  14404302). Its water case is not affected; its HBr case was recorded again
-  the same day (the item below). All twelve timing cases of the seed test were
-  then measured again on HPC2 (`script/seed-timing/`, jobs 14405652 and
-  14405695; the fidelity table, job 14405696), so the evidence of the plan
-  page is one table from one machine.
+  the extent entry for it in the seed test's experimental variant generator
+  (`make_variants.py`) follows, and its three timing cases are generated again
+  from it (HPC2 jobs 14404237 and 14404302). Its water case is not affected;
+  its HBr case was recorded again the same day (the item below). All twelve
+  timing cases of the seed test were then measured again on HPC2
+  (`script/seed-timing/`, jobs 14405652 and 14405695; the fidelity table, job
+  14405696), so the evidence of the plan page is one table from one machine.
 - **The real suite's auxiliary basis is its paper's, and it leaves 2.44 Ha on
   C₂H₃Br (read and rechecked on 2026-12-08; kept as declared).** cc-pVTZ-RI
   (`naux` 418, §4.1) is the auxiliary basis the real RI corpora declare, and it
@@ -992,12 +996,14 @@ multiplicity (`calls`).
   products go denormal everywhere made tcontract 1.9–48× and TBLIS 1.6–69×
   slower. Owner's decision (2026-12-08): one seed rule for every row, no
   exception for these two rows, and the tail is not kept in the generated
-  tensors. As implemented,
+  tensors. As implemented in the seed test's experimental variant generator,
   `corpus/seed_generator/make_variants.py` sets any drawn magnitude below
   `FLOOR = 2⁻⁵¹¹` to `0.0`, while `scope.json` continues to record the real
   quantiles faithfully. (The DIRAC scope script had squared the modulus and
   hidden this tail until 2026-12-08; corrected and tables rewritten in job
-  14406272.)
+  14406272.) The production reference seed implementation keeps the same
+  floor: see *`corpus/seed_generator/` holds two generators* below
+  (2026-12-10).
 - **The seed test's HBr case is recorded again on the corpus's auxiliary
   basis (2026-12-08).** `ghf_ri@hbr`, the seed test's small two-component
   system, was recorded on 2026-11-28 with cc-pVDZ and `cc-pVDZ-JKFIT` (194
@@ -1009,3 +1015,29 @@ multiplicity (`calls`).
   element and 3.4e-12 in K), and its timing case (T9) is generated again from
   it (job 14405638). The orbital basis stays cc-pVDZ: the case is a small
   fixture of the seed test, not a row of the corpus.
+- **`corpus/seed_generator/` holds two generators (2026-12-10).**
+  `make_variants.py` is the seed test's experimental variant generator. It is
+  kept unchanged as the evidence of that test, and the items above that name
+  it are its record. The production reference seed implementation is
+  `generator.py` with `rng.py` and `scope.py`: the one that
+  `zqcbench_seed_manifest.json` defines for the 70 selected zqcbench rows and
+  `verify_generator.py` checks, and the one that fills the L1 rows outside the
+  anchor bundle and every L2 row. It keeps the one seed rule above (a drawn
+  modulus below 2⁻⁵¹¹ is an exact zero, so every generated component is zero or
+  normal), and its verifier fails on a scope table whose component products
+  could fall below 2⁻¹⁰⁷⁴, where they are no longer representable. Its scope
+  tables, their provenance (30 rows measured at the reference extents, 40
+  declared) and its limitations are listed under *The seed and scope package
+  for zqcbench* on the plan's 1.4 page. One row is one call: when a recording
+  holds parallel call sites of one equation, the active site is the
+  lexicographically smallest recorded tag and the others are `retired_sites`
+  provenance, never active sites, tensors, anchor files or generation work.
+  The three multi-site rows are `pbc_r_ri_gdf_hf_corpus/exchange.matrix`
+  (`k0`), `pbc_r_ri_bse_corpus/response.static` (`call001`) and
+  `pbc_r_ri_bse_corpus/screened.left` (`k0`). A canonical call's
+  `external_momentum` is read off the recordings (spec §3.1): it is
+  `unknown_fixed_representative` for `response.static` and for
+  `pbc_r_ri_gw_corpus/screened.left`, whose recorders kept no momentum index
+  of a call made several times. The manifest is 121 tensors, 37 anchor-bundle
+  files and 159,054,256 bytes; earlier gate and smoke results belong to the
+  old 127-tensor manifest.

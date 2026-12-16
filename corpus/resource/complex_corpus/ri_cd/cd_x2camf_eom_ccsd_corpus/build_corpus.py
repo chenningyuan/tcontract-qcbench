@@ -152,11 +152,16 @@ C-kernel schedule is prescribed.
 - `a,b,c,d,e,f`: virtual complex spinors (`v`).
 - `u,v,r,s`: scalar AOs (`ao`); `P,Q`: Cholesky indices (`naux`).
 
-Extent relation (spinor family, spec §3): `o + v = 2*ao` — the occupied and
-virtual spinors span a spinor-AO space of twice the scalar-AO count; the
-synthetic fixture builds exactly `nmo = 2*nao` (`_common/x2camf_paper.py`),
-and the `dimensions` in `validation.json` are the spinor counts (`naux` is a
-Cholesky rank, not a fitted auxiliary basis).
+Extent relation (spinor family, spec §3): `o + v = nso` — the occupied and
+virtual spinors span the spinor space. The synthetic fixture has no spherical
+projection and builds exactly `nmo = nso = 2*nao` (`_common/x2camf_paper.py`),
+so its `validation.json` dimensions satisfy `o + v = 2*ao` and record spinor
+counts. At the DIRAC benchmark reference, `ao` is instead the 185-function
+Cartesian integral space of the Cholesky vectors, while `nso = 352` follows
+from the 176 spherical functions: `o + v = 352`, independently of
+`2*ao = 370`. The delegated AO rows use the ground-state owner's same scalar
+Cartesian `ao` convention. Here and everywhere, `naux` is a Cholesky rank, not
+a fitted auxiliary basis.
 
 MACs include every distinct output and summed extent. The ordering is descending degree,
 occupied exponent, auxiliary exponent, and AO exponent. Exact `macs` values are

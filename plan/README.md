@@ -17,7 +17,7 @@ The main line. Target: both suites run on contractions whose shapes and values c
 
 ### Section 1 · Corpus — what is measured (Corpus owner)
 
-**Current state.** The selection rules and the reference systems are in [`corpus/selection_rules.md`](../corpus/selection_rules.md), and [`corpus/selection/selection.csv`](../corpus/selection/selection.csv) selects 122 of the 346 pool rows. Building and verifying the pool belongs to 1.1, and the reference systems that select from it to 1.3; corrections are rechecked in 1.2 before those targets close.
+**Current state.** The selection rules and the reference systems are in [`corpus/selection_rules.md`](../corpus/selection_rules.md), and [`corpus/selection/selection.csv`](../corpus/selection/selection.csv) selects 135 of the 346 pool rows (rebuilt 2026-12-09 with Rule 2A k-fusion and periodic call-multiplicity weighting). Building and verifying the pool belongs to 1.1, and the reference systems that select from it to 1.3; corrections are rechecked in 1.2 before those targets close.
 
 - [ ] **[1.1 The pool is built and verified](1.1-method-list-and-case-set.md)** — needs nothing; closes only after every candidate pool row has passed verification and the resulting edits have been rechecked in [1.2](1.2-corpus-conventions.md).
 - [ ] **[1.2 Corpus wording and notation follow the conventions](1.2-corpus-conventions.md)** — needs the candidate case table of [1.1](1.1-method-list-and-case-set.md); rechecks every later selection or transcription edit.
@@ -47,7 +47,7 @@ The main line. Target: both suites run on contractions whose shapes and values c
 
 ## Topic 4 · MO-based RI-AXK, whole Algorithm 1, blocked against unblocked
 
-- [ ] **[MO-based RI-AXK, whole Algorithm 1, blocked against unblocked](topic-4-ri-axk.md)** — needs nothing from Topic 1. It is orthogonal to it: a third layer, L3, with its own corpus, which shares nothing with the L1 and L2 corpus. The whole algorithm at one frequency point, with `S`, `X`, `f₂(q)^½` and `G` given, every step a binary contraction; the whole-run time of the unblocked route against the blocked one, on tcontract, TBLIS or TCCG.
+- [ ] **[MO-based RI-AXK, whole Algorithm 1, blocked against unblocked](topic-4-ri-axk.md)** — needs nothing from Topic 1. It is orthogonal to it: a third layer, L3, with its own corpus, which shares nothing with the L1 and L2 corpus. The whole algorithm at one frequency point, with `S`, `X`, `f₂(q)^½` and `G` given, every step a binary contraction; the whole-run time of the unblocked route against the blocked one, on tcontract, TBLIS or TCCG. *(Tip: the bottom of `topic-4-ri-axk.md` also records an optional future Periodic L3 candidate — Rule 2A per-slice loops vs. Rule 2B `contract_batched` over `3×3×3` diamond DRAM arrays — as the right home for the remaining short cold-slice + batched PBC gap rather than modifying L1.)*
 
 ---
 

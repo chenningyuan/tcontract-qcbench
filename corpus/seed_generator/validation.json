@@ -1,0 +1,998 @@
+{
+ "passed": true,
+ "numpy": "2.5.2",
+ "python": "3.12.3",
+ "failed": [],
+ "checks": [
+  {
+   "name": "philox_reference_matches_random123_definition",
+   "passed": true,
+   "metrics": {
+    "published_vectors": [
+     {
+      "reference": true,
+      "big_integer": true,
+      "numpy": true,
+      "bump_before_first_round": false
+     },
+     {
+      "reference": true,
+      "big_integer": true,
+      "numpy": true,
+      "bump_before_first_round": false
+     }
+    ],
+    "sampled_elements": 120,
+    "sampled_all_equal": true,
+    "key_schedule": "the key is advanced by the Weyl constants before every round but the first"
+   }
+  },
+  {
+   "name": "numpy_philox_matches_reference",
+   "passed": true,
+   "metrics": {
+    "elements": 3345,
+    "numpy": "2.5.2"
+   }
+  },
+  {
+   "name": "tensor_key_derivation",
+   "passed": true,
+   "metrics": {
+    "label": "zqcbench-seed/1",
+    "constants": [
+     "0xd2e7470ee14c6c93",
+     "0xca5a826395121157",
+     "0x9e3779b97f4a7c15",
+     "0xbb67ae8584caa73b"
+    ]
+   }
+  },
+  {
+   "name": "exp2_without_libm",
+   "passed": true,
+   "metrics": {
+    "max_relative_deviation": 8.881784197001252e-16,
+    "exact_at_integers": true
+   }
+  },
+  {
+   "name": "golden_fixture",
+   "passed": true,
+   "metrics": {
+    "cases": 13,
+    "mismatched": [],
+    "tables_rebuilt": 7,
+    "max_table_drift": 0.0
+   }
+  },
+  {
+   "name": "repeatability_chunks_layouts_threads_process",
+   "passed": true,
+   "metrics": {
+    "shapes": 9,
+    "chunk_sizes": 12,
+    "layouts": 25,
+    "threads": 4,
+    "subprocess_hash_equal": true
+   }
+  },
+  {
+   "name": "dtype_and_realized_shape",
+   "passed": true,
+   "metrics": {
+    "errors": {
+     "float32": "dtype 'float32' is not part of the seed contract; use complex128 (canonical) or float64 (exact for exactly-real scopes, a declared real view otherwise). A reduced-precision dtype needs its own rounding rule in the manifest first.",
+     "extents": "extents (6, -5) are not a non-empty tuple of non-negative extents; pass the extents in canonical axis order.",
+     "layout": "canonical_layout (0, 0) is not a permutation of the 2 logical axes; list the axes slowest first in memory, or pass None for row-major canonical order.",
+     "scope": "scope table is missing ['im_frac', 'exactly_real', 'abs_quantiles', 'abs_quantiles_log2']; take the complete table from the seed manifest, or build one with scope.scope_table()",
+     "chunk": "chunk_elems must be at least 1; it is the slab size in elements.",
+     "out": "out has shape (5, 6) but the tensor has extents (6, 5); allocate with allocate(extents, canonical_layout, dtype) or pass out=None.",
+     "im_frac": "im_frac 1.0 is outside [0, 1); it is ||Im x|| / ||x||, and a purely imaginary tensor is not a supported scope",
+     "tiny_im_frac": "im_frac 1e-300 is below 2**-200 while exactly_real is false: the imaginary parts of such a tensor are round-off. Set exactly_real (with im_frac 0) in its table, or rebuild the table with scope.scope_table()."
+    }
+   }
+  },
+  {
+   "name": "phase_model_modulus_and_imaginary_norm",
+   "passed": true,
+   "metrics": {
+    "0": {
+     "im_fraction": 0.0,
+     "tolerance": 1e-15,
+     "max_modulus_error": 0.0,
+     "passed": true
+    },
+    "0.0075": {
+     "im_fraction": 0.007775422343620953,
+     "tolerance": 0.001229917062248866,
+     "max_modulus_error": 4.440892098500626e-16,
+     "passed": true
+    },
+    "0.1": {
+     "im_fraction": 0.09993397681385587,
+     "tolerance": 0.0012182408768273891,
+     "max_modulus_error": 4.440892098500626e-16,
+     "passed": true
+    },
+    "0.3": {
+     "im_fraction": 0.30006973165316986,
+     "tolerance": 0.0011645390916944407,
+     "max_modulus_error": 4.440892098500626e-16,
+     "passed": true
+    },
+    "0.7071": {
+     "im_fraction": 0.7072396035912614,
+     "tolerance": 0.0008630510792664705,
+     "max_modulus_error": 4.440892098500626e-16,
+     "passed": true
+    },
+    "0.95": {
+     "im_fraction": 0.9499755110483246,
+     "tolerance": 0.00038142210991398966,
+     "max_modulus_error": 4.440892098500626e-16,
+     "passed": true
+    }
+   }
+  },
+  {
+   "name": "finite_values_and_denormal_policy",
+   "passed": true,
+   "metrics": {
+    "wide:complex128": {
+     "finite": true,
+     "smallest_modulus": 2.1788443093828537e-14,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    },
+    "wide:float64": {
+     "finite": true,
+     "smallest_modulus": 2.178844309382854e-14,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    },
+    "real:complex128": {
+     "finite": true,
+     "smallest_modulus": 1.6108955875122752e-10,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    },
+    "real:float64": {
+     "finite": true,
+     "smallest_modulus": 1.6108955875122752e-10,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    },
+    "flat:complex128": {
+     "finite": true,
+     "smallest_modulus": 9.31809825670535e-10,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    },
+    "flat:float64": {
+     "finite": true,
+     "smallest_modulus": 9.31809825670535e-10,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    },
+    "tiny_tail:complex128": {
+     "finite": true,
+     "smallest_modulus": 1.6490255512726648e-154,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    },
+    "tiny_tail:float64": {
+     "finite": true,
+     "smallest_modulus": 1.6490255512726648e-154,
+     "subnormal_components": 0,
+     "components_below_floor": 0
+    }
+   }
+  },
+  {
+   "name": "scope_and_zero_fraction_fidelity",
+   "passed": true,
+   "metrics": {
+    "wide": {
+     "zero_fraction": 0.20001983642578125,
+     "zero_expected": 0.2002544403076172,
+     "zero_tolerance": 0.001105857932694429,
+     "probes": 33,
+     "nonzero_elements": 1677680,
+     "worst_tolerance_ratio": 0.3213962036904888,
+     "worst_log2_deviation": 0.1513516206502885,
+     "im_fraction": 0.9516013179039052,
+     "im_fraction_table": 0.9204469459783554,
+     "im_fraction_squared_difference": 0.05832248787556782,
+     "im_fraction_squared_tolerance": 1.9004720893705649,
+     "max_abs": 432770190393.2917,
+     "max_abs_table": 672409578117.7145,
+     "table_interpolation_error_log2": 1.4222287348982618,
+     "passed": true
+    },
+    "narrow": {
+     "zero_fraction": 0.05010223388671875,
+     "zero_expected": 0.05007648468017578,
+     "zero_tolerance": 0.0006029063967116198,
+     "probes": 33,
+     "nonzero_elements": 1992080,
+     "worst_tolerance_ratio": 0.272541712310192,
+     "worst_log2_deviation": 0.016670101982859897,
+     "im_fraction": 0.7074309935335402,
+     "im_fraction_table": 0.7073974584177697,
+     "im_fraction_squared_difference": 4.744643593157516e-05,
+     "im_fraction_squared_tolerance": 0.0030037486939082972,
+     "max_abs": 0.04523158620378419,
+     "max_abs_table": 0.046708822676322495,
+     "table_interpolation_error_log2": 0.12024898479558566,
+     "passed": true
+    },
+    "real": {
+     "zero_fraction": 0.3503861427307129,
+     "zero_expected": 0.35036182403564453,
+     "zero_tolerance": 0.0013182455598635112,
+     "probes": 33,
+     "nonzero_elements": 1362339,
+     "worst_tolerance_ratio": 0.48492472360691863,
+     "worst_log2_deviation": 0.4273784602159836,
+     "im_fraction": 0.0,
+     "im_fraction_table": 0.0,
+     "im_fraction_squared_difference": 0.0,
+     "im_fraction_squared_tolerance": 0.0,
+     "max_abs": 56124422939.0321,
+     "max_abs_table": 281044231830.77704,
+     "table_interpolation_error_log2": 1.1921924055476687,
+     "passed": true
+    },
+    "flat": {
+     "zero_fraction": 0.0,
+     "zero_expected": 0.0,
+     "zero_tolerance": 2.384185791015625e-06,
+     "probes": 37,
+     "nonzero_elements": 2097152,
+     "worst_tolerance_ratio": 0.4676388963294757,
+     "worst_log2_deviation": 0.024163856655714966,
+     "im_fraction": 0.7058253474866727,
+     "im_fraction_table": 0.7062222527045968,
+     "im_fraction_squared_difference": 0.0005604490604732004,
+     "im_fraction_squared_tolerance": 0.008238277607247622,
+     "max_abs": 7.999910034175162,
+     "max_abs_table": 7.999963540203087,
+     "table_interpolation_error_log2": 0.007146625057068867,
+     "passed": true
+    }
+   }
+  },
+  {
+   "name": "floor_rule_on_the_measured_tiny_tail",
+   "passed": true,
+   "metrics": {
+    "table_zero_fraction": 0.4775555560984468,
+    "floor_zero_mass": 0.029768511205069598,
+    "effective_zero_fraction": 0.4931079493807565,
+    "realized": 0.4933617283950617,
+    "tolerance": 0.0022220110994745023,
+    "table_smallest_quantile": 2.287296922238569e-308,
+    "smallest_generated": 1.5408160316414867e-154
+   }
+  },
+  {
+   "name": "component_product_lower_bound",
+   "passed": true,
+   "metrics": {
+    "scopes_with_phase": 107,
+    "scopes_without_phase": 14,
+    "phase_grid_holds": true,
+    "minimum_modulus_exponent": -158.0,
+    "minimum_modulus_tensor": "x2camf:tau_energy",
+    "maximum_phase_exponent": 192.92027631004458,
+    "maximum_phase_tensor": "periodic:bse_a_matrix",
+    "product_exponent": -805.8405526200892,
+    "subnormal_boundary_exponent": -1074,
+    "margin_above_subnormal_boundary": 268.15944737991083,
+    "product_exponent_without_phase": -1022,
+    "smallest_normal_exponent": -1022,
+    "every_product_normal": true
+   }
+  },
+  {
+   "name": "stream_independence",
+   "passed": true,
+   "metrics": {
+    "other_extents": true,
+    "other_extents_and_layout": true,
+    "prefix_at_larger_extents": true,
+    "prefix_at_smaller_extents": true,
+    "other_tensor_id": true,
+    "other_site": true,
+    "other_base_seed": true
+   }
+  },
+  {
+   "name": "alias_reuse",
+   "passed": true,
+   "metrics": {
+    "shared_array": true,
+    "rows_with_one_tensor_as_A_and_B": [
+     "cd_x2camf_ccsd_corpus/ao.eri_direct",
+     "cd_x2camf_ccsd_corpus/t2.ring_t1t1_outer",
+     "complex_ri_ghf_gks_corpus/exchange.matrix",
+     "pbc_r_ri_bse_corpus/bse.coulomb",
+     "pbc_r_ri_gdf_hf_corpus/exchange.matrix",
+     "pbc_rccsd_corpus/tau.t1_outer"
+    ],
+    "rows_with_a_conjugate_view": [
+     "cd_ri_ao2mo_corpus/df.mo_occ_left",
+     "complex_ri_ghf_gks_corpus/energy.trace",
+     "complex_ri_ghf_gks_corpus/exchange.matrix",
+     "pbc_r_ri_bse_corpus/bse.coulomb",
+     "pbc_r_ri_gdf_hf_corpus/exchange.matrix"
+    ]
+   }
+  },
+  {
+   "name": "manifest_consistency",
+   "passed": true,
+   "metrics": {
+    "rows": 70,
+    "rows_by_provenance": {
+     "measured_reference": 30,
+     "declared": 40
+    },
+    "rows_by_recording": {
+     "exact_reference": 30,
+     "other_extents_only": 15,
+     "none": 25
+    },
+    "other_extents_only_by_corpus": {
+     "pbc_rccsd_corpus": 11,
+     "pbc_rccsd_t_corpus": 3,
+     "complex_jk_response_corpus": 1
+    },
+    "tensors": 121,
+    "anchors": 13,
+    "anchors_with_every_operand_real": 12,
+    "problems": []
+   }
+  },
+  {
+   "name": "scope_fidelity_on_manifest_tensors",
+   "passed": true,
+   "metrics": {
+    "tensors": 63,
+    "too_small_for_four_probes": [],
+    "worst_tolerance_ratio": 0.6232001395748281,
+    "worst_tensor": "periodic:ccsd.t1",
+    "probes": 1695,
+    "outside_tolerance": []
+   }
+  },
+  {
+   "name": "manifest_rebuilds_from_recordings",
+   "passed": true,
+   "metrics": {
+    "evidence": "/home/smalloperator/work/ten4all_bench_job/tmp/seed_probe",
+    "identical": true
+   }
+  },
+  {
+   "name": "scope_tables_match_owner_tables",
+   "passed": true,
+   "metrics": {
+    "files": 96,
+    "quantile_levels_compared": 1248,
+    "worst_relative_deviation": {
+     "zero": 0.0,
+     "max": 2.18218762358337e-16,
+     "rms": 2.1093443234732482e-16,
+     "im": 2.50468962396952e-16,
+     "quantile": 3.572290035725038e-14
+    },
+    "grid_note": "the owner tables use a 0.05-step level grid; compared where it meets QLEV"
+   }
+  },
+  {
+   "name": "real_vs_seeded_anchors_with_split_half_null",
+   "passed": true,
+   "metrics": {
+    "files": 31,
+    "failed": [],
+    "worst_excess_of_seeded_over_table": 0.012117566188279527,
+    "worst_file": "pbc_r_ri_bse_corpus__bse.screened__k0-1__A.c128",
+    "largest_real_seeded": 0.06629013079667057,
+    "real_vs_real_between_recorded_sites": {
+     "periodic:c_vir: periodic:c_vir@k0 vs periodic:c_vir@k1": 0.36635113815641196,
+     "periodic:gw_mnl: periodic:gw_mnl@sigma.contract vs periodic:gw_mnl@sigma.green": 0.0
+    },
+    "real_vs_real_between_recorded_sites_note": null,
+    "details": [
+     {
+      "file": "pbc_r_ri_gdf_hf_corpus__exchange.matrix__k0__A.c128",
+      "tensor": "periodic:p_iu@k0",
+      "elements": 1052352,
+      "nonzero_elements": 1052352,
+      "ks_real_seeded": 0.028076157027306453,
+      "ks_real_table": 0.028322612283566306,
+      "ks_split_half_null": 0.09080041659064648,
+      "ks_random_split_null": 0.0014082740375843672,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 5.701514322203977e-06,
+      "im_fraction_real": 0.6033592641105203,
+      "im_fraction_seeded": 0.6097315133664508,
+      "im_fraction_squared_difference": 0.007730116804153808,
+      "im_fraction_squared_tolerance": 0.030728161037672234,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gdf_hf_corpus__exchange.matrix__k0__B.c128",
+      "tensor": "periodic:p_iu@k0",
+      "elements": 1052352,
+      "nonzero_elements": 1052352,
+      "ks_real_seeded": 0.028076157027306453,
+      "ks_real_table": 0.028322612283566306,
+      "ks_split_half_null": 0.09080041659064648,
+      "ks_random_split_null": 0.0014082740375843672,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 5.701514322203977e-06,
+      "im_fraction_real": 0.6033592641105203,
+      "im_fraction_seeded": 0.6097315133664508,
+      "im_fraction_squared_difference": 0.007730116804153808,
+      "im_fraction_squared_tolerance": 0.030728161037672234,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gdf_hf_corpus__exchange.matrix__k0__C.c128",
+      "tensor": "periodic:k_matrix@k0",
+      "elements": 3364,
+      "nonzero_elements": 3364,
+      "ks_real_seeded": 0.06629013079667057,
+      "ks_real_table": 0.06874115081176257,
+      "ks_split_half_null": 0.009512485136741973,
+      "ks_random_split_null": 0.028537455410225898,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 0.00178359096313912,
+      "im_fraction_real": 2.5658746102585933e-15,
+      "im_fraction_seeded": 3.9159244535524224e-29,
+      "im_fraction_squared_difference": 6.583712515569688e-30,
+      "im_fraction_squared_tolerance": 0.06933458891212213,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gdf_hf_corpus__energy.coulomb__call__A.c128",
+      "tensor": "periodic:density_r",
+      "elements": 90828,
+      "nonzero_elements": 90828,
+      "ks_real_seeded": 0.0589465803496719,
+      "ks_real_table": 0.05971557409809383,
+      "ks_split_half_null": 0.13361518474479234,
+      "ks_random_split_null": 0.007971110230325484,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 6.605892456070815e-05,
+      "im_fraction_real": 0.5930332012414,
+      "im_fraction_seeded": 0.5927659879591922,
+      "im_fraction_squared_difference": 0.0003168612933855952,
+      "im_fraction_squared_tolerance": 0.16946518487841894,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gdf_hf_corpus__energy.coulomb__call__B.c128",
+      "tensor": "periodic:j_matrix",
+      "elements": 90828,
+      "nonzero_elements": 90828,
+      "ks_real_seeded": 0.06503501123001718,
+      "ks_real_table": 0.0653850326684512,
+      "ks_split_half_null": 0.13194169198925443,
+      "ks_random_split_null": 0.005284713964856663,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 6.605892456070815e-05,
+      "im_fraction_real": 0.4125957688253994,
+      "im_fraction_seeded": 0.40493715293706106,
+      "im_fraction_squared_difference": 0.006261170623849621,
+      "im_fraction_squared_tolerance": 0.04315982552362711,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vir_left__k0-1__A.c128",
+      "tensor": "periodic:p3c",
+      "elements": 565152,
+      "nonzero_elements": 565152,
+      "ks_real_seeded": 0.009225836589094594,
+      "ks_real_table": 0.009357579802374505,
+      "ks_split_half_null": 0.28326538701092807,
+      "ks_random_split_null": 0.0027603193477152566,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 1.0616612875828095e-05,
+      "im_fraction_real": 0.5601051406558284,
+      "im_fraction_seeded": 0.5639428877822618,
+      "im_fraction_squared_difference": 0.004313812091111369,
+      "im_fraction_squared_tolerance": 0.06587407239056947,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vir_left__k0-1__B.c128",
+      "tensor": "periodic:c_vir@k0",
+      "elements": 3132,
+      "nonzero_elements": 2958,
+      "ks_real_seeded": 0.032071761175247904,
+      "ks_real_table": 0.0488346200270956,
+      "ks_split_half_null": 0.006761325219743097,
+      "ks_random_split_null": 0.046653144016227166,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.05715197956577267,
+      "zero_tolerance": 0.017010544506623593,
+      "im_fraction_real": 0.0008657377441978004,
+      "im_fraction_seeded": 1.5497057795315372e-05,
+      "im_fraction_squared_difference": 7.492616829283846e-07,
+      "im_fraction_squared_tolerance": 0.10376544465655584,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vir_left__k0-1__C.c128",
+      "tensor": "periodic:p_an",
+      "elements": 526176,
+      "nonzero_elements": 496944,
+      "ks_real_seeded": 0.02080894393790916,
+      "ks_real_table": 0.021402018552129587,
+      "ks_split_half_null": 0.2607658005731027,
+      "ks_random_split_null": 0.0025998905309250198,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.05554985404123335,
+      "zero_tolerance": 0.0012669262960264928,
+      "im_fraction_real": 0.46236919674948035,
+      "im_fraction_seeded": 0.4590602696032399,
+      "im_fraction_squared_difference": 0.0030489429745603758,
+      "im_fraction_squared_tolerance": 0.03785284701142892,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vv_right__k0-1__A.c128",
+      "tensor": "periodic:p_an",
+      "elements": 526176,
+      "nonzero_elements": 496944,
+      "ks_real_seeded": 0.02080894393790916,
+      "ks_real_table": 0.021402018552129587,
+      "ks_split_half_null": 0.2607658005731027,
+      "ks_random_split_null": 0.0025998905309250198,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.05554985404123335,
+      "zero_tolerance": 0.0012669262960264928,
+      "im_fraction_real": 0.46236919674948035,
+      "im_fraction_seeded": 0.4590602696032399,
+      "im_fraction_squared_difference": 0.0030489429745603758,
+      "im_fraction_squared_tolerance": 0.03785284701142892,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vv_right__k0-1__B.c128",
+      "tensor": "periodic:c_vir@k1",
+      "elements": 3132,
+      "nonzero_elements": 3132,
+      "ks_real_seeded": 0.030332056194125184,
+      "ks_real_table": 0.03862999281146842,
+      "ks_split_half_null": 0.0031928480204342358,
+      "ks_random_split_null": 0.028097062579821253,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 0.0019157088122605365,
+      "im_fraction_real": 0.5327457073160383,
+      "im_fraction_seeded": 0.532874197464027,
+      "im_fraction_squared_difference": 0.0001369216592649325,
+      "im_fraction_squared_tolerance": 0.3225217974616384,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vv_right__k0-1__C.c128",
+      "tensor": "periodic:mo3c_vv",
+      "elements": 489888,
+      "nonzero_elements": 462672,
+      "ks_real_seeded": 0.01578755972096693,
+      "ks_real_table": 0.015905060971981532,
+      "ks_split_half_null": 0.24680983504512916,
+      "ks_random_split_null": 0.003925026800843778,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.056016885492194135,
+      "zero_tolerance": 0.0013131546034248535,
+      "im_fraction_real": 0.655705866932657,
+      "im_fraction_seeded": 0.6492344587274703,
+      "im_fraction_squared_difference": 0.008444801530755996,
+      "im_fraction_squared_tolerance": 0.04529035346586337,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_occ_left__k0-1__A.c128",
+      "tensor": "periodic:p3c",
+      "elements": 565152,
+      "nonzero_elements": 565152,
+      "ks_real_seeded": 0.009225836589094594,
+      "ks_real_table": 0.009357579802374505,
+      "ks_split_half_null": 0.28326538701092807,
+      "ks_random_split_null": 0.0027603193477152566,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 1.0616612875828095e-05,
+      "im_fraction_real": 0.5601051406558284,
+      "im_fraction_seeded": 0.5639428877822618,
+      "im_fraction_squared_difference": 0.004313812091111369,
+      "im_fraction_squared_tolerance": 0.06587407239056947,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_occ_left__k0-1__C.c128",
+      "tensor": "periodic:p_in",
+      "elements": 38976,
+      "nonzero_elements": 38976,
+      "ks_real_seeded": 0.01303366174055829,
+      "ks_real_table": 0.013027595259067194,
+      "ks_split_half_null": 0.4736761083743843,
+      "ks_random_split_null": 0.008928571428571397,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 0.0001539408866995074,
+      "im_fraction_real": 0.5612067669803016,
+      "im_fraction_seeded": 0.5435409938260933,
+      "im_fraction_squared_difference": 0.019516223335025285,
+      "im_fraction_squared_tolerance": 0.10380980781720509,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vo_right__k0-1__A.c128",
+      "tensor": "periodic:p_an",
+      "elements": 526176,
+      "nonzero_elements": 496944,
+      "ks_real_seeded": 0.02080894393790916,
+      "ks_real_table": 0.021402018552129587,
+      "ks_split_half_null": 0.2607658005731027,
+      "ks_random_split_null": 0.0025998905309250198,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.05554985404123335,
+      "zero_tolerance": 0.0012669262960264928,
+      "im_fraction_real": 0.46236919674948035,
+      "im_fraction_seeded": 0.4590602696032399,
+      "im_fraction_squared_difference": 0.0030489429745603758,
+      "im_fraction_squared_tolerance": 0.03785284701142892,
+      "passed": true
+     },
+     {
+      "file": "cd_ri_ao2mo_corpus__df.mo_vo_right__k0-1__C.c128",
+      "tensor": "periodic:p_ai",
+      "elements": 36288,
+      "nonzero_elements": 34272,
+      "ks_real_seeded": 0.013355877914617925,
+      "ks_real_table": 0.013288738393274269,
+      "ks_split_half_null": 0.2859477124183006,
+      "ks_random_split_null": 0.012254901960784326,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.05387455908289242,
+      "zero_tolerance": 0.004864952431497228,
+      "im_fraction_real": 0.5860056801435907,
+      "im_fraction_seeded": 0.588755395324163,
+      "im_fraction_squared_difference": 0.003230258362759142,
+      "im_fraction_squared_tolerance": 0.06650705215478697,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__response.static__call001__A.c128",
+      "tensor": "periodic:mo3c_ov@call001",
+      "elements": 979776,
+      "nonzero_elements": 961632,
+      "ks_real_seeded": 0.05251921084732389,
+      "ks_real_table": 0.05279581326973329,
+      "ks_split_half_null": 0.040333516355528926,
+      "ks_random_split_null": 0.001322751322751281,
+      "zero_fraction_real": 0.018518518518518517,
+      "zero_fraction_seeded": 0.018371546149323927,
+      "zero_tolerance": 0.0005468458853488887,
+      "im_fraction_real": 0.6576118101956384,
+      "im_fraction_seeded": 0.6576125137462042,
+      "im_fraction_squared_difference": 9.25326817224903e-07,
+      "im_fraction_squared_tolerance": 0.009990192668636997,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__response.static__call001__B.c128",
+      "tensor": "periodic:mo3c_vo@call001",
+      "elements": 979776,
+      "nonzero_elements": 961632,
+      "ks_real_seeded": 0.05209057330587388,
+      "ks_real_table": 0.05255669060766943,
+      "ks_split_half_null": 0.039973711357359165,
+      "ks_random_split_null": 0.0019799673887724856,
+      "zero_fraction_real": 0.018518518518518517,
+      "zero_fraction_seeded": 0.01857261251551375,
+      "zero_tolerance": 0.0005468458853488887,
+      "im_fraction_real": 0.6001874505416253,
+      "im_fraction_seeded": 0.6020340670456543,
+      "im_fraction_squared_difference": 0.002220042095875563,
+      "im_fraction_squared_tolerance": 0.033005291727347744,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__response.static__call001__C.c128",
+      "tensor": "periodic:polarizability@call001",
+      "elements": 28224,
+      "nonzero_elements": 28224,
+      "ks_real_seeded": 0.012542517006802728,
+      "ks_real_table": 0.009282961054979472,
+      "ks_split_half_null": 0.3294359410430839,
+      "ks_random_split_null": 0.010700113378684817,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 0.00021258503401360546,
+      "im_fraction_real": 0.08936865754718079,
+      "im_fraction_seeded": 0.08044184474937471,
+      "im_fraction_squared_difference": 0.0015158665651027704,
+      "im_fraction_squared_tolerance": 0.28846445695943784,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__bse.screened__k0-1__A.c128",
+      "tensor": "periodic:bse_oo_factor@k0-1",
+      "elements": 2688,
+      "nonzero_elements": 2688,
+      "ks_real_seeded": 0.020461309523809534,
+      "ks_real_table": 0.008343743335530007,
+      "ks_split_half_null": 0.5811011904761905,
+      "ks_random_split_null": 0.039434523809523836,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 0.002232142857142857,
+      "im_fraction_real": 0.5804128462997307,
+      "im_fraction_seeded": 0.5583066580058067,
+      "im_fraction_squared_difference": 0.02517274777614198,
+      "im_fraction_squared_tolerance": 0.36953850247781117,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__bse.screened__k0-1__B.c128",
+      "tensor": "periodic:mo3c_vv",
+      "elements": 489888,
+      "nonzero_elements": 462672,
+      "ks_real_seeded": 0.01578755972096693,
+      "ks_real_table": 0.015905060971981532,
+      "ks_split_half_null": 0.24680983504512916,
+      "ks_random_split_null": 0.003925026800843778,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.056016885492194135,
+      "zero_tolerance": 0.0013131546034248535,
+      "im_fraction_real": 0.655705866932657,
+      "im_fraction_seeded": 0.6492344587274703,
+      "im_fraction_squared_difference": 0.008444801530755996,
+      "im_fraction_squared_tolerance": 0.04529035346586337,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__bse.screened__k0-1__C.c128",
+      "tensor": "periodic:bse_screened_c@k0-1",
+      "elements": 46656,
+      "nonzero_elements": 44064,
+      "ks_real_seeded": 0.009158655495839857,
+      "ks_real_table": 0.008811380669514562,
+      "ks_split_half_null": 0.02301198257080611,
+      "ks_random_split_null": 0.009713144517066064,
+      "zero_fraction_real": 0.05555555555555555,
+      "zero_fraction_seeded": 0.05782750342935528,
+      "zero_tolerance": 0.004284745156671118,
+      "im_fraction_real": 0.6587013985021211,
+      "im_fraction_seeded": 0.6575322096543265,
+      "im_fraction_squared_difference": 0.001538925655748924,
+      "im_fraction_squared_tolerance": 0.08039564119378298,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__screened.left__k0__A.c128",
+      "tensor": "periodic:epsilon_inv@k0",
+      "elements": 28224,
+      "nonzero_elements": 28224,
+      "ks_real_seeded": 0.010558390022675723,
+      "ks_real_table": 0.009224747838643604,
+      "ks_split_half_null": 0.3269557823129251,
+      "ks_random_split_null": 0.011621315192743786,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 0.00021258503401360546,
+      "im_fraction_real": 0.001151482792089452,
+      "im_fraction_seeded": 4.033624721157253e-06,
+      "im_fraction_squared_difference": 1.3258963503497293e-06,
+      "im_fraction_squared_tolerance": 0.13018768107165396,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__screened.left__k0__B.c128",
+      "tensor": "periodic:identity_metric",
+      "elements": 28224,
+      "nonzero_elements": 168,
+      "ks_real_seeded": 0.0,
+      "ks_real_table": 0.0,
+      "ks_split_half_null": 0.0,
+      "ks_random_split_null": 0.0,
+      "zero_fraction_real": 0.9940476190476191,
+      "zero_fraction_seeded": 0.9936224489795918,
+      "zero_tolerance": 0.0019023310633957005,
+      "im_fraction_real": 0.0,
+      "im_fraction_seeded": 0.0,
+      "im_fraction_squared_difference": 0.0,
+      "im_fraction_squared_tolerance": 0.0,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_bse_corpus__screened.left__k0__C.c128",
+      "tensor": "periodic:epsilon_inv@k0",
+      "elements": 28224,
+      "nonzero_elements": 28224,
+      "ks_real_seeded": 0.010558390022675723,
+      "ks_real_table": 0.009224747838643604,
+      "ks_split_half_null": 0.3269557823129251,
+      "ks_random_split_null": 0.011621315192743786,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 0.00021258503401360546,
+      "im_fraction_real": 0.001151482792089452,
+      "im_fraction_seeded": 4.033624721157253e-06,
+      "im_fraction_squared_difference": 1.3258963503497293e-06,
+      "im_fraction_squared_tolerance": 0.13018768107165396,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gw_corpus__sigma.contract__call001__A.c128",
+      "tensor": "periodic:gw_sigma_a@sigma.contract",
+      "elements": 565152,
+      "nonzero_elements": 535920,
+      "ks_real_seeded": 0.01483719170844238,
+      "ks_real_table": 0.014729166293995115,
+      "ks_split_half_null": 0.01796163606508433,
+      "ks_random_split_null": 0.0018211673384087024,
+      "zero_fraction_real": 0.05172413793103448,
+      "zero_fraction_seeded": 0.05187100107581677,
+      "zero_tolerance": 0.00118193507662462,
+      "im_fraction_real": 0.6598255334341674,
+      "im_fraction_seeded": 0.6520986783018866,
+      "im_fraction_squared_difference": 0.010137048328616116,
+      "im_fraction_squared_tolerance": 0.05971632993506809,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gw_corpus__sigma.contract__call001__B.c128",
+      "tensor": "periodic:gw_sigma_b@sigma.contract",
+      "elements": 565152,
+      "nonzero_elements": 535920,
+      "ks_real_seeded": 0.013361938301078454,
+      "ks_real_table": 0.01337881579045318,
+      "ks_split_half_null": 0.034994028959546175,
+      "ks_random_split_null": 0.0017651888341544408,
+      "zero_fraction_real": 0.05172413793103448,
+      "zero_fraction_seeded": 0.05142510333503199,
+      "zero_tolerance": 0.00118193507662462,
+      "im_fraction_real": 0.6507493405644056,
+      "im_fraction_seeded": 0.6490286594081585,
+      "im_fraction_squared_difference": 0.0022365035118572796,
+      "im_fraction_squared_tolerance": 0.042001302720832655,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gw_corpus__sigma.contract__call001__C.c128",
+      "tensor": "periodic:gw_mnl@sigma.contract",
+      "elements": 195112,
+      "nonzero_elements": 175450,
+      "ks_real_seeded": 0.011175276643103749,
+      "ks_real_table": 0.01029140644179255,
+      "ks_split_half_null": 0.02658307210031341,
+      "ks_random_split_null": 0.004616699914505584,
+      "zero_fraction_real": 0.10077288941736029,
+      "zero_fraction_seeded": 0.10023473697158555,
+      "zero_tolerance": 0.0027362423688810132,
+      "im_fraction_real": 0.5643626554476278,
+      "im_fraction_seeded": 0.5586454600913647,
+      "im_fraction_squared_difference": 0.006420456783205131,
+      "im_fraction_squared_tolerance": 0.1673160189291567,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gw_corpus__sigma.green__call001__A.c128",
+      "tensor": "periodic:gw_mnl@sigma.green",
+      "elements": 195112,
+      "nonzero_elements": 175450,
+      "ks_real_seeded": 0.010939356013361018,
+      "ks_real_table": 0.01029140644179255,
+      "ks_split_half_null": 0.0339013964092334,
+      "ks_random_split_null": 0.0038073525220860827,
+      "zero_fraction_real": 0.10077288941736029,
+      "zero_fraction_seeded": 0.10113165771454344,
+      "zero_tolerance": 0.0027362423688810132,
+      "im_fraction_real": 0.5643626554476278,
+      "im_fraction_seeded": 0.5657777775769378,
+      "im_fraction_squared_difference": 0.0015992867360011265,
+      "im_fraction_squared_tolerance": 0.16432206461662266,
+      "passed": true
+     },
+     {
+      "file": "pbc_r_ri_gw_corpus__sigma.green__call001__C.c128",
+      "tensor": "periodic:gw_green_nl@call001",
+      "elements": 3364,
+      "nonzero_elements": 3025,
+      "ks_real_seeded": 0.03774104683195592,
+      "ks_real_table": 0.03236960112867046,
+      "ks_split_half_null": 0.21296296296296302,
+      "ks_random_split_null": 0.023809523809523836,
+      "zero_fraction_real": 0.10077288941736029,
+      "zero_fraction_seeded": 0.10642092746730084,
+      "zero_tolerance": 0.0213550657094122,
+      "im_fraction_real": 0.4988955669920072,
+      "im_fraction_seeded": 0.5697261853774808,
+      "im_fraction_squared_difference": 0.07569113954049919,
+      "im_fraction_squared_tolerance": 0.589361191209081,
+      "passed": true
+     },
+     {
+      "file": "complex_ri_ghf_gks_corpus__coulomb.metric__call__A.f64",
+      "tensor": "ghf:v_inv",
+      "elements": 220900,
+      "nonzero_elements": 220900,
+      "ks_real_seeded": 0.031398822996831166,
+      "ks_real_table": 0.029658676287544816,
+      "ks_split_half_null": 0.05902218198279763,
+      "ks_random_split_null": 0.0038026256224535926,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 2.7161611588954278e-05,
+      "im_fraction_real": 0.0,
+      "im_fraction_seeded": 0.0,
+      "im_fraction_squared_difference": 0.0,
+      "im_fraction_squared_tolerance": 0.0,
+      "passed": true
+     },
+     {
+      "file": "complex_ri_ghf_gks_corpus__energy.trace__call__B.c128",
+      "tensor": "ghf:density",
+      "elements": 123904,
+      "nonzero_elements": 123904,
+      "ks_real_seeded": 0.008272533574380181,
+      "ks_real_table": 0.009340949755288597,
+      "ks_split_half_null": 0.0003873966942149476,
+      "ks_random_split_null": 0.003938533057851246,
+      "zero_fraction_real": 0.0,
+      "zero_fraction_seeded": 0.0,
+      "zero_tolerance": 4.8424586776859505e-05,
+      "im_fraction_real": 0.015805972139883575,
+      "im_fraction_seeded": 0.0069744251981789275,
+      "im_fraction_squared_difference": 0.0002011861484417826,
+      "im_fraction_squared_tolerance": 0.21762587170963194,
+      "passed": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "anchor_bundle_matches_manifest",
+   "passed": true,
+   "metrics": {
+    "files": 37,
+    "bytes": 159054256,
+    "mismatched": [],
+    "index": {
+     "files": 37,
+     "same_file_list": true,
+     "manifest_sha256": "40004c98a54ab9915883dac759c8104b0fb7b160f7837b014f3e82907c9820ae",
+     "index_is_of_this_manifest": true
+    }
+   }
+  },
+  {
+   "name": "golden_regenerated_by_another_interpreter",
+   "passed": true,
+   "metrics": {
+    "interpreter": "/home/smalloperator/miniconda3/envs/py310/bin/python",
+    "numpy_there": "2.0.1",
+    "python_there": "3.10.18",
+    "numpy_here": "2.5.2",
+    "python_here": "3.12.3",
+    "cases": 13
+   }
+  }
+ ]
+}

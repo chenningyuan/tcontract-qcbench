@@ -70,6 +70,30 @@ with the paper's block loops, and the two whole-run times are compared.
   whole-run times — unblocked, blocked, their ratio — per library, thread count
   and size.
 
+## Future L3 candidate · Periodic whole-stage batched vs. per-slice (optional)
+
+After Rule 2A (`cases_csv_format.md` §3) folded contracted (`K`) and
+operand-reusing (`M`/`N`) crystal-momentum axes into the L1 PBC corpora, 20 of
+the 30 selected periodic rows exceed 32 MiB and already stream from DRAM even
+under L1's warm single-buffer timing, while `tcbench` at 200 MiB (Topic 3)
+already covers generic DRAM-bandwidth-bound low-AI packing. Six dominant
+pure-batch PBC rows remain `< 32 MiB` (`cd_ri_ao2mo`'s four rows at
+8.6–16.7 MiB, `pbc_r_ri_gw/sigma.contract` at 20.2 MiB, and
+`pbc_r_ri_bse/bse.screened` at 8.2 MiB) and stream cold slices from a 6.14 GiB
+GDF parent array in `< 1 ms` per call.
+
+Do **not** alter L1's timing protocol or Topic 2 for these six rows — a blunt
+cold-cache flush also misrepresents real inter-stage locality (for instance,
+`pbc_r_ri_gw/sigma.green` at 3.0 MiB stays L3-hot across 101 inner frequency
+calls right after `sigma.contract`). If periodic short-cold-slice streaming and
+`contract_batched` (`B = Nk`) need direct evaluation later, add a second L3
+benchmark here (orthogonal to Topic 1): run one periodic stage (e.g., GW-AC
+`load_q_factors` → `response` → `screened.left` → `sigma.contract` →
+`sigma.green`, or RI-BSE AO2MO + kernel) on the `3×3×3` diamond `cc-pVTZ-LC`
+reference, comparing **Rule 2A** (per-slice pure-batch $k$-loops over the real
+DRAM parent array) against **Rule 2B** ($q$-batched `contract_batched`,
+`B = 27`, plus `iw`-fused `sigma.green`) on `tcontract` and TBLIS.
+
 ---
 
 ← [Topic 3 · Transpose-heavy binary-contraction benchmarks](topic-3-transpose-heavy.md) · [Work list](README.md)
