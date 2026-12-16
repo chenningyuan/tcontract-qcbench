@@ -72,6 +72,10 @@ The revision plan is a list of targets, one page each under [`plan/`](plan/READM
 This repository is licensed under the MIT License (see [`LICENSE`](LICENSE);
 `SPDX-License-Identifier: MIT`). Copyright (c) 2026 Ning-Yuan Chen.
 
-The license covers the repository's seed generator and normative Python code
-(`corpus/seed_generator/`), the seed manifest, the golden fixture,
-`call_realizations.json`, and the related seed data and documentation.
+Unless a file or directory says otherwise, the license covers every file in
+this repository: `corpus/` (the corpus definitions, the reference builders
+and verifiers, the selection, and the seed generator with its data),
+`plan/`, `3D_Fig/` and `skills/`. Material that is not the author's own is
+not covered by it: such a file states its own license and terms in place.
+The papers a corpus transcribes are cited by DOI or arXiv in its `CORPUS.md`
+and in `corpus/paper_sources.json`; they are not copied into the repository.
