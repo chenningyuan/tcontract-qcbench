@@ -25,6 +25,9 @@ claim that fails:
     array with its conjugate; ao.eri_direct and t2.ring_t1t1_outer contract
     an array with itself);
   * a DIRAC row's recorded operand has the content hash of its tensor;
+  * a recorded site tag that names k-point indices (`k0`, `k0-1`) names those
+    its recording kept (`kptij`), so the call's external momentum is read off
+    the recordings, never assumed;
   * a declared scope is based on measured tensors;
   * the selection's 70 c64 rows and the registry name the same rows, and 13
     of them are anchors;
@@ -57,10 +60,16 @@ holds several parallel call sites of the same equation, the canonical call is
 the lexicographically smallest recorded tag; every other site is carried as
 `rows[].retired_sites` provenance with its recording and the reason, and is
 never an active `recording.sites` entry, tensor, anchor file or generation
-work.  `rows[].canonical_call` records the choice and what the call's external
-momentum is: `response.static`'s recorder did not keep the q index, so its
-external momentum is `unknown_fixed_representative`, and no q value is
-claimed.  `rows[].calls` and `rows[].unrecorded_sites` remain the
+work.  `rows[].canonical_call` records the choice and what the call's outer
+momentum is, read off the recordings (`registry.external_momentum`):
+`not_applicable` where there is none to record (a molecular row, a site-less
+row, a periodic binary called once over the whole array),
+`recorded_site_tag` where the tag carries the k-point indices,
+`recorded_kptij` where the recording's `kptij` carries them and the tag is
+only a call number, `unknown_fixed_representative` where a call made several
+times has none recorded (`response.static`, the GW `screened.left`; no value
+is claimed), `realization_metadata` for a Rule 2A row.  `rows[].calls` and
+`rows[].unrecorded_sites` remain the
 application's outer-loop provenance: they count how often the route makes the
 call and are never enumerated by generation, verify or run.
 
@@ -86,6 +95,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -441,11 +451,27 @@ def check_site(row_name, registry_row, site, tensors, ev):
                                  'tensor %s' % (row_name, stem, tid))
 
 
-def anchor_file(row_name, tag, role, tid, rec_id, rec_role, view, ev):
-    """One real operand of an anchor row, in the bundle's canonical layout."""
+def anchor_bytes(rec_id, rec_role, role, view, ev):
+    """The bytes of one anchor file: the operand's tensor, in the bundle's canonical layout.
+
+    They are never a view of it: an engine reads a `conj` operand through the
+    row's view (rows[].operands), so the two files of an alias row are one
+    array.  A recording's operand file holds the operand as the binary consumed
+    it, view applied, and is conjugated back; a recorded output, which stands
+    for an operand of a binary that was not recorded, is the tensor already
+    and is taken as it is.
+    """
     entry = ev.operand(rec_id, rec_role)
-    arr = np.conj(entry['array']) if view == 'conj' else entry['array']
-    arr = np.ascontiguousarray(arr.reshape(entry['shape']))
+    arr = entry['array']
+    if view == 'conj' and rec_role == role:
+        arr = np.conj(arr)
+    return np.ascontiguousarray(arr.reshape(entry['shape']))
+
+
+def anchor_file(row_name, tag, role, tid, rec_id, rec_role, view, ev):
+    """One real operand of an anchor row in the bundle's index; its bytes are
+    anchor_bytes(rec_id, rec_role, role, view, ev)."""
+    arr = anchor_bytes(rec_id, rec_role, role, view, ev)
     return dict(row=row_name, site=tag, role=role, tensor=tid, recording=rec_id,
                 recorded_role=rec_role, view=view,
                 file='%s__%s__%s.%s' % (row_name.replace('/', '__'), tag or 'call', role,
@@ -709,14 +735,24 @@ def build(root):
             raise BuildError('%s: %d active recording sites; one row is one call and the registry '
                              'must name the canonical site only'
                              % (row_name, len(registry_row['sites'])))
-        try:
-            call = registry.canonical_call(key[0], key[1], registry_row)
-        except ValueError as exc:
-            raise BuildError('%s: %s' % (row_name, exc))
         tags = [site['tag'] for site in registry_row['sites']]
         calls = int(rec['calls'])
         if len(tags) > calls:
             raise BuildError('%s: %d recorded sites for %d calls' % (row_name, len(tags), calls))
+        recorded = registry_row['sites'][0] if registry_row['sites'] else None
+        kptij = None if recorded is None or not recorded.get('recording') else [
+            int(k) for k in (ev.recording(recorded['recording']).get('kptij') or [])]
+        if tags and tags[0].startswith('k') and \
+                [int(x) for x in re.findall(r'\d+', tags[0])] != (kptij or []):
+            raise BuildError('%s: the site tag %r does not name the k-point indices %s that '
+                             'recording %s kept' % (row_name, tags[0], kptij,
+                                                    recorded['recording']))
+        try:
+            call = registry.canonical_call(key[0], key[1], registry_row,
+                                           build_selection.SYSTEM.get(key[0], 'real'),
+                                           kptij, calls)
+        except ValueError as exc:
+            raise BuildError('%s: %s' % (row_name, exc))
         for site in registry_row['sites']:
             check_site(row_name, registry_row, site, tensors, ev)
         operands, kinds, bases = {}, set(), set()
@@ -858,6 +894,9 @@ def build(root):
         canonical_call_external_momentum=counter(row['canonical_call']['external_momentum']
                                                  for row in rows),
         retired_sites=sum(len(row.get('retired_sites', [])) for row in rows))
+    # A reference system is recorded when a tensor of it was measured at the reference extents.
+    measured_systems = {t['system'] for t in tensors.values()
+                        if t['provenance']['kind'] == 'measured_reference'}
     return dict(
         schema=SCHEMA,
         policies=dict(
@@ -896,9 +935,17 @@ def build(root):
                            'tag (rows[].canonical_call.selection). rows[].retired_sites names '
                            'the other recorded sites with their recording and the reason; they '
                            'are historical evidence only, never active recording.sites, tensors, '
-                           'anchor files or generation work. response.static\'s recorder did not '
-                           'keep the q index, so its external_momentum is '
-                           'unknown_fixed_representative and no q value is claimed. '
+                           'anchor files or generation work. rows[].canonical_call.external_'
+                           'momentum says what the call\'s outer momentum is, read off the '
+                           'recordings: not_applicable where there is none to record (a '
+                           'molecular row, a site-less row, or a periodic binary called once '
+                           'over the whole array); recorded_site_tag where the tag carries the '
+                           'k-point indices; recorded_kptij where the recording\'s kptij carries '
+                           'them and the tag is a call number; '
+                           'unknown_fixed_representative where a call made several times has '
+                           'none recorded (response.static, whose recorder kept no q index, and '
+                           'the GW screened.left): no value is claimed; realization_metadata '
+                           'for a Rule 2A row. '
                            'rows[].calls and rows[].unrecorded_sites are the application\'s '
                            'outer-loop provenance: they count how often the route makes the call '
                            'and are never enumerated by generation, verify or run',
@@ -929,7 +976,7 @@ def build(root):
                            weyl=[hex(x) for x in rng.PHILOX_W], rounds=rng.PHILOX_ROUNDS,
                            stream_label=rng.STREAM_LABEL)),
         base_seed_default=20261128,
-        systems={name: dict(extents=dict(sorted(base.items())), recorded=(name in ev.systems))
+        systems={name: dict(extents=dict(sorted(base.items())), recorded=name in measured_systems)
                  for name, base in sorted(build_selection.REFERENCE.items())},
         quantile_levels=list(QLEV),
         denormal_policy=dict(floor='2**-511', floor_log2=-511, unit='drawn modulus',

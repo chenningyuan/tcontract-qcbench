@@ -1033,7 +1033,11 @@ multiplicity (`calls`).
   lexicographically smallest recorded tag and the others are `retired_sites`
   provenance, never active sites, tensors, anchor files or generation work.
   The three multi-site rows are `pbc_r_ri_gdf_hf_corpus/exchange.matrix`
-  (`k0`), `pbc_r_ri_bse_corpus/response.static` (`call001`, q
-  `unknown_fixed_representative`) and `pbc_r_ri_bse_corpus/screened.left`
-  (`k0`). The manifest is 121 tensors, 37 anchor-bundle files and 159,054,256
-  bytes; earlier gate and smoke results belong to the old 127-tensor manifest.
+  (`k0`), `pbc_r_ri_bse_corpus/response.static` (`call001`) and
+  `pbc_r_ri_bse_corpus/screened.left` (`k0`). A canonical call's
+  `external_momentum` is read off the recordings (spec §3.1): it is
+  `unknown_fixed_representative` for `response.static` and for
+  `pbc_r_ri_gw_corpus/screened.left`, whose recorders kept no momentum index
+  of a call made several times. The manifest is 121 tensors, 37 anchor-bundle
+  files and 159,054,256 bytes; earlier gate and smoke results belong to the
+  old 127-tensor manifest.

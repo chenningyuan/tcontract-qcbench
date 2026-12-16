@@ -267,12 +267,21 @@ lexicographically smallest recorded site tag; the other sites are
 multi-site rows and their choices are `pbc_r_ri_gdf_hf_corpus/exchange.matrix`
 (`k0`, with `k1` retired), `pbc_r_ri_bse_corpus/response.static` (`call001`,
 with `call002` retired) and `pbc_r_ri_bse_corpus/screened.left` (`k0`, with
-`k1` retired). `response.static`'s recorder kept neither site's q index, so
-its canonical call carries `external_momentum: unknown_fixed_representative`
-and no q value is claimed; the `k0` choices are fixed recorded tags, not
-newly inferred physics. `rows[].calls` and `rows[].unrecorded_sites` remain
-the application's outer-loop provenance: they say how often the route makes
-the call and are never enumerated by generation, verify or run. The six
+`k1` retired). `rows[].canonical_call.external_momentum` says what the call's
+outer momentum is, read off the recordings rather than assumed:
+`not_applicable` (a molecular row, a site-less row, or a periodic binary
+called once over the whole array), `recorded_site_tag` (the tag carries the
+k-point indices, as `k0` and `k0-1` do), `recorded_kptij` (the recording's
+`kptij` carries them and the tag is only a call number, as for the GW
+`sigma.contract` and `sigma.green`), `unknown_fixed_representative` (a call
+made several times whose momentum nothing records: `response.static`, whose
+recorder kept neither site's q index, and the GW `screened.left`; no value is
+claimed), or `realization_metadata` (a Rule 2A row). The `k0` choices are
+fixed recorded tags, not newly inferred physics, and the retired sites did
+not distribute like them (plan 1.4, limitations). `rows[].calls` and
+`rows[].unrecorded_sites` remain the application's outer-loop provenance:
+they say how often the route makes the call and are never enumerated by
+generation, verify or run. The six
 alternate tensors (`periodic:p_iu@k1`, `periodic:k_matrix@k1`,
 `periodic:mo3c_ov@call002`, `periodic:mo3c_vo@call002`,
 `periodic:polarizability@call002`, `periodic:epsilon_inv@k1`) are retired from

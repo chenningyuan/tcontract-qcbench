@@ -49,12 +49,10 @@ def inside_repo(path):
 
 
 def source_array(entry, ev):
-    """The bundle bytes of one file, from the recording the manifest names."""
-    recorded = ev.operand(entry['recording'], entry['recorded_role'])
-    arr = recorded['array']
-    if entry['view'] == 'conj':
-        arr = np.conj(arr)
-    return np.ascontiguousarray(arr.reshape(entry['shape']))
+    """The bundle bytes of one file, from the recording the manifest names: the
+    operand's tensor (build_manifest.anchor_bytes)."""
+    return build_manifest.anchor_bytes(entry['recording'], entry['recorded_role'],
+                                       entry['role'], entry['view'], ev)
 
 
 def main(argv):

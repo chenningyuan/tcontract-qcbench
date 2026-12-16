@@ -44,6 +44,7 @@ PySCF fork's paper_jk.py, paper_kccsd_rhf.py and paper_kccsd_t_rhf.py.
 """
 
 import collections
+import re
 
 # Evidence under the seed-probe root, by name: build_manifest.py records the
 # SHA-256 of each in the manifest.
@@ -518,8 +519,10 @@ SELECTION_SOLE = 'sole_recorded_site'
 SELECTION_SITE_LESS = 'site_less_holder'
 EXTERNAL_UNKNOWN = 'unknown_fixed_representative'
 EXTERNAL_RECORDED = 'recorded_site_tag'
+EXTERNAL_KPTIJ = 'recorded_kptij'
 EXTERNAL_REALIZATION = 'realization_metadata'
 EXTERNAL_NOT_APPLICABLE = 'not_applicable'
+PERIODIC_SYSTEM = 'periodic'        # build_selection.REFERENCE's name for the k-point systems
 RETIREMENT_REASON = ('lexicographically larger than the canonical recorded tag; retired from '
                      'the active call and kept as historical evidence, its raw recording is not '
                      'deleted')
@@ -536,23 +539,40 @@ def canonical_site(sites):
     return ordered[0], (SELECTION_LEXICOGRAPHIC if retired else SELECTION_SOLE), retired
 
 
-def external_momentum(corpus, case, registry_row):
-    """What the canonical call's external momentum is, honestly.
+def external_momentum(realized, system, tag, kptij, calls):
+    """What the canonical call's outer momentum is, taken from what was recorded.
 
-    `response.static` is the one row whose recorder kept call sites without
-    their q index: its q is an unknown fixed representative, never q = 0.
+    `realization_metadata` for a Rule 2A row, whose metadata names the call's
+    momenta.  `not_applicable` where there is no outer momentum to record: a
+    molecular row, a site-less row, or a periodic binary called once over the
+    whole array whose recorder kept no k-point index.  `recorded_site_tag`
+    where the site's tag carries the k-point indices and the recording's
+    `kptij` is the same list (`k0`, `k0-1`).  `recorded_kptij` where the
+    recorder kept them and the tag is only a call number (`call001`).
+    `unknown_fixed_representative` where the binary is called several times
+    and neither keeps them (response.static; the GW screened.left): one fixed
+    call among the row's calls, of a momentum nothing records, and no value is
+    claimed for it.
     """
-    if (corpus, case) == ('pbc_r_ri_bse_corpus', 'response.static'):
-        return EXTERNAL_UNKNOWN
-    if registry_row.get('realization') is not None or registry_row.get('plan_only') is not None:
+    if realized:
         return EXTERNAL_REALIZATION
-    if registry_row['sites']:
-        return EXTERNAL_RECORDED
-    return EXTERNAL_NOT_APPLICABLE
+    if tag is None or system != PERIODIC_SYSTEM:
+        return EXTERNAL_NOT_APPLICABLE
+    kept = [int(k) for k in (kptij or [])]
+    if kept:
+        named = [int(x) for x in re.findall(r'\d+', tag)] if tag.startswith('k') else []
+        return EXTERNAL_RECORDED if named == kept else EXTERNAL_KPTIJ
+    return EXTERNAL_NOT_APPLICABLE if calls == 1 else EXTERNAL_UNKNOWN
 
 
-def canonical_call(corpus, case, registry_row):
-    """The manifest's per-row canonical_call, or ValueError on an inconsistent row."""
+def canonical_call(corpus, case, registry_row, system, kptij, calls):
+    """The manifest's per-row canonical_call, or ValueError on an inconsistent row.
+
+    `system` is the reference system of the row's corpus, `calls` how often
+    the route makes the row's binary, and `kptij` the k-point indices the
+    recorded site's recorder kept (None where the site is not a PySCF
+    recording); they say what the call's outer momentum is.
+    """
     sites, retired = registry_row['sites'], registry_row.get('retired_sites', [])
     if len(sites) > 1:
         raise ValueError('%d active recording sites; one row is one call and the registry must '
@@ -570,7 +590,10 @@ def canonical_call(corpus, case, registry_row):
                          % (registry_row['selection'], len(sites), len(retired)))
     return dict(site=sites[0]['tag'] if sites else None,
                 selection=registry_row['selection'],
-                external_momentum=external_momentum(corpus, case, registry_row))
+                external_momentum=external_momentum(
+                    registry_row.get('realization') is not None
+                    or registry_row.get('plan_only') is not None,
+                    system, sites[0]['tag'] if sites else None, kptij, calls))
 
 
 # REALIZATIONS: what one call of a periodic CCSD and (T) row takes from its tensors.

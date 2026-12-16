@@ -23,8 +23,8 @@ Self-contained (always run):
     future scope table cannot let component products underflow unnoticed;
   * the manifest's internal consistency, including the canonical-call contract
     (one active site per row, the lexicographically smallest recorded tag,
-    retired sites as provenance only), and scope fidelity on its small
-    tensors at the reference extents.
+    retired sites as provenance only, an outer momentum the recordings
+    support), and scope fidelity on its small tensors at the reference extents.
 
 With --evidence-root (the recordings):
   * the manifest rebuilds from the recordings exactly;
@@ -62,6 +62,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import generator                  # noqa: E402
+import registry                   # noqa: E402
 import rng                        # noqa: E402
 import scope as scope_module      # noqa: E402
 from scope import FLOOR, FLOOR_EXP, QLEV, ScopeSpec, scope_table   # noqa: E402
@@ -776,7 +777,7 @@ def resolve(template, tag):
     return template.replace('@{site}', '') if tag is None else template.format(site=tag)
 
 
-def check_canonical_call(row, name, problems):
+def check_canonical_call(row, name, problems, manifest):
     """One row is one call: the active site is canonical and the metadata says so."""
     sites = row['recording']['sites']
     if len(sites) > 1:
@@ -815,10 +816,17 @@ def check_canonical_call(row, name, problems):
         if not entry.get('tag') or not entry.get('reason') or not (
                 entry.get('recording') or entry.get('dirac')):
             problems.append('%s: retired site without tag, recording or reason: %r' % (name, entry))
-    expected = ('unknown_fixed_representative'
-                if (row['corpus'], row['case']) == ('pbc_r_ri_bse_corpus', 'response.static')
-                else 'realization_metadata' if 'realization' in row
-                else 'recorded_site_tag' if sites else 'not_applicable')
+    # What the call's outer momentum is, from what the manifest says was recorded: the
+    # site's reference system and the k-point indices of its recording, and how often the
+    # route makes the binary.  The rule is the builder's (registry.external_momentum).
+    site = sites[0] if sites else None
+    if site and site.get('recording'):
+        recording = manifest['recordings']['pyscf'][site['recording']]
+        system, kptij = recording['reference_system'], recording.get('kptij')
+    else:
+        system = kptij = None             # site-less, or a DIRAC site: molecular
+    expected = registry.external_momentum(
+        'realization' in row, system, None if site is None else site['tag'], kptij, row['calls'])
     if call.get('external_momentum') != expected:
         problems.append('%s: external_momentum %r, expected %r'
                         % (name, call.get('external_momentum'), expected))
@@ -853,7 +861,7 @@ def check_manifest():
         name = row['corpus'] + '/' + row['case']
         if row['away_from_reference_extents'] != 'unverified':
             problems.append('%s: away_from_reference_extents is not "unverified"' % name)
-        check_canonical_call(row, name, problems)
+        check_canonical_call(row, name, problems, manifest)
         tags = [site['tag'] for site in row['recording']['sites']]
         kinds, bases = set(), set()
         for role, operand in row['operands'].items():
