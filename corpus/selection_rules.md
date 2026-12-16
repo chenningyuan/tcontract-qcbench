@@ -1041,3 +1041,19 @@ multiplicity (`calls`).
   of a call made several times. The manifest is 121 tensors, 37 anchor-bundle
   files and 159,054,256 bytes; earlier gate and smoke results belong to the
   old 127-tensor manifest.
+- **Runtime manifest, provenance and external anchors (2026-12-16).** The seed
+  manifest is split in two: `zqcbench_seed_manifest.json` is the runtime
+  contract a run reads (extents, index domains, generator inputs, concrete
+  operand tensors, Rule 2A realizations, the reference mesh), and
+  `zqcbench_seed_provenance.json` is the evidence (policies, recordings, scope
+  provenance, canonical-call choices, selection numbers, anchor records, a
+  derived coverage block), bound to the runtime manifest by its SHA-256.
+  kconserv is derived from the mesh by `momentum.py` — checked against
+  `kpts_helper.get_kconserv` on every mesh the routes use and pinned by digest
+  — and stored nowhere; the generator's constants are
+  `generator_contract.json`'s, read by Python and the Rust port alike. The
+  anchor index left the manifest for `corpus/anchor_bundle/index.json` (the
+  same 37 files and 159,054,256 bytes), external statistical evidence: every
+  L1 row runs on the seed generator, and the bundle serves only the
+  real-versus-seeded statistics. The 121 tensors, 70 rows, canonical sites and
+  outer momenta above are unchanged, as is every value of the evidence.

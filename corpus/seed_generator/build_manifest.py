@@ -1,18 +1,46 @@
 #!/usr/bin/env python3
-"""Build the ZQCBench seed manifest from the recordings and registry.py.
+"""Build the ZQCBench seed manifest and its provenance from the recordings and registry.py.
 
 usage: python3 corpus/seed_generator/build_manifest.py --evidence-root DIR [--check]
 
     --evidence-root  the seed-probe directory holding the recordings (or set
                      ZQCBENCH_SEED_EVIDENCE); it is only read
-    --check          rebuild in memory and compare with the committed manifest
+    --check          rebuild in memory and compare with the committed files
 
-The manifest (zqcbench_seed_manifest.json) is the contract between the
-recordings and the seed generator: for every selected c64 row it names each
-operand's tensor, its scope table and where the table comes from, and for
-every recorded call site it records which recording holds the real operands.
-Nothing large is written: the recordings stay where they are, the manifest
-holds their hashes.
+Two files are written, from one build:
+
+  zqcbench_seed_manifest.json  the runtime manifest, the contract between the
+      corpus and the seed generator: the only per-corpus case/tensor artifact a
+      run reads (the shared normative constants are read from
+      generator_contract.json, below).  It holds the reference extents of every
+      system, every tensor's index domains (or, for
+      the two side files without domains, its labels and extents), storage
+      dtype where a recording states it, and the generator's inputs (zero_frac,
+      im_frac, exactly_real, abs_quantiles_log2); every row's corpus, case,
+      equation, index domains, tier, concrete operand tensors and views, and
+      Rule 2A realization; the reference mesh (domain, nk, mesh, gamma index)
+      from which kconserv is derived (momentum.py), never stored.  Nothing in
+      it is prose or a number that can be derived: a row's operand bytes,
+      footprint, peak and GEMM sides are derived from its equation, domains and
+      extents (derive.py) and checked against the selection; the generator's
+      constants are generator_contract.json's, read by Python and by the Rust
+      port from the same bytes.
+
+  zqcbench_seed_provenance.json  the evidence: the policies, the generator's
+      citation, the denormal policy, the evidence files and their hashes, the
+      recordings (PySCF and DIRAC) with the systems' recorded flags, the
+      reference mesh's lattice and the record it was checked by, every tensor's
+      full scope table and scope provenance (measured or declared, basis,
+      relation, limitation, confidence), every row's selection numbers, scope
+      provenance, recording sites and status, canonical-call choice and outer
+      momentum, retired and unrecorded sites, notes, anchor record and full
+      realization, the anchor index's summary (corpus/anchor_bundle/index.json
+      holds the files) and a coverage block this builder derives from the rows
+      and tensors.  The runtime manifest's SHA-256 binds the pair.
+
+Write the anchor index first (corpus/anchor_bundle/build.py --write-index),
+then this: the provenance records the index's hash.  Nothing large is written:
+the recordings stay where they are, the manifest holds their hashes.
 
 The build checks the registry against the evidence and stops on the first
 claim that fails:
@@ -104,16 +132,27 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / 'selection'))
+sys.path.insert(0, str(HERE.parent / 'anchor_bundle'))
 import build_selection          # noqa: E402  (the single source of the selected rows)
+import contract                 # noqa: E402  (the generator's constants, read by both languages)
+import derive                   # noqa: E402  (a row's numbers from its equation and extents)
+import index as anchor_index    # noqa: E402  (the external anchor index's derivation)
+import momentum                 # noqa: E402  (kconserv from the mesh)
 import registry                 # noqa: E402
-import rng                      # noqa: E402
-from scope import QLEV, scope_table   # noqa: E402
+from scope import scope_table   # noqa: E402
 
 OUT = HERE / 'zqcbench_seed_manifest.json'
-SCHEMA = 'zqcbench-seed-manifest/1'
-ANCHOR_MAX_BYTES = 64 * 2 ** 20            # plan 1.4: an anchor row's A+B+C fit in 64 MiB
+PROVENANCE_OUT = HERE / 'zqcbench_seed_provenance.json'
+SCHEMA = 'zqcbench-seed-manifest/2'
+PROVENANCE_SCHEMA = 'zqcbench-seed-provenance/1'
+ANCHOR_INDEX = HERE.parent / 'anchor_bundle' / 'index.json'
+ANCHOR_MAX_BYTES = anchor_index.ANCHOR_MAX_BYTES   # plan 1.4: an anchor row's A+B+C fit in 64 MiB
 ROLES = 'ABC'
-LAYOUT = 'C (row-major, label order), little-endian'
+LAYOUT = anchor_index.LAYOUT
+# The anchor set as first indexed (pre-cleanup manifest, 576d078): the recordings
+# reproduce it file for file, and a change in them is a change in the evidence.
+ANCHOR_FILES, ANCHOR_BYTES, ANCHOR_ROWS = 37, 159_054_256, 13
+RUNTIME_SCOPE_KEYS = ('zero_frac', 'im_frac', 'exactly_real', 'abs_quantiles_log2')
 
 
 class BuildError(Exception):
@@ -142,11 +181,9 @@ def same_values(left, right, conj_right=False, slab=1 << 18):
     return True
 
 
-def resolve(template, tag):
-    """The tensor a row operand names at a call site; None is the site-less family holder."""
-    if '{site}' not in template:
-        return template
-    return template.replace('@{site}', '') if tag is None else template.format(site=tag)
+# A registry operand template at a recorded site: the anchor index's own
+# (the runtime manifest resolves every template to a concrete tensor).
+resolve = anchor_index.resolve
 
 
 class Recordings:
@@ -451,38 +488,8 @@ def check_site(row_name, registry_row, site, tensors, ev):
                                  'tensor %s' % (row_name, stem, tid))
 
 
-def anchor_bytes(rec_id, rec_role, role, view, ev):
-    """The bytes of one anchor file: the operand's tensor, in the bundle's canonical layout.
-
-    They are never a view of it: an engine reads a `conj` operand through the
-    row's view (rows[].operands), so the two files of an alias row are one
-    array.  A recording's operand file holds the operand as the binary consumed
-    it, view applied, and is conjugated back; a recorded output, which stands
-    for an operand of a binary that was not recorded, is the tensor already
-    and is taken as it is.
-    """
-    entry = ev.operand(rec_id, rec_role)
-    arr = entry['array']
-    if view == 'conj' and rec_role == role:
-        arr = np.conj(arr)
-    return np.ascontiguousarray(arr.reshape(entry['shape']))
-
-
-def anchor_file(row_name, tag, role, tid, rec_id, rec_role, view, ev):
-    """One real operand of an anchor row in the bundle's index; its bytes are
-    anchor_bytes(rec_id, rec_role, role, view, ev)."""
-    arr = anchor_bytes(rec_id, rec_role, role, view, ev)
-    return dict(row=row_name, site=tag, role=role, tensor=tid, recording=rec_id,
-                recorded_role=rec_role, view=view,
-                file='%s__%s__%s.%s' % (row_name.replace('/', '__'), tag or 'call', role,
-                                        'c128' if arr.dtype == np.complex128 else 'f64'),
-                shape=list(arr.shape), dtype=arr.dtype.name, bytes=int(arr.nbytes),
-                layout=LAYOUT, sha256=hashlib.sha256(arr.tobytes()).hexdigest(),
-                derived=None if rec_role == role else 'recorded as the output of %s' % rec_id)
-
-
 REALIZATIONS = HERE / 'call_realizations.json'
-REALIZATION_SCHEMA = 'zqcbench-call-realizations/1'
+REALIZATION_SCHEMA = 'zqcbench-call-realizations/2'
 CORPUS_INDEX = HERE.parent / 'corpus_index.csv'
 MOMENTUM_DOMAIN = 'nk'
 CALL_KIND = {'pbc_rccsd_corpus': 'ccsd', 'pbc_rccsd_t_corpus': 'triples'}
@@ -658,37 +665,42 @@ def check_record(record, selected):
 
 
 def momentum_of(record):
-    """The reference mesh's kconserv as the manifest carries it, checked as a table of a - b + c."""
+    """The reference mesh as the manifest names it: kconserv is derived from the
+    mesh (momentum.py), never stored; the record's digest of the derived table
+    and the mesh's own size are checked here."""
     mesh = record['reference_mesh']
     nk = int(mesh['nk'])
-    if mesh['mesh'] != [3, 3, 3] or nk != build_selection.REFERENCE['periodic']['nk']:
+    if mesh['mesh'] != list(momentum.REFERENCE_MESH) or nk != build_selection.REFERENCE['periodic']['nk']:
         raise BuildError('the reference mesh of call_realizations.json is %s with %d k-points; the '
                          'selection declares nk = %d on the 3x3x3 mesh'
                          % (mesh['mesh'], nk, build_selection.REFERENCE['periodic']['nk']))
-    table = np.asarray(mesh['kconserv'], dtype=np.int64)
-    if table.size != nk ** 3 or table.min() < 0 or table.max() >= nk:
-        raise BuildError('kconserv of the reference mesh: %d entries in [%d, %d], not %d in '
-                         '[0, %d)' % (table.size, table.min(), table.max(), nk ** 3, nk))
-    table = table.reshape(nk, nk, nk)
-    k = np.arange(nk)
-    if not np.array_equal(table[k[:, None], k[:, None], k[None, :]], np.broadcast_to(k, (nk, nk))) \
-            or not np.array_equal(table[:, 0, 0], k) or mesh['gamma_index'] != 0:
-        raise BuildError('kconserv of the reference mesh is not a - b + c: K(a, a, c) is not c, or '
-                         'K(a, 0, 0) is not a')
+    if momentum.nk_of(mesh['mesh']) != nk or mesh['gamma_index'] != 0:
+        raise BuildError('the reference mesh %s has %d k-points, not %d, or its Gamma point is not 0'
+                         % (mesh['mesh'], momentum.nk_of(mesh['mesh']), nk))
+    digest = momentum.digest(mesh['mesh'])
+    if mesh.get('kconserv_sha256') != digest:
+        raise BuildError('the record pins kconserv of the reference mesh as %s; momentum.py derives '
+                         '%s from the mesh' % (mesh.get('kconserv_sha256'), digest))
     checked = record['checks'] + [record['streamed']]
     realized = [found for entry in checked for found in entry['rows'].values()]
     stated = [found for entry in checked for found in entry.get('stated_sites', [])]
+    for entry in checked:
+        if momentum.nk_of(entry['mesh']) != entry['nk']:
+            raise BuildError('%s ran on the mesh %s, which has %d k-points, not the %d recorded'
+                             % (entry['system'], entry['mesh'], momentum.nk_of(entry['mesh']),
+                                entry['nk']))
     return dict(
         domain=MOMENTUM_DOMAIN, nk=nk, mesh=mesh['mesh'], gamma_index=0,
-        lattice_angstrom=mesh['lattice'],
-        table='kconserv[a, b, c] is the k-point of a - b + c on the reference mesh, by '
-              'kpts_helper.get_kconserv; row-major over (a, b, c), nk**3 entries',
-        kconserv=[int(x) for x in mesh['kconserv']],
+        lattice_angstrom=mesh['lattice'], kconserv_sha256=digest,
+        table='kconserv[a, b, c] is the k-point of a - b + c on the reference mesh, derived from '
+              'the mesh by momentum.py (PySCF make_kpts order, the Gamma point at 0) and never '
+              'stored; the record pins its digest',
         provenance=dict(
             file=REALIZATIONS.name, schema=record['schema'], sha256=sha256_file(REALIZATIONS),
             fork_commit=record['fork']['commit'], fork_branch=record['fork']['branch'],
             pyscf=record['pyscf'],
             checked=dict(systems=[entry['system'] for entry in checked],
+                         meshes=[entry['mesh'] for entry in checked],
                          calls_of_routes=sum(entry['calls_of_route'] for entry in checked),
                          realized_calls=sum(found['calls'] for found in realized),
                          stated_sites_checked=len(stated),
@@ -811,35 +823,21 @@ def build(root):
             if key[0] not in cases:
                 cases[key[0]] = case_rows(key[0])
             row['realization'] = realization_of(row_name, registry_row, rec, cases[key[0]], tensors)
-        if row['footprint_bytes'] <= ANCHOR_MAX_BYTES:
-            here = []
-            for site in registry_row['sites']:
-                if site.get('recording'):
-                    for role in ROLES:          # a scalar output (operand None) is recorded too
-                        spec = registry_row['operands'].get(role)
-                        if spec is not None or role == 'C':
-                            here.append(anchor_file(
-                                row_name, site['tag'], role,
-                                resolve(spec[0], site['tag']) if spec else None, site['recording'],
-                                role, spec[1] if spec else None, ev))
-            for role, (rec_id, rec_role) in registry_row.get('real', {}).items():
-                spec = registry_row['operands'][role]
-                here.append(anchor_file(row_name, '', role, resolve(spec[0], None), rec_id,
-                                        rec_role,
-                                        spec[1], ev))
-            roles = [role for role in ROLES if row['operands'][role] is not None]
-            missing = [role for role in roles if not any(f['role'] == role for f in here)]
-            row['anchor'] = dict(eligible=True, available=not missing,
-                                 reason=None if not missing
-                                 else 'operand %s has no recording at the reference extents'
-                                 % ' and '.join(missing))
-            files.extend(here)
-        else:
-            row['anchor'] = dict(eligible=False, available=False, reason='A+B+C exceed 64 MiB')
+        # The anchor record and files are the external index's derivation
+        # (corpus/anchor_bundle/index.py): evidence about the recording, which the
+        # runtime manifest does not carry.
+        row['anchor'], here = anchor_index.row_anchor(
+            ev, row_name, registry_row, row['footprint_bytes'], registry_row['operands'],
+            tags[0] if tags else None)
+        files.extend(here)
         rows.append(row)
     eligible = sum(row['anchor']['eligible'] for row in rows)
-    if eligible != 13:
-        raise BuildError('%d rows qualify as anchors, not 13' % eligible)
+    if eligible != ANCHOR_ROWS:
+        raise BuildError('%d rows qualify as anchors, not %d' % (eligible, ANCHOR_ROWS))
+    if len(files) != ANCHOR_FILES or sum(f['bytes'] for f in files) != ANCHOR_BYTES:
+        raise BuildError('the anchor set is %d files of %d bytes, not the %d files of %d bytes '
+                         'first indexed: a recording changed' % (
+                             len(files), sum(f['bytes'] for f in files), ANCHOR_FILES, ANCHOR_BYTES))
     active_recordings = ({rec['recording'] for tensor in tensors.values()
                           for rec in tensor['provenance'].get('recordings', [])
                           if 'recording' in rec}
@@ -869,38 +867,16 @@ def build(root):
         pyscf_recordings[rec_id] = entry
     declared = [t['provenance'] for t in tensors.values() if t['provenance']['kind'] == 'declared']
     counter = lambda values: dict(sorted(collections.Counter(values).items()))   # noqa: E731
-    coverage = dict(
-        rows=len(rows),
-        rows_by_provenance=counter(row['scope_provenance'] for row in rows),
-        rows_by_recording=counter(row['recording']['status'] for row in rows),
-        tensors=len(tensors),
-        tensors_by_provenance=counter(t['provenance']['kind'] for t in tensors.values()),
-        declared_by_basis_kind=counter(p['basis_kind'] for p in declared),
-        declared_by_confidence=counter(p['confidence'] for p in declared),
-        anchor_rows=eligible,
-        anchor_rows_with_every_operand_real=sum(row['anchor']['available'] for row in rows),
-        anchor_rows_without_real_operands=[
-            '%s/%s' % (row['corpus'], row['case']) for row in rows
-            if row['anchor']['eligible'] and not row['anchor']['available']],
-        anchor_bundle_files=len(files), anchor_bundle_bytes=sum(f['bytes'] for f in files),
-        anchor_footprint_bytes=sum(row['footprint_bytes'] for row in rows
-                                   if row['anchor']['eligible']),
-        rows_by_realization=counter(row['realization']['status'] for row in rows
-                                    if 'realization' in row),
-        realized_operand_tensors=len({row['realization'][role]['tensor'] for row in rows
-                                      if row.get('realization', {}).get('status') == 'realized'
-                                      for role in 'AB'}),
-        canonical_call_selection=counter(row['canonical_call']['selection'] for row in rows),
-        canonical_call_external_momentum=counter(row['canonical_call']['external_momentum']
-                                                 for row in rows),
-        retired_sites=sum(len(row.get('retired_sites', [])) for row in rows))
+    anchor = anchor_index.index_dict(
+        files, {'%s/%s' % (row['corpus'], row['case']): row['anchor'] for row in rows})
+    coverage = coverage_of(rows, tensors, anchor)
     # A reference system is recorded when a tensor of it was measured at the reference extents.
     measured_systems = {t['system'] for t in tensors.values()
                         if t['provenance']['kind'] == 'measured_reference'}
-    return dict(
+    full = dict(
         schema=SCHEMA,
         policies=dict(
-            seeded_values_valid_for=['non-anchor L1 rows', 'every L2 row'],
+            seeded_values_valid_for=['every L1 row', 'every L2 row'],
             same_generator_for_L1_and_L2='L1 passes the reference extents of this manifest, L2 the '
                                          'extents a solver produced; tensor identity and scope '
                                          'provenance do not change with the extents',
@@ -954,14 +930,14 @@ def build(root):
                         'carries every momentum axis the route indexes its quantity by (domain '
                         'nk) before its block axes and is generated over all of them with its '
                         'declared scope; a call takes a slice at its channel, a sector gathered '
-                        'through kconserv of the reference mesh (momentum.kconserv), the whole '
+                        'through kconserv of the reference mesh (derived from momentum.mesh by momentum.py), the whole '
                         'array, or one block.  The calls the route makes around it are the '
                         'call\'s metadata and rows[].calls, never an axis of a tensor.  '
                         'status "realized" was checked call by call against the route at small '
                         'extents (call_realizations.json); status "plan_only" states its call '
                         'sites in the same words, checked the same way, and is never generated'),
         generator=dict(
-            id='zqcbench-philox-scope/1',
+            id=contract.CONTRACT_DATA['generator']['id'],
             entry_point='generate(tensor_id, extents, scope, base_seed, canonical_layout, dtype)',
             modules=dict(generated='generator.py', random_words='rng.py', tables='scope.py'),
             stream='Philox4x64-10; key = SHA-256("zqcbench-seed/1|" + base_seed + "|" + '
@@ -972,14 +948,13 @@ def build(root):
                      'the reference implementation Random123 v1.14.0 (D. E. Shaw Research), '
                      'include/Random123/philox.h, checked against its published known-answer '
                      'vectors in tests/kat_vectors',
-            constants=dict(multipliers=[hex(x) for x in rng.PHILOX_M],
-                           weyl=[hex(x) for x in rng.PHILOX_W], rounds=rng.PHILOX_ROUNDS,
-                           stream_label=rng.STREAM_LABEL)),
+            contract=dict(file=contract.CONTRACT.name, schema=contract.SCHEMA,
+                          sha256=sha256_file(contract.CONTRACT))),
         base_seed_default=20261128,
         systems={name: dict(extents=dict(sorted(base.items())), recorded=name in measured_systems)
                  for name, base in sorted(build_selection.REFERENCE.items())},
-        quantile_levels=list(QLEV),
-        denormal_policy=dict(floor='2**-511', floor_log2=-511, unit='drawn modulus',
+        denormal_policy=dict(floor='generator_contract.json: denormal.floor_log2 (2**-511)',
+                             unit='drawn modulus',
                              rule='an element whose drawn modulus (which is |x|) is below the '
                                   'floor is an exact zero, both parts; a kept element may have one '
                                   'component below the floor when its direction puts the modulus '
@@ -1004,12 +979,269 @@ def build(root):
         momentum=momentum,
         tensors=tensors,
         rows=rows,
-        anchor_bundle=dict(name='zqcbench-seed-v1',
-                           rule='footprint A+B+C <= 64 MiB at the reference extents',
-                           layout=LAYOUT + '; .c128 complex128, .f64 float64',
-                           outside_git=True, files=files,
-                           total_bytes=sum(f['bytes'] for f in files)),
+        anchor_bundle=anchor,
         coverage=coverage)
+    return full
+
+
+def text_of(value):
+    """A file's text: JSON with indent=1, one value per line, every array element on
+    its own line, no minification."""
+    return json.dumps(value, indent=1, ensure_ascii=False) + '\n'
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def coverage_of(rows, tensors, anchor):
+    """The coverage block, counted from the rows, the tensors and the anchor index.
+    The builder writes it into the provenance artifact; the checker recounts it
+    from the artifact's own rows and tensors, so it is never a second copy."""
+    declared = [t['provenance'] for t in tensors.values() if t['provenance']['kind'] == 'declared']
+    counter = lambda values: dict(sorted(collections.Counter(values).items()))   # noqa: E731
+    files = anchor['files']
+    return dict(
+        rows=len(rows),
+        rows_by_provenance=counter(row['scope_provenance'] for row in rows),
+        rows_by_recording=counter(row['recording']['status'] for row in rows),
+        tensors=len(tensors),
+        tensors_by_provenance=counter(t['provenance']['kind'] for t in tensors.values()),
+        declared_by_basis_kind=counter(p['basis_kind'] for p in declared),
+        declared_by_confidence=counter(p['confidence'] for p in declared),
+        anchor_rows=sum(row['anchor']['eligible'] for row in rows),
+        anchor_rows_with_every_operand_real=sum(row['anchor']['available'] for row in rows),
+        anchor_rows_without_real_operands=list(anchor['rows_without_real_operands']),
+        anchor_bundle_files=len(files) if isinstance(files, list) else int(files),
+        anchor_bundle_bytes=anchor['total_bytes'],
+        anchor_footprint_bytes=sum(row['footprint_bytes'] for row in rows
+                                   if row['anchor']['eligible']),
+        rows_by_realization=counter(row['realization']['status'] for row in rows
+                                    if 'realization' in row),
+        realized_operand_tensors=len({row['realization'][role]['tensor'] for row in rows
+                                      if row.get('realization', {}).get('status') == 'realized'
+                                      for role in 'AB'}),
+        canonical_call_selection=counter(row['canonical_call']['selection'] for row in rows),
+        canonical_call_external_momentum=counter(row['canonical_call']['external_momentum']
+                                                 for row in rows),
+        retired_sites=sum(len(row.get('retired_sites', [])) for row in rows))
+
+
+def slim_operand(read):
+    """A realized operand as the runtime names it: its tensor, view and the axis
+    mapping; labels, extents, elements and bytes are the tensor's and the mesh's,
+    derived, and stay in the provenance artifact as evidence."""
+    return dict(tensor=read['tensor'], conj=read['conj'], momenta=read['momenta'],
+                axes=read['axes'])
+
+
+def runtime_realization(realization):
+    out = dict(status=realization['status'], metadata=realization['metadata'])
+    if realization['status'] == 'plan_only':
+        out['reason'] = realization['reason']
+        out['sites'] = [dict(equation=site['equation'], metadata=site['metadata'],
+                             A=slim_operand(site['A']), B=slim_operand(site['B']))
+                        for site in realization['sites']]
+        return out
+    out.update(loop=realization['loop'], coefficient=realization['coefficient'],
+               A=slim_operand(realization['A']), B=slim_operand(realization['B']),
+               alias=realization['alias'])
+    if 'kc' in realization:
+        out['kc'] = realization['kc']
+    return out
+
+
+def runtime_of(full):
+    """The runtime manifest from the complete build: what a run reads, and nothing else."""
+    systems = {name: dict(extents=base['extents']) for name, base in full['systems'].items()}
+    tensors = {}
+    for tid, tensor in full['tensors'].items():
+        entry = {}
+        if tensor['index_domains'] is not None:
+            entry['index_domains'] = tensor['index_domains']
+        else:
+            # A side file without index domains: its extents are the recorded shape.
+            if tensor.get('recorded_shape') is None or tensor['reference_extents'] is not None:
+                raise BuildError('%s has no index domains and no recorded shape' % tid)
+            entry['labels'] = tensor['labels']
+            entry['extents'] = tensor['recorded_shape']
+        if tensor.get('storage_dtype'):
+            entry['storage_dtype'] = tensor['storage_dtype']
+        entry['scope'] = {key: tensor['scope'][key] for key in RUNTIME_SCOPE_KEYS}
+        tensors[tid] = entry
+    rows = []
+    for row in full['rows']:
+        tag = row['canonical_call']['site']
+        operands = {}
+        for role, operand in row['operands'].items():
+            if operand is None:
+                operands[role] = None
+            else:
+                resolved = resolve(operand['tensor'], tag)
+                if '{site}' in resolved or resolved not in tensors:
+                    raise BuildError('%s/%s: operand %s resolves to %s, which is not a tensor'
+                                     % (row['corpus'], row['case'], role, resolved))
+                operands[role] = dict(tensor=resolved, view=operand['view'])
+        out = dict(corpus=row['corpus'], case=row['case'], equation=row['equation'],
+                   index_domains=row['index_domains'], tier=row['tier'], operands=operands)
+        if 'realization' in row:
+            out['realization'] = runtime_realization(row['realization'])
+        rows.append(out)
+    mesh = full['momentum']
+    return dict(
+        schema=SCHEMA,
+        base_seed_default=full['base_seed_default'],
+        systems=systems,
+        momentum=dict(domain=mesh['domain'], nk=mesh['nk'], mesh=mesh['mesh'],
+                      gamma_index=mesh['gamma_index']),
+        tensors=tensors,
+        rows=rows)
+
+
+def provenance_of(full, runtime_sha):
+    """The provenance artifact from the complete build: everything the runtime
+    manifest does not carry, and the anchor index's summary bound to the index file."""
+    index = full['anchor_bundle']
+    if not ANCHOR_INDEX.is_file():
+        raise BuildError('%s is missing; write it first with corpus/anchor_bundle/build.py '
+                         '--write-index --evidence-root DIR' % ANCHOR_INDEX.relative_to(HERE.parent))
+    if ANCHOR_INDEX.read_text(encoding='utf-8') != text_of(index):
+        raise BuildError('%s is not what the registry and the recordings build; rewrite it with '
+                         'corpus/anchor_bundle/build.py --write-index' % ANCHOR_INDEX.name)
+    return dict(
+        schema=PROVENANCE_SCHEMA,
+        runtime_manifest=dict(file=OUT.name, schema=SCHEMA, sha256=runtime_sha),
+        generator_contract=dict(file=contract.CONTRACT.name, schema=contract.SCHEMA,
+                                sha256=sha256_file(contract.CONTRACT)),
+        policies=full['policies'],
+        generator=full['generator'],
+        denormal_policy=full['denormal_policy'],
+        systems_recorded={name: base['recorded'] for name, base in full['systems'].items()},
+        evidence=full['evidence'],
+        recordings=full['recordings'],
+        momentum=full['momentum'],
+        tensors=full['tensors'],
+        rows={'%s/%s' % (row['corpus'], row['case']): row for row in full['rows']},
+        anchor_bundle=dict(index=ANCHOR_INDEX.relative_to(HERE.parent).as_posix(),
+                           schema=index['schema'], name=index['name'], rule=index['rule'],
+                           layout=index['layout'], outside_git=index['outside_git'],
+                           historical_source=index['historical_source'],
+                           files=len(index['files']), total_bytes=index['total_bytes'],
+                           rows_without_real_operands=index['rows_without_real_operands'],
+                           index_sha256=sha256_file(ANCHOR_INDEX)),
+        coverage=full['coverage'])
+
+
+def check_pair(runtime, provenance, runtime_text):
+    """The two artifacts against each other: the coverage recounted, every row's
+    numbers derived from its equation and extents and compared with the selection's,
+    every tensor's labels and extents derived from its index domains, every
+    operand a concrete tensor, the mesh's table the pinned one."""
+    problems = []
+    if provenance['schema'] != PROVENANCE_SCHEMA or runtime['schema'] != SCHEMA:
+        problems.append('schema %s / %s' % (runtime['schema'], provenance['schema']))
+    if provenance['runtime_manifest']['sha256'] != sha256_text(runtime_text):
+        problems.append("the provenance does not name the runtime manifest's SHA-256")
+    anchor = provenance['anchor_bundle']
+    counted = coverage_of(list(provenance['rows'].values()), provenance['tensors'],
+                          dict(files=anchor['files'], total_bytes=anchor['total_bytes'],
+                               rows_without_real_operands=anchor['rows_without_real_operands']))
+    if counted != provenance['coverage']:
+        for key in sorted(set(counted) | set(provenance['coverage'])):
+            if counted.get(key) != provenance['coverage'].get(key):
+                problems.append('coverage.%s is %s, recounted %s'
+                                % (key, provenance['coverage'].get(key), counted.get(key)))
+    names = ['%s/%s' % (row['corpus'], row['case']) for row in runtime['rows']]
+    if names != list(provenance['rows']) or len(set(names)) != len(names):
+        problems.append('the runtime rows and the provenance rows are not the same rows in the '
+                        'same order')
+    levels = contract.CONTRACT_DATA['quantile_levels']
+    for row in runtime['rows']:
+        name = '%s/%s' % (row['corpus'], row['case'])
+        evidence = provenance['rows'].get(name)
+        if evidence is None:
+            continue
+        systems = {op['tensor'].split(':', 1)[0] for op in row['operands'].values() if op}
+        if row.get('realization', {}).get('status') == 'realized':
+            systems |= {row['realization'][role]['tensor'].split(':', 1)[0] for role in 'AB'}
+        if len(systems) != 1:
+            problems.append('%s: operands of %d systems' % (name, len(systems)))
+            continue
+        base = runtime['systems'][next(iter(systems))]['extents']
+        for field in ('equation', 'index_domains', 'tier'):
+            if row[field] != evidence[field]:
+                problems.append('%s: %s differs from the provenance' % (name, field))
+        try:
+            numbers = derive.row_numbers(row['equation'], row['index_domains'], base)
+        except ValueError as exc:
+            problems.append('%s: %s' % (name, exc))
+            continue
+        wanted = dict(footprint=evidence['footprint_bytes'], peak=evidence['peak_bytes'],
+                      m=evidence['gemm']['m'], n=evidence['gemm']['n'], k=evidence['gemm']['k'],
+                      batch=evidence['gemm']['batch'], a=evidence['operand_bytes']['A'],
+                      b=evidence['operand_bytes']['B'], c=evidence['operand_bytes']['C'])
+        for key, value in wanted.items():
+            if numbers[key] != value:
+                problems.append('%s: %s derived %d, the selection %d'
+                                % (name, key, numbers[key], value))
+        tag = evidence['canonical_call']['site']
+        for role, operand in row['operands'].items():
+            declared = evidence['operands'].get(role)
+            if (operand is None) != (declared is None):
+                problems.append('%s: operand %s is %s in the runtime manifest and %s in the '
+                                'provenance' % (name, role, operand, declared))
+            elif operand is not None:
+                if operand['tensor'] != resolve(declared['tensor'], tag) \
+                        or operand['view'] != declared['view']:
+                    problems.append('%s: operand %s is %s, the provenance %s at %s'
+                                    % (name, role, operand, declared, tag))
+                if operand['tensor'] not in runtime['tensors']:
+                    problems.append('%s: operand %s names %s, which the runtime manifest does not '
+                                    'hold' % (name, role, operand['tensor']))
+        if ('realization' in row) != ('realization' in evidence):
+            problems.append('%s: realization in one artifact only' % name)
+        elif 'realization' in row and row['realization'] != runtime_realization(evidence['realization']):
+            problems.append('%s: the runtime realization is not the provenance\'s' % name)
+    if sorted(runtime['tensors']) != sorted(provenance['tensors']):
+        problems.append('the runtime tensors and the provenance tensors are not the same set')
+    for tid, tensor in runtime['tensors'].items():
+        evidence = provenance['tensors'].get(tid)
+        if evidence is None:
+            continue
+        system = tid.split(':', 1)[0]
+        if system != evidence['system'] or system not in runtime['systems']:
+            problems.append('%s: system %s' % (tid, system))
+        base = runtime['systems'].get(system, {}).get('extents', {})
+        if 'index_domains' in tensor:
+            parts = [part.split(':', 1) for part in tensor['index_domains'].split(',')]
+            if ''.join(label for label, _ in parts) != evidence['labels'] \
+                    or [base.get(domain) for _, domain in parts] != evidence['reference_extents']:
+                problems.append('%s: labels or extents derived from the index domains are not the '
+                                'provenance\'s' % tid)
+        elif tensor['labels'] != evidence['labels'] \
+                or tensor['extents'] != evidence.get('recorded_shape') \
+                or evidence['reference_extents'] is not None:
+            problems.append('%s: labels or extents are not the recorded shape' % tid)
+        scope = tensor['scope']
+        if any(scope[key] != evidence['scope'][key] for key in RUNTIME_SCOPE_KEYS):
+            problems.append('%s: a generator input differs from the provenance' % tid)
+        if len(scope['abs_quantiles_log2']) != len(levels) \
+                or any(b < a for a, b in zip(scope['abs_quantiles_log2'],
+                                             scope['abs_quantiles_log2'][1:])):
+            problems.append('%s: abs_quantiles_log2 is not a rising table over the contract\'s '
+                            'levels' % tid)
+        if tensor.get('storage_dtype') != evidence.get('storage_dtype'):
+            problems.append('%s: storage dtype differs from the provenance' % tid)
+    mesh = runtime['momentum']
+    if momentum.nk_of(mesh['mesh']) != mesh['nk'] \
+            or momentum.digest(mesh['mesh']) != provenance['momentum'].get('kconserv_sha256') \
+            or list(mesh['mesh']) != provenance['momentum']['mesh']:
+        problems.append('momentum: the mesh, its size and its table digest do not agree')
+    if sorted(runtime['systems']) != sorted(provenance['systems_recorded']):
+        problems.append('the runtime systems and the provenance systems are not the same set')
+    if problems:
+        raise BuildError('the runtime manifest and the provenance artifact disagree:\n  '
+                         + '\n  '.join(problems[:40]))
 
 
 def main(argv):
@@ -1023,37 +1255,44 @@ def main(argv):
               'or set ZQCBENCH_SEED_EVIDENCE.', file=sys.stderr)
         return 2
     try:
-        manifest = build(root)
+        full = build(root)
+        runtime_text = text_of(runtime_of(full))
+        provenance_text = text_of(provenance_of(full, sha256_text(runtime_text)))
+        check_pair(json.loads(runtime_text), json.loads(provenance_text), runtime_text)
     except BuildError as exc:
         print('build_manifest: %s' % exc, file=sys.stderr)
         return 1
-    text = json.dumps(manifest, indent=1, ensure_ascii=False) + '\n'
     if '--check' in argv:
-        current = OUT.read_text(encoding='utf-8') if OUT.exists() else None
-        if current != text:
-            print('%s is not what the recordings and registry build; run build_manifest.py '
-                  '--evidence-root DIR to rewrite it' % OUT.name)
-            return 1
-        print('%s is up to date: %d rows, %d tensors' % (
-            OUT.name, len(manifest['rows']), len(manifest['tensors'])))
+        for path, text in ((OUT, runtime_text), (PROVENANCE_OUT, provenance_text)):
+            current = path.read_text(encoding='utf-8') if path.exists() else None
+            if current != text:
+                print('%s is not what the recordings and registry build; run build_manifest.py '
+                      '--evidence-root DIR to rewrite it' % path.name, file=sys.stderr)
+                return 1
+        coverage = full['coverage']
+        print('%s and %s are up to date: %d rows, %d tensors, %d anchor files'
+              % (OUT.name, PROVENANCE_OUT.name, coverage['rows'], coverage['tensors'],
+                 coverage['anchor_bundle_files']))
         return 0
-    OUT.write_text(text, encoding='utf-8', newline='\n')
-    coverage = manifest['coverage']
+    OUT.write_text(runtime_text, encoding='utf-8', newline='\n')
+    PROVENANCE_OUT.write_text(provenance_text, encoding='utf-8', newline='\n')
+    coverage = full['coverage']
     print('rows: %d; scope provenance %s; recording %s' % (
         coverage['rows'], coverage['rows_by_provenance'], coverage['rows_by_recording']))
     print('tensors: %d; provenance %s; declared by basis %s, by confidence %s' % (
         coverage['tensors'], coverage['tensors_by_provenance'], coverage['declared_by_basis_kind'],
         coverage['declared_by_confidence']))
-    print('anchor rows: %d, %d with every operand real; bundle %d files, %.2f MiB; without real '
+    print('anchor index: %d rows, %d with every operand real; %d files, %.2f MiB; without real '
           'operands: %s' % (coverage['anchor_rows'],
                             coverage['anchor_rows_with_every_operand_real'],
                             coverage['anchor_bundle_files'],
                             coverage['anchor_bundle_bytes'] / 2 ** 20,
                             coverage['anchor_rows_without_real_operands']))
-    print('realizations: %s over %d operand tensors; kconserv of the reference mesh: nk %d, %d '
-          'entries' % (coverage['rows_by_realization'], coverage['realized_operand_tensors'],
-                       manifest['momentum']['nk'], len(manifest['momentum']['kconserv'])))
-    print('wrote %s' % OUT)
+    print('realizations: %s over %d operand tensors; reference mesh %s, nk %d, kconserv derived'
+          % (coverage['rows_by_realization'], coverage['realized_operand_tensors'],
+             full['momentum']['mesh'], full['momentum']['nk']))
+    print('wrote %s (%d bytes) and %s (%d bytes)' % (
+        OUT.name, len(runtime_text), PROVENANCE_OUT.name, len(provenance_text)))
     return 0
 
 

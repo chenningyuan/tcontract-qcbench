@@ -36,13 +36,19 @@ the phase of the recording element by element.
 """
 
 import math
+import sys
+from pathlib import Path
 
 import numpy as np
 
-QLEV = (0.0, 1e-5, 1e-4, 1e-3, .01, .05, .1, .2, .3, .4, .5, .6, .7, .8, .9, .95, .99, .999,
-        .9999, .99999, 1.0)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from contract import CONTRACT_DATA   # noqa: E402  (the one owner of the constants)
+
+# The quantile levels and the denormal floor are the contract's
+# (generator_contract.json), read here and by the Rust port from the same bytes.
+QLEV = tuple(float(x) for x in CONTRACT_DATA['quantile_levels'])
 TINY = np.finfo(np.float64).tiny
-FLOOR_EXP = -511
+FLOOR_EXP = int(CONTRACT_DATA['denormal']['floor_log2'])
 FLOOR = math.ldexp(1.0, FLOOR_EXP)
 TABLE_KEYS = ('elements', 'zero_frac', 'denormal_frac', 'nonfinite', 'max_abs', 'rms', 'im_frac',
               'exactly_real', 'abs_quantiles', 'abs_quantiles_log2')
@@ -142,11 +148,11 @@ class ScopeSpec:
     """
 
     def __init__(self, scope):
-        missing = [key for key in ('zero_frac', 'im_frac', 'exactly_real', 'abs_quantiles',
-                                   'abs_quantiles_log2') if key not in scope]
+        missing = [key for key in ('zero_frac', 'im_frac', 'exactly_real', 'abs_quantiles_log2')
+                   if key not in scope]
         if missing:
-            raise ValueError('scope table is missing %s; take the complete table from the seed '
-                             'manifest, or build one with scope.scope_table()' % missing)
+            raise ValueError('scope table is missing %s; take the generator inputs from the seed '
+                             'manifest, or build a table with scope.scope_table()' % missing)
         self.zero_frac = float(scope['zero_frac'])
         self.im_frac = float(scope['im_frac'])
         self.exactly_real = bool(scope['exactly_real'])

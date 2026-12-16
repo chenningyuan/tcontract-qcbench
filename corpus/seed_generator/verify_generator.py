@@ -61,7 +61,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / 'anchor_bundle'))
 import generator                  # noqa: E402
+import index as anchor_index      # noqa: E402  (the external anchor index's derivation)
 import registry                   # noqa: E402
 import rng                        # noqa: E402
 import scope as scope_module      # noqa: E402
@@ -69,7 +71,29 @@ from scope import FLOOR, FLOOR_EXP, QLEV, ScopeSpec, scope_table   # noqa: E402
 
 VALIDATION = HERE / 'validation.json'
 GOLDEN = HERE / 'golden_generator.json'
-MANIFEST = HERE / 'zqcbench_seed_manifest.json'
+MANIFEST = HERE / 'zqcbench_seed_manifest.json'                 # the runtime manifest
+PROVENANCE = HERE / 'zqcbench_seed_provenance.json'             # the evidence artifact
+ANCHOR_INDEX = HERE.parent / 'anchor_bundle' / 'index.json'     # external anchor evidence
+
+
+def load(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def full_scopes():
+    """Every tensor's complete scope table, as the provenance artifact keeps it; the
+    runtime manifest carries only the generator's inputs."""
+    return {tid: tensor['scope'] for tid, tensor in load(PROVENANCE)['tensors'].items()}
+
+
+def runtime_extents(runtime, tid):
+    """A runtime tensor's extents: its index domains on its system's extents, or the
+    explicit extents of a side file without domains."""
+    tensor = runtime['tensors'][tid]
+    if 'index_domains' not in tensor:
+        return tensor['extents']
+    base = runtime['systems'][tid.split(':', 1)[0]]['extents']
+    return [base[part.split(':', 1)[1]] for part in tensor['index_domains'].split(',')]
 BASE = 20261128
 TINY = np.finfo(np.float64).tiny
 # real-versus-seeded: below this many elements a file's own sampling noise swamps the table
@@ -201,8 +225,7 @@ def golden_scopes():
     tables['sparse_unit'] = dict(scope_table(identity))
     tables['all_zero'] = dict(zero_frac=1.0, im_frac=0.0, exactly_real=False, abs_quantiles=None,
                               abs_quantiles_log2=None)
-    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
-    tables['tiny_tail'] = manifest['tensors']['x2camf:l_ao']['scope']
+    tables['tiny_tail'] = full_scopes()['x2camf:l_ao']
     return tables
 
 
@@ -496,8 +519,7 @@ def check_dtype_shape():
 def check_finite_denormal():
     """Finite values only, and no denormal in either component, real and complex scopes alike."""
     tables = {kind: synthetic_table(kind, 40000)[0] for kind in ('wide', 'real', 'flat')}
-    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
-    tables['tiny_tail'] = manifest['tensors']['x2camf:l_ao']['scope']
+    tables['tiny_tail'] = full_scopes()['x2camf:l_ao']
     metrics, ok = {}, True
     for name, table in tables.items():
         for dtype in ('complex128', 'float64'):
@@ -647,8 +669,7 @@ def check_scope_fidelity():
 
 def check_floor():
     """The measured AO Cholesky tail stays in the table and becomes zeros in the tensor."""
-    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
-    table = manifest['tensors']['x2camf:l_ao']['scope']
+    table = full_scopes()['x2camf:l_ao']
     spec = ScopeSpec(table)
     arr = generator.generate('floor:l_ao', (900, 900), table, BASE, chunk_elems=101)
     n = arr.size
@@ -692,7 +713,8 @@ def check_component_product_lower_bound():
     scopes = real_only = 0
     for tid, tensor in manifest['tensors'].items():
         table = tensor['scope']
-        if table['exactly_real'] or table['im_frac'] == 0.0 or table['abs_quantiles'] is None:
+        if table['exactly_real'] or table['im_frac'] == 0.0 \
+                or table['abs_quantiles_log2'] is None:
             real_only += 1                # no phase: covered by the modulus floor
             continue
         scopes += 1
@@ -833,8 +855,14 @@ def check_canonical_call(row, name, problems, manifest):
 
 
 def check_manifest():
-    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
-    tensors, rows = manifest['tensors'], manifest['rows']
+    """The provenance artifact against the registry's rules, the runtime manifest against
+    the provenance, and the anchor index against both.  The provenance holds the complete
+    rows (operand templates, recording sites) and tensors (full tables, provenance); the
+    runtime manifest holds concrete operand tensors and the generator's inputs only."""
+    import build_manifest
+    provenance, runtime = load(PROVENANCE), load(MANIFEST)
+    index = load(ANCHOR_INDEX)
+    tensors, rows = provenance['tensors'], list(provenance['rows'].values())
     problems = []
     for tid, tensor in tensors.items():
         try:
@@ -861,7 +889,7 @@ def check_manifest():
         name = row['corpus'] + '/' + row['case']
         if row['away_from_reference_extents'] != 'unverified':
             problems.append('%s: away_from_reference_extents is not "unverified"' % name)
-        check_canonical_call(row, name, problems, manifest)
+        check_canonical_call(row, name, problems, provenance)
         tags = [site['tag'] for site in row['recording']['sites']]
         kinds, bases = set(), set()
         for role, operand in row['operands'].items():
@@ -895,44 +923,59 @@ def check_manifest():
             problems.append('%s: recorded site without a recording' % name)
         if 'unrecorded_sites' in row and row['unrecorded_sites']['scope_provenance'] != 'declared':
             problems.append('%s: unrecorded sites are not declared' % name)
+    # The runtime manifest is the provenance's minimized view: concrete operands, the
+    # generator's inputs, every row's numbers derived (build_manifest.check_pair).
+    try:
+        build_manifest.check_pair(runtime, provenance, MANIFEST.read_text(encoding='utf-8'))
+    except build_manifest.BuildError as exc:
+        problems.append(str(exc))
     count = {kind: sum(row['scope_provenance'] == kind for row in rows)
              for kind in ('measured_reference', 'declared')}
     anchors = [row for row in rows if row['anchor']['eligible']]
     recorded = dict(collections.Counter(row['recording']['status'] for row in rows))
-    if manifest['coverage']['rows_by_recording'] != recorded:
+    coverage = provenance['coverage']
+    if coverage['rows_by_recording'] != recorded:
         problems.append('coverage.rows_by_recording %s, counted %s' % (
-            manifest['coverage']['rows_by_recording'], recorded))
+            coverage['rows_by_recording'], recorded))
     # The 14 periodic CCSD(T) rows are known from the pre-Rule-2A 2x2x1 recording of their
     # binaries; inventory.py, which matches by equation string, calls them unrecorded.
     other = dict(collections.Counter(row['corpus'] for row in rows
                                      if row['recording']['status'] == 'other_extents_only'))
+    summary = provenance['anchor_bundle']
     ok = not problems and len(rows) == 70 and count == {'measured_reference': 30, 'declared': 40} \
         and recorded == {'exact_reference': 30, 'none': 25, 'other_extents_only': 15} \
         and other == {'pbc_rccsd_corpus': 11, 'pbc_rccsd_t_corpus': 3,
                       'complex_jk_response_corpus': 1} \
         and len(anchors) == 13 and sum(row['anchor']['available'] for row in anchors) == 12 \
-        and len(tensors) == 121 \
-        and len(manifest['anchor_bundle']['files']) == 37 \
-        and manifest['anchor_bundle']['total_bytes'] == 159054256 \
-        and manifest['coverage']['canonical_call_selection'] == {
+        and len(tensors) == 121 and len(runtime['tensors']) == 121 \
+        and len(runtime['rows']) == 70 \
+        and len(index['files']) == 37 and index['total_bytes'] == 159054256 \
+        and summary['files'] == 37 and summary['total_bytes'] == 159054256 \
+        and summary['index_sha256'] == sha256_file(ANCHOR_INDEX) \
+        and coverage['canonical_call_selection'] == {
             'site_less_holder': 40, 'sole_recorded_site': 27,
             'lexicographically_smallest_recorded_site_tag': 3} \
-        and manifest['coverage']['retired_sites'] == 3
+        and coverage['retired_sites'] == 3
     return ok, dict(rows=len(rows), rows_by_provenance=count, rows_by_recording=recorded,
                     other_extents_only_by_corpus=other, tensors=len(tensors),
                     anchors=len(anchors),
                     anchors_with_every_operand_real=sum(
-                        row['anchor']['available'] for row in anchors), problems=problems[:10])
+                        row['anchor']['available'] for row in anchors),
+                    anchor_index=dict(files=len(index['files']), bytes=index['total_bytes']),
+                    runtime_manifest=dict(file=MANIFEST.name, tensors=len(runtime['tensors']),
+                                          rows=len(runtime['rows'])),
+                    provenance=dict(file=PROVENANCE.name),
+                    problems=problems[:10])
 
 
 def check_manifest_scope_fidelity():
     """Every small manifest tensor, generated at its reference extents, follows its table."""
-    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    manifest = load(MANIFEST)
     worst, bad, small = {}, [], []
     for tid, tensor in manifest['tensors'].items():
-        extents = tensor['reference_extents']
+        extents = runtime_extents(manifest, tid)
         size = int(np.prod(extents, dtype=np.int64)) if extents else 0
-        if not extents or tensor['scope']['abs_quantiles'] is None or size > 1 << 22:
+        if not extents or tensor['scope']['abs_quantiles_log2'] is None or size > 1 << 22:
             continue
         result = quantile_fidelity(
             generator.generate('fid:' + tid, extents, tensor['scope'], BASE, chunk_elems=4093),
@@ -960,9 +1003,16 @@ def evidence_root(argv):
 
 def check_manifest_rebuilds(root):
     import build_manifest
-    text = json.dumps(build_manifest.build(root), indent=1, ensure_ascii=False) + '\n'
-    same = text == MANIFEST.read_text(encoding='utf-8')
-    return same, dict(evidence=root, identical=same)
+    full = build_manifest.build(root)
+    runtime_text = build_manifest.text_of(build_manifest.runtime_of(full))
+    provenance_text = build_manifest.text_of(build_manifest.provenance_of(
+        full, build_manifest.sha256_text(runtime_text)))
+    build_manifest.check_pair(json.loads(runtime_text), json.loads(provenance_text),
+                              runtime_text)
+    same = (runtime_text == MANIFEST.read_text(encoding='utf-8')
+            and provenance_text == PROVENANCE.read_text(encoding='utf-8'))
+    return same, dict(evidence=root, identical=same,
+                      files=[MANIFEST.name, PROVENANCE.name])
 
 
 def check_owner_tables(root):
@@ -1028,18 +1078,18 @@ def check_real_vs_seeded(root):
     statistics checks at the reference extents; they say nothing about timing (plan
     1.4), and the manifest keeps every non-reference extent "unverified".
     """
-    import build_anchor_bundle
     import build_manifest
     ev = build_manifest.Recordings(root)
-    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    index, scopes = load(ANCHOR_INDEX), full_scopes()
     metrics, failures, arrays = [], [], {}
-    for entry in manifest['anchor_bundle']['files']:
+    for entry in index['files']:
         size = int(np.prod(entry['shape'], dtype=np.int64)) if entry['shape'] else 1
         if entry['tensor'] is None or size < MIN_ELEMENTS:
             continue
-        real = build_anchor_bundle.source_array(entry, ev).reshape(-1)
+        real = anchor_index.anchor_bytes(ev, entry['recording'], entry['recorded_role'],
+                                         entry['role'], entry['view']).reshape(-1)
         arrays.setdefault(entry['tensor'].split('@')[0], {})[entry['tensor']] = np.abs(real)
-        table = manifest['tensors'][entry['tensor']]['scope']
+        table = scopes[entry['tensor']]
         seed = generator.generate(entry['tensor'], entry['shape'], table, BASE,
                                   chunk_elems=65536).reshape(-1)
         spec = ScopeSpec(table)
@@ -1111,26 +1161,30 @@ def check_real_vs_seeded(root):
 
 
 def check_bundle(directory):
-    manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
-    bundle = manifest['anchor_bundle']
-    target = Path(directory) / bundle['name']
+    """An external bundle directory against the external index: the exact file set, every
+    size and SHA-256, and its bundle.json the index's own (by the index's hash)."""
+    index = load(ANCHOR_INDEX)
+    target = Path(directory) / index['name']
     if not target.is_dir():
         return False, dict(error='%s is not a directory' % target)
-    bad = [f['file'] for f in bundle['files']
-           if not (target / f['file']).is_file() or sha256_file(target / f['file']) != f['sha256']]
+    expected = {entry['file'] for entry in index['files']} | {'bundle.json', 'validation.json'}
+    bad = [entry['file'] for entry in index['files']
+           if not (target / entry['file']).is_file() or (target / entry['file']).stat().st_size
+           != entry['bytes'] or sha256_file(target / entry['file']) != entry['sha256']]
+    extra = sorted(p.name for p in target.iterdir() if p.is_file() and p.name not in expected)
     index_path = target / 'bundle.json'
-    indexed = None
     if index_path.is_file():
-        index = json.loads(index_path.read_text(encoding='utf-8'))
-        indexed = dict(files=len(index['files']), same_file_list=index['files'] == bundle['files'],
-                       manifest_sha256=index.get('manifest_sha256'))
-        indexed['index_is_of_this_manifest'] = indexed['manifest_sha256'] == sha256_file(MANIFEST)
-        if not indexed['same_file_list'] or not indexed['index_is_of_this_manifest']:
-            indexed['remedy'] = 'rebuild with build_anchor_bundle.py --out DIR --evidence-root DIR'
+        written = json.loads(index_path.read_text(encoding='utf-8'))
+        indexed = dict(files=len(written['files']), same_file_list=written['files'] == index['files'],
+                       index_sha256=written.get('index_sha256'))
+        indexed['index_is_of_this_index'] = indexed['index_sha256'] == sha256_file(ANCHOR_INDEX)
+        if not indexed['same_file_list'] or not indexed['index_is_of_this_index']:
+            indexed['remedy'] = 'rebuild with corpus/anchor_bundle/build.py --out DIR --evidence-root DIR'
     else:
         indexed = dict(missing=True)
-    return not bad and bool(indexed.get('index_is_of_this_manifest')), dict(
-        files=len(bundle['files']), bytes=bundle['total_bytes'], mismatched=bad, index=indexed)
+    ok = not bad and not extra and bool(indexed.get('index_is_of_this_index'))
+    return ok, dict(files=len(index['files']), bytes=index['total_bytes'], mismatched=bad,
+                    unexpected=extra, index=indexed)
 
 
 def sha256_file(path):
@@ -1202,7 +1256,7 @@ def main(argv):
         verify.run('real_vs_seeded_anchors_with_split_half_null',
                    lambda: check_real_vs_seeded(root))
         if '--anchor-bundle' in argv:
-            verify.run('anchor_bundle_matches_manifest',
+            verify.run('anchor_bundle_matches_index',
                        lambda: check_bundle(argv[argv.index('--anchor-bundle') + 1]))
     else:
         for name in ('manifest_rebuilds_from_recordings', 'scope_tables_match_owner_tables',

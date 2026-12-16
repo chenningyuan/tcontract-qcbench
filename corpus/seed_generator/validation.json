@@ -85,7 +85,7 @@
      "float32": "dtype 'float32' is not part of the seed contract; use complex128 (canonical) or float64 (exact for exactly-real scopes, a declared real view otherwise). A reduced-precision dtype needs its own rounding rule in the manifest first.",
      "extents": "extents (6, -5) are not a non-empty tuple of non-negative extents; pass the extents in canonical axis order.",
      "layout": "canonical_layout (0, 0) is not a permutation of the 2 logical axes; list the axes slowest first in memory, or pass None for row-major canonical order.",
-     "scope": "scope table is missing ['im_frac', 'exactly_real', 'abs_quantiles', 'abs_quantiles_log2']; take the complete table from the seed manifest, or build one with scope.scope_table()",
+     "scope": "scope table is missing ['im_frac', 'exactly_real', 'abs_quantiles_log2']; take the generator inputs from the seed manifest, or build a table with scope.scope_table()",
      "chunk": "chunk_elems must be at least 1; it is the slab size in elements.",
      "out": "out has shape (5, 6) but the tensor has extents (6, 5); allocate with allocate(extents, canonical_layout, dtype) or pass out=None.",
      "im_frac": "im_frac 1.0 is outside [0, 1); it is ||Im x|| / ||x||, and a purely imaginary tensor is not a supported scope",
@@ -352,6 +352,18 @@
     "tensors": 121,
     "anchors": 13,
     "anchors_with_every_operand_real": 12,
+    "anchor_index": {
+     "files": 37,
+     "bytes": 159054256
+    },
+    "runtime_manifest": {
+     "file": "zqcbench_seed_manifest.json",
+     "tensors": 121,
+     "rows": 70
+    },
+    "provenance": {
+     "file": "zqcbench_seed_provenance.json"
+    },
     "problems": []
    }
   },
@@ -359,11 +371,11 @@
    "name": "scope_fidelity_on_manifest_tensors",
    "passed": true,
    "metrics": {
-    "tensors": 63,
+    "tensors": 64,
     "too_small_for_four_probes": [],
     "worst_tolerance_ratio": 0.6232001395748281,
     "worst_tensor": "periodic:ccsd.t1",
-    "probes": 1695,
+    "probes": 1724,
     "outside_tolerance": []
    }
   },
@@ -372,7 +384,11 @@
    "passed": true,
    "metrics": {
     "evidence": "/home/smalloperator/work/ten4all_bench_job/tmp/seed_probe",
-    "identical": true
+    "identical": true,
+    "files": [
+     "zqcbench_seed_manifest.json",
+     "zqcbench_seed_provenance.json"
+    ]
    }
   },
   {
@@ -968,17 +984,18 @@
    }
   },
   {
-   "name": "anchor_bundle_matches_manifest",
+   "name": "anchor_bundle_matches_index",
    "passed": true,
    "metrics": {
     "files": 37,
     "bytes": 159054256,
     "mismatched": [],
+    "unexpected": [],
     "index": {
      "files": 37,
      "same_file_list": true,
-     "manifest_sha256": "40004c98a54ab9915883dac759c8104b0fb7b160f7837b014f3e82907c9820ae",
-     "index_is_of_this_manifest": true
+     "index_sha256": "f5738a77df7808158c76ddc645afa8c63d897b8fdcb4a7eb57f0647b90170935",
+     "index_is_of_this_index": true
     }
    }
   },
