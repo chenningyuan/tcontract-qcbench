@@ -105,6 +105,7 @@ Sources: [campaign rules](../../tcontract-benchmark/AGENTS.md), [benchmark rules
 | Prime every arm for the same wall duration | Avoid giving one engine more warm work | For a call longer than 1500 ms, one full untimed call already satisfies the rule |
 | Five chronological timed calls per engine/case/process | Estimate a central value and retain short-term scatter | These calls share process, thermal, frequency and cache state; they are not independent replicates |
 | Two complete process sets (`--aa 2`) | Observe process-to-process variation and provide one complete plan/TBLIS rotation | Two starts give descriptive spread, not a reliable confidence interval |
+| A new process start is an independent start (`--aa 2`, A/A) | Observe process-to-process variation | On a host showing the code-placement effect ([Topic 3](topic-3-transpose-heavy.md)), a relaunch without dropping the executable's cached pages stays on the same physical placement, so the two starts and the A/A can share a slow placement (§9) |
 | Engine order rotates by one between process starts | Avoid always charging the first-position effect to `plan` | Position removal assumes a shared, start-invariant position effect |
 | Median within each process | Avoid best-of hiding a slow or unsettled process | Reducing to one call removes the within-process unsettled-run diagnostic |
 | Median of process medians and rotation-averaged log ratios for reporting | Give starts equal weight and avoid ratio-of-pooled-medians | Between-start spread can exceed the effect being read |
@@ -419,6 +420,19 @@ Include priming, timed calls, full verification, L2 conditions, thread ladder, l
 5. reduce repeated full-corpus hosts/sizes to a canonical host plus discriminating probes.
 
 **Must remain until evidence says otherwise:** current 1500 ms priming, two independent process sets, median/raw samples, correctness before timing, exact provenance, sequential execution, affinity/SMT/topology records, boost-off reference policy for absolute rates, whole-node exclusivity for shared DRAM/reference runs, and all corpus/diagnostic claims.
+
+## 9. Code placement — a condition the inventory did not have (added 2026-12-15)
+
+[Topic 3](topic-3-transpose-heavy.md) found on `ps` (EPYC 9575F, Zen 5) that the time of a `plan` row through the private GEMM's AVX-512 kernels follows the physical placement of the executable's pages: the fastest launches take 27–28 ms (turbo on) or 39 ms (boost off) and one to three launches in ten take 1.3–1.8× (up to 1.25× at boost off, job 430), with the same instructions, memory operations and checksum. The placement stays while the page cache keeps the pages, so the repetitions inside a process and an ordinary relaunch (the A/A, the `--aa 2` starts) stay on it; it is drawn again only when the executable's cached pages are dropped and read back. No current condition covers it: timing-v2 assumes two starts give two draws, which on such a host they do not. In the 2026-12-15 screen (two binaries × 10 placements, six cases at their base layout, rows `plan`/`packed`/`tblis`, 1T and 4T, turbo on, shared node) only `aqrs-pa-pqrs` `plan` 1T followed the canary row; the other 35 rows' variation over the run was a common time drift shared by every engine, not a placement response.
+
+**Candidate: a placement gate, a small increment (proposed 2026-12-15; not implemented).** Before a process set of the recorder:
+
+- drop the executable's cached pages (`posix_fadvise(DONTNEED)`) so that the next launch draws a new placement;
+- launch the placement canary first — a row known to be placement-sensitive on the host (for the six-case `tcbench` screen, `aqrs-pa-pqrs` `plan` 1T) — and accept the placement only when the canary is within a declared ratio of its reference (job 430 accepted at 1.12× the fastest); otherwise drop and retry, recording every draw;
+- run the timing process on the accepted placement without dropping again (the pages stay), and check the canary once more at the end that the placement did not change;
+- record the canary values, the number of draws and whether the gate was used in the manifest; enable the gate only on a host that was screened positive first (`72×72×373248`, 40 independent launches, about two minutes; [Topic 3](topic-3-transpose-heavy.md), Measurement grid).
+
+Cost: one canary call (under 2 s at 200 MiB) per process set and the retries (a slow canary was drawn in about one to three launches of ten). Open questions, to settle with the owner: where the gate lives (the recorder owns the retry loop and the manifest; the drop can be in the launcher `pinned.sh` or a wrapper); which row each suite declares as its canary; how a slow draw is recorded when the retries are exhausted; what changes for the other suites; and whether `--aa 2` and the A/A change at all under a gate.
 
 ---
 
