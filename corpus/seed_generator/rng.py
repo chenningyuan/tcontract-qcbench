@@ -161,13 +161,16 @@ def words_at(key, indices, attempt=0):
 
 
 def exp2(y):
-    """2**y for float64 y in [-1022, 1024], without libm, exact to a few ulp.
+    """2**y for float64 y in [-1022, 1024), without libm, to a few ulp.
 
     y = n + f with n = floor(y) and f in [0, 1).  2**f is exp(f ln 2): the
     argument is divided by 4 so that it is at most ln 2 / 4, the exponential
     is the degree-11 Taylor polynomial in Horner form (truncation error below
-    2^-70 there), and two squarings restore 2**f.  The final scaling by 2**n
-    is exact because the results stay normal.
+    2^-58 there, below 2^-56 after the two squarings), and two squarings
+    restore 2**f.  With the rounding of the evaluation the result is within
+    6 ulp of a libm exp2 (largest relative deviation 8.9e-16 on [-511, 6];
+    check_exp2 in verify_generator.py measures it).  The final scaling by
+    2**n is exact because the results stay normal.
     """
     y = np.asarray(y, dtype=np.float64)
     n = np.floor(y)

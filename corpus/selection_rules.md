@@ -944,8 +944,8 @@ multiplicity (`calls`).
   from it (HPC2 jobs 14404237 and 14404302). Its water case is not affected;
   its HBr case was recorded again the same day (the item below). All twelve
   timing cases of the seed test were then measured again on HPC2
-  (`script/seed-timing/`, jobs 14405652 and 14406295; the fidelity table, job
-  14406296), so the evidence of the plan page is one table from one machine.
+  (`script/seed-timing/`, jobs 14405652 and 14405695; the fidelity table, job
+  14405696), so the evidence of the plan page is one table from one machine.
 - **The real suite's auxiliary basis is its paper's, and it leaves 2.44 Ha on
   C₂H₃Br (read and rechecked on 2026-12-08; kept as declared).** cc-pVTZ-RI
   (`naux` 418, §4.1) is the auxiliary basis the real RI corpora declare, and it

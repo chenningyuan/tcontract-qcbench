@@ -16,17 +16,26 @@ Element mapping (the definition a port implements; words are rng.words):
     x  = 0                                         if u < zero_frac
     p  = (u - zero_frac) / (1 - zero_frac)
     y  = log2|x| on the piecewise-linear inverse CDF of the table:
-         on [QLEV[i], QLEV[i+1]], y = q[i] + (q[i+1] - q[i]) (p - QLEV[i]) /
-         (QLEV[i+1] - QLEV[i]) with q = abs_quantiles_log2
+         on [QLEV[i], QLEV[i+1]], y = q[i] + slope[i] (p - QLEV[i]) with
+         q = abs_quantiles_log2 and slope[i] = (q[i+1] - q[i]) /
+         (QLEV[i+1] - QLEV[i]), each slope formed once
     x  = 0                                         if y < -511 (FLOOR_EXP)
-    m  = 2**y
-    exactly-real scope:    x = (-1)**(w1 & 1) m
+    m  = 2**y                                     (rng.exp2, in its stated order)
+    exactly-real scope:    x = (-1)**(w1 & 1) m   (the sign is exactly +1 or -1)
     complex scope:         (a, b) = (2 u1 - 1, 2 u2 - 1), u1, u2 from w1 and
                            w2 as u from w0, drawn again from the words of
                            attempt 1, 2, ... while a*a + b*b is 0 or above 1
                            (a uniform point of the unit disk);
                            g = im_frac**2 / (1 - im_frac**2)
-                           x = m (a, g b) / sqrt(a*a + g*g b*b)
+                           x = (m (a / n), m (g b / n)),  n = sqrt(a*a + (g b)*(g b))
+
+Every expression is evaluated in float64 in the order it is written, each
+operation rounded to nearest, and no fused multiply-add.  A port that groups
+the operations differently -- (q[i+1] - q[i]) (p - QLEV[i]) as one product
+before the division, m a as one product before the division by n, or g*g b*b
+for (g b)*(g b) -- differs from this implementation in the last bit on a
+fraction of the elements.  golden_generator.json is the acceptance test and
+tells the two apart.
 
 m is |x|: the table describes |x| (its quantiles, its maximum), so the drawn
 modulus is the modulus of the element.  (The experimental fill of
