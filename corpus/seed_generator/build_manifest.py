@@ -19,24 +19,38 @@ Two files are written, from one build:
       im_frac, exactly_real, abs_quantiles_log2); every row's corpus, case,
       equation, index domains, tier, concrete operand tensors and views, and
       Rule 2A realization; the reference mesh (domain, nk, mesh, gamma index)
-      from which kconserv is derived (momentum.py), never stored.  Nothing in
-      it is prose or a number that can be derived: a row's operand bytes,
-      footprint, peak and GEMM sides are derived from its equation, domains and
-      extents (derive.py) and checked against the selection; the generator's
-      constants are generator_contract.json's, read by Python and by the Rust
-      port from the same bytes.
+      from which kconserv is derived (momentum.py), never stored; and, under
+      momentum, the binding of that executable Rule 2A contract to the record
+      it was accepted by (momentum.record: call_realizations.json, its schema
+      and its SHA-256).  The record binding is not general provenance: a run
+      that realizes a call may check its record, and nothing else of the
+      evidence is needed to run.  Nothing in the manifest is prose or a number
+      that can be derived: a row's operand bytes, footprint, peak and GEMM
+      sides are derived from its equation, domains and extents (derive.py) and
+      checked against the selection; the generator's constants are
+      generator_contract.json's, read by Python and by the Rust port from the
+      same bytes.
 
-  zqcbench_seed_provenance.json  the evidence: the policies, the generator's
-      citation, the denormal policy, the evidence files and their hashes, the
-      recordings (PySCF and DIRAC) with the systems' recorded flags, the
-      reference mesh's lattice and the record it was checked by, every tensor's
-      full scope table and scope provenance (measured or declared, basis,
-      relation, limitation, confidence), every row's selection numbers, scope
+  zqcbench_seed_provenance.json  the evidence, and only what the runtime
+      manifest does not carry: the policies, the generator's citation, the
+      denormal policy, the evidence files and their hashes, the recordings
+      (PySCF and DIRAC) with the systems' recorded flags, the reference mesh's
+      lattice and the record check that accepted it (fork, branch, PySCF,
+      what was checked), every tensor's scope provenance (measured or
+      declared, basis, relation, limitation, confidence; the recorded shape of
+      a side file), every row's entry reason, outer call count, scope
       provenance, recording sites and status, canonical-call choice and outer
-      momentum, retired and unrecorded sites, notes, anchor record and full
-      realization, the anchor index's summary (corpus/anchor_bundle/index.json
-      holds the files) and a coverage block this builder derives from the rows
-      and tensors.  The runtime manifest's SHA-256 binds the pair.
+      momentum, retired and unrecorded sites, note and anchor record, and a
+      binding to the external anchor index (corpus/anchor_bundle/index.json
+      owns its files).  A tensor's runtime fields (system, labels, index
+      domains, extents, structure, storage dtype, generator inputs), a row's
+      runtime fields (equation, domains, tier, operands, realization) and
+      every derived number (a row's bytes and GEMM sides, the coverage
+      counts) are not repeated here: the checks join the two artifacts by row
+      and tensor name, derive the numbers with derive.py and compare them with
+      the selection (corpus/selection/selection.csv), and recompute the
+      coverage (coverage_of) whenever they report it.  The runtime manifest's
+      SHA-256 binds the pair.
 
 Write the anchor index first (corpus/anchor_bundle/build.py --write-index),
 then this: the provenance records the index's hash.  Nothing large is written:
@@ -139,7 +153,7 @@ import derive                   # noqa: E402  (a row's numbers from its equation
 import index as anchor_index    # noqa: E402  (the external anchor index's derivation)
 import momentum                 # noqa: E402  (kconserv from the mesh)
 import registry                 # noqa: E402
-from scope import scope_table   # noqa: E402
+from scope import ScopeSpec, scope_table   # noqa: E402
 
 OUT = HERE / 'zqcbench_seed_manifest.json'
 PROVENANCE_OUT = HERE / 'zqcbench_seed_provenance.json'
@@ -667,7 +681,9 @@ def check_record(record, selected):
 def momentum_of(record):
     """The reference mesh as the manifest names it: kconserv is derived from the
     mesh (momentum.py), never stored; the record's digest of the derived table
-    and the mesh's own size are checked here."""
+    and the mesh's own size are checked here.  `record` binds the runtime
+    contract to the record that accepted it (file, schema, SHA-256); the
+    provenance keeps the lattice and what the record checked."""
     mesh = record['reference_mesh']
     nk = int(mesh['nk'])
     if mesh['mesh'] != list(momentum.REFERENCE_MESH) or nk != build_selection.REFERENCE['periodic']['nk']:
@@ -691,12 +707,13 @@ def momentum_of(record):
                                 entry['nk']))
     return dict(
         domain=MOMENTUM_DOMAIN, nk=nk, mesh=mesh['mesh'], gamma_index=0,
+        record=dict(file=REALIZATIONS.name, schema=record['schema'],
+                    sha256=sha256_file(REALIZATIONS)),
         lattice_angstrom=mesh['lattice'], kconserv_sha256=digest,
         table='kconserv[a, b, c] is the k-point of a - b + c on the reference mesh, derived from '
               'the mesh by momentum.py (PySCF make_kpts order, the Gamma point at 0) and never '
               'stored; the record pins its digest',
         provenance=dict(
-            file=REALIZATIONS.name, schema=record['schema'], sha256=sha256_file(REALIZATIONS),
             fork_commit=record['fork']['commit'], fork_branch=record['fork']['branch'],
             pyscf=record['pyscf'],
             checked=dict(systems=[entry['system'] for entry in checked],
@@ -865,11 +882,8 @@ def build(root):
                 if any(site.get('recording') == rec_id
                        for site in reg_row.get('retired_sites', [])))
         pyscf_recordings[rec_id] = entry
-    declared = [t['provenance'] for t in tensors.values() if t['provenance']['kind'] == 'declared']
-    counter = lambda values: dict(sorted(collections.Counter(values).items()))   # noqa: E731
     anchor = anchor_index.index_dict(
         files, {'%s/%s' % (row['corpus'], row['case']): row['anchor'] for row in rows})
-    coverage = coverage_of(rows, tensors, anchor)
     # A reference system is recorded when a tensor of it was measured at the reference extents.
     measured_systems = {t['system'] for t in tensors.values()
                         if t['provenance']['kind'] == 'measured_reference'}
@@ -948,8 +962,7 @@ def build(root):
                      'the reference implementation Random123 v1.14.0 (D. E. Shaw Research), '
                      'include/Random123/philox.h, checked against its published known-answer '
                      'vectors in tests/kat_vectors',
-            contract=dict(file=contract.CONTRACT.name, schema=contract.SCHEMA,
-                          sha256=sha256_file(contract.CONTRACT))),
+        ),
         base_seed_default=20261128,
         systems={name: dict(extents=dict(sorted(base.items())), recorded=name in measured_systems)
                  for name, base in sorted(build_selection.REFERENCE.items())},
@@ -979,8 +992,7 @@ def build(root):
         momentum=momentum,
         tensors=tensors,
         rows=rows,
-        anchor_bundle=anchor,
-        coverage=coverage)
+        anchor_bundle=anchor)
     return full
 
 
@@ -994,43 +1006,90 @@ def sha256_text(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
-def coverage_of(rows, tensors, anchor):
-    """The coverage block, counted from the rows, the tensors and the anchor index.
-    The builder writes it into the provenance artifact; the checker recounts it
-    from the artifact's own rows and tensors, so it is never a second copy."""
+def row_numbers_of(runtime, row):
+    """A runtime row's numbers derived by derive.py at its operands' system, or
+    None when its operands are of several systems or a label has no extent."""
+    systems = {op['tensor'].split(':', 1)[0] for op in row['operands'].values() if op}
+    if row.get('realization', {}).get('status') == 'realized':
+        systems |= {row['realization'][role]['tensor'].split(':', 1)[0] for role in 'AB'}
+    if len(systems) != 1:
+        return None
+    try:
+        return derive.row_numbers(row['equation'], row['index_domains'],
+                                  runtime['systems'][next(iter(systems))]['extents'])
+    except ValueError:
+        return None
+
+
+def coverage_of(runtime, provenance, index):
+    """The coverage of a runtime manifest and its provenance, counted from the two
+    artifacts joined by row and tensor name and from the anchor index they are
+    bound to.  It is a report: every check that states a coverage figure
+    recomputes it here, and no file carries a copy."""
+    evidence = provenance['rows']
+    rows = [(row, evidence['%s/%s' % (row['corpus'], row['case'])]) for row in runtime['rows']]
+    tensors = provenance['tensors']
     declared = [t['provenance'] for t in tensors.values() if t['provenance']['kind'] == 'declared']
     counter = lambda values: dict(sorted(collections.Counter(values).items()))   # noqa: E731
-    files = anchor['files']
     return dict(
         rows=len(rows),
-        rows_by_provenance=counter(row['scope_provenance'] for row in rows),
-        rows_by_recording=counter(row['recording']['status'] for row in rows),
+        rows_by_provenance=counter(e['scope_provenance'] for _, e in rows),
+        rows_by_recording=counter(e['recording']['status'] for _, e in rows),
         tensors=len(tensors),
         tensors_by_provenance=counter(t['provenance']['kind'] for t in tensors.values()),
         declared_by_basis_kind=counter(p['basis_kind'] for p in declared),
         declared_by_confidence=counter(p['confidence'] for p in declared),
-        anchor_rows=sum(row['anchor']['eligible'] for row in rows),
-        anchor_rows_with_every_operand_real=sum(row['anchor']['available'] for row in rows),
-        anchor_rows_without_real_operands=list(anchor['rows_without_real_operands']),
-        anchor_bundle_files=len(files) if isinstance(files, list) else int(files),
-        anchor_bundle_bytes=anchor['total_bytes'],
-        anchor_footprint_bytes=sum(row['footprint_bytes'] for row in rows
-                                   if row['anchor']['eligible']),
-        rows_by_realization=counter(row['realization']['status'] for row in rows
+        anchor_rows=sum(e['anchor']['eligible'] for _, e in rows),
+        anchor_rows_with_every_operand_real=sum(e['anchor']['available'] for _, e in rows),
+        anchor_rows_without_real_operands=list(index['rows_without_real_operands']),
+        anchor_bundle_files=len(index['files']),
+        anchor_bundle_bytes=index['total_bytes'],
+        anchor_footprint_bytes=sum(numbers['footprint'] for row, e in rows
+                                   if e['anchor']['eligible']
+                                   for numbers in [row_numbers_of(runtime, row)] if numbers),
+        rows_by_realization=counter(row['realization']['status'] for row, _ in rows
                                     if 'realization' in row),
-        realized_operand_tensors=len({row['realization'][role]['tensor'] for row in rows
+        realized_operand_tensors=len({row['realization'][role]['tensor'] for row, _ in rows
                                       if row.get('realization', {}).get('status') == 'realized'
                                       for role in 'AB'}),
-        canonical_call_selection=counter(row['canonical_call']['selection'] for row in rows),
-        canonical_call_external_momentum=counter(row['canonical_call']['external_momentum']
-                                                 for row in rows),
-        retired_sites=sum(len(row.get('retired_sites', [])) for row in rows))
+        canonical_call_selection=counter(e['canonical_call']['selection'] for _, e in rows),
+        canonical_call_external_momentum=counter(e['canonical_call']['external_momentum']
+                                                 for _, e in rows),
+        retired_sites=sum(len(e.get('retired_sites', [])) for _, e in rows))
+
+
+# The accepted coverage of the pair, as the selection and the recordings give it:
+# check_pair holds the recomputed counts to it, and verify_generator reports it.
+COVERAGE_ACCEPTED = dict(
+    rows=70,
+    rows_by_provenance={'declared': 40, 'measured_reference': 30},
+    rows_by_recording={'exact_reference': 30, 'none': 25, 'other_extents_only': 15},
+    tensors=121,
+    tensors_by_provenance={'declared': 42, 'measured_reference': 79},
+    declared_by_basis_kind={'other_extents_recording': 20, 'recorded_side_file': 2,
+                            'related_tensor': 20},
+    declared_by_confidence={'high': 7, 'low': 13, 'medium': 22},
+    anchor_rows=13,
+    anchor_rows_with_every_operand_real=12,
+    anchor_rows_without_real_operands=['complex_ri_ghf_gks_corpus/energy.trace'],
+    anchor_bundle_files=37,
+    anchor_bundle_bytes=159_054_256,
+    anchor_footprint_bytes=162_811_456,
+    rows_by_realization={'plan_only': 2, 'realized': 12},
+    realized_operand_tensors=15,
+    canonical_call_selection={'lexicographically_smallest_recorded_site_tag': 3,
+                              'site_less_holder': 40, 'sole_recorded_site': 27},
+    canonical_call_external_momentum={'not_applicable': 45, 'realization_metadata': 14,
+                                      'recorded_kptij': 2, 'recorded_site_tag': 7,
+                                      'unknown_fixed_representative': 2},
+    retired_sites=3)
 
 
 def slim_operand(read):
     """A realized operand as the runtime names it: its tensor, view and the axis
     mapping; labels, extents, elements and bytes are the tensor's and the mesh's,
-    derived, and stay in the provenance artifact as evidence."""
+    derived at the reference extents and checked against the selection (operand_of),
+    serialized in neither artifact."""
     return dict(tensor=read['tensor'], conj=read['conj'], momenta=read['momenta'],
                 axes=read['axes'])
 
@@ -1093,14 +1152,30 @@ def runtime_of(full):
         base_seed_default=full['base_seed_default'],
         systems=systems,
         momentum=dict(domain=mesh['domain'], nk=mesh['nk'], mesh=mesh['mesh'],
-                      gamma_index=mesh['gamma_index']),
+                      gamma_index=mesh['gamma_index'], record=mesh['record']),
         tensors=tensors,
         rows=rows)
 
 
+# What the provenance artifact says of a tensor, a row and the mesh: the evidence,
+# and nothing the runtime manifest owns or a check recomputes.
+PROVENANCE_TENSOR_KEYS = ('provenance', 'recorded_shape', 'note')
+PROVENANCE_ROW_KEYS = ('entry_reason', 'calls', 'scope_provenance', 'recording', 'canonical_call',
+                       'retired_sites', 'unrecorded_sites', 'away_from_reference_extents',
+                       'note', 'anchor')
+PROVENANCE_ROW_REQUIRED = ('entry_reason', 'calls', 'scope_provenance', 'recording',
+                           'canonical_call', 'away_from_reference_extents', 'note', 'anchor')
+PROVENANCE_MOMENTUM_KEYS = ('lattice_angstrom', 'kconserv_sha256', 'table', 'provenance')
+ANCHOR_BINDING_KEYS = ('index', 'schema', 'index_sha256')
+
+
+def pick(source, keys):
+    return {key: source[key] for key in keys if key in source}
+
+
 def provenance_of(full, runtime_sha):
-    """The provenance artifact from the complete build: everything the runtime
-    manifest does not carry, and the anchor index's summary bound to the index file."""
+    """The provenance artifact from the complete build: the evidence the runtime
+    manifest does not carry, and the anchor index's binding."""
     index = full['anchor_bundle']
     if not ANCHOR_INDEX.is_file():
         raise BuildError('%s is missing; write it first with corpus/anchor_bundle/build.py '
@@ -1119,126 +1194,219 @@ def provenance_of(full, runtime_sha):
         systems_recorded={name: base['recorded'] for name, base in full['systems'].items()},
         evidence=full['evidence'],
         recordings=full['recordings'],
-        momentum=full['momentum'],
-        tensors=full['tensors'],
-        rows={'%s/%s' % (row['corpus'], row['case']): row for row in full['rows']},
+        momentum=pick(full['momentum'], PROVENANCE_MOMENTUM_KEYS),
+        tensors={tid: pick(tensor, PROVENANCE_TENSOR_KEYS)
+                 for tid, tensor in full['tensors'].items()},
+        rows={'%s/%s' % (row['corpus'], row['case']): pick(row, PROVENANCE_ROW_KEYS)
+              for row in full['rows']},
         anchor_bundle=dict(index=ANCHOR_INDEX.relative_to(HERE.parent).as_posix(),
-                           schema=index['schema'], name=index['name'], rule=index['rule'],
-                           layout=index['layout'], outside_git=index['outside_git'],
-                           historical_source=index['historical_source'],
-                           files=len(index['files']), total_bytes=index['total_bytes'],
-                           rows_without_real_operands=index['rows_without_real_operands'],
-                           index_sha256=sha256_file(ANCHOR_INDEX)),
-        coverage=full['coverage'])
+                           schema=index['schema'], index_sha256=sha256_file(ANCHOR_INDEX)))
+
+
+def selection_rows():
+    """The selection's selected c64 rows by (corpus, case): the source the runtime
+    rows and their derived numbers are checked against."""
+    with open(build_selection.OUT, newline='', encoding='utf-8') as handle:
+        return {(rec['corpus'], rec['case_id']): rec for rec in csv.DictReader(handle)
+                if rec['suite'] == 'c64' and rec['selected'] == 'yes'}
+
+
+def anchor_index_of(provenance):
+    """The anchor index the provenance is bound to, loaded and checked against its binding."""
+    binding = provenance['anchor_bundle']
+    path = HERE.parent / binding['index']
+    if not path.is_file():
+        raise BuildError('%s is missing; write it first with corpus/anchor_bundle/build.py '
+                         '--write-index' % binding['index'])
+    index = json.loads(path.read_text(encoding='utf-8'))
+    if binding['schema'] != index['schema'] or binding['index_sha256'] != sha256_file(path):
+        raise BuildError('%s is schema %s hashing to %s; the provenance is bound to schema %s '
+                         'and hash %s' % (path.name, index['schema'], sha256_file(path),
+                                          binding['schema'], binding['index_sha256']))
+    return index
 
 
 def check_pair(runtime, provenance, runtime_text):
-    """The two artifacts against each other: the coverage recounted, every row's
-    numbers derived from its equation and extents and compared with the selection's,
-    every tensor's labels and extents derived from its index domains, every
-    operand a concrete tensor, the mesh's table the pinned one."""
+    """The two artifacts against each other and against the selection.
+
+    Joined by row and tensor name, the runtime manifest's contract and the
+    provenance's evidence must agree: the same rows in the same order, every
+    runtime row the selection's row (equation, index domains, tier) with its
+    numbers derived by derive.py equal to the selection's and the provenance's
+    outer call count the selection's; every operand a concrete tensor of the
+    runtime manifest whose provenance kind gives the row the recording status
+    and scope provenance the evidence states; the canonical call one of the
+    recorded sites; a realization where the registry realizes and nowhere else;
+    every tensor's labels and extents derived from its index domains (a side
+    file's from its recorded shape), its storage dtype its recordings', its
+    generator inputs a table the generator takes; the mesh, its record binding
+    and the kconserv digest; the anchor index the one bound to; and the
+    coverage, recomputed from the pair, the accepted one."""
     problems = []
     if provenance['schema'] != PROVENANCE_SCHEMA or runtime['schema'] != SCHEMA:
         problems.append('schema %s / %s' % (runtime['schema'], provenance['schema']))
-    if provenance['runtime_manifest']['sha256'] != sha256_text(runtime_text):
-        problems.append("the provenance does not name the runtime manifest's SHA-256")
-    anchor = provenance['anchor_bundle']
-    counted = coverage_of(list(provenance['rows'].values()), provenance['tensors'],
-                          dict(files=anchor['files'], total_bytes=anchor['total_bytes'],
-                               rows_without_real_operands=anchor['rows_without_real_operands']))
-    if counted != provenance['coverage']:
-        for key in sorted(set(counted) | set(provenance['coverage'])):
-            if counted.get(key) != provenance['coverage'].get(key):
-                problems.append('coverage.%s is %s, recounted %s'
-                                % (key, provenance['coverage'].get(key), counted.get(key)))
+    if provenance['runtime_manifest'] != dict(file=OUT.name, schema=SCHEMA,
+                                              sha256=sha256_text(runtime_text)):
+        problems.append("the provenance does not name the runtime manifest's file, schema and SHA-256")
+    if provenance['generator_contract'] != dict(file=contract.CONTRACT.name, schema=contract.SCHEMA,
+                                                sha256=sha256_file(contract.CONTRACT)):
+        problems.append('the provenance is not bound to generator_contract.json as it is')
+    if 'contract' in provenance['generator']:
+        problems.append('generator repeats the generator contract binding')
+    if set(provenance['anchor_bundle']) != set(ANCHOR_BINDING_KEYS):
+        problems.append('anchor_bundle carries %s, not only the binding %s'
+                        % (sorted(provenance['anchor_bundle']), list(ANCHOR_BINDING_KEYS)))
+    try:
+        index = anchor_index_of(provenance)
+    except BuildError as exc:
+        problems.append(str(exc))
+        index = None
+    if index is not None:
+        coverage = coverage_of(runtime, provenance, index)
+        for key, want in COVERAGE_ACCEPTED.items():
+            if coverage.get(key) != want:
+                problems.append('coverage.%s is %s, not %s' % (key, coverage.get(key), want))
+    mesh = runtime['momentum']
+    if mesh.get('record') != dict(file=REALIZATIONS.name, schema=REALIZATION_SCHEMA,
+                                  sha256=sha256_file(REALIZATIONS)):
+        problems.append('momentum.record does not bind %s (schema %s) as it is' % (
+            REALIZATIONS.name, REALIZATION_SCHEMA))
+    if momentum.nk_of(mesh['mesh']) != mesh['nk'] or mesh['gamma_index'] != 0 \
+            or mesh['domain'] != MOMENTUM_DOMAIN:
+        problems.append('momentum: the mesh, its size, its Gamma point or its domain do not agree')
+    prov_mesh = provenance['momentum']
+    if set(prov_mesh) != set(PROVENANCE_MOMENTUM_KEYS):
+        problems.append('the provenance momentum carries %s, not the evidence %s'
+                        % (sorted(prov_mesh), list(PROVENANCE_MOMENTUM_KEYS)))
+    elif prov_mesh['kconserv_sha256'] != momentum.digest(mesh['mesh']):
+        problems.append("the provenance's kconserv digest is not what the runtime mesh gives")
+    selected = selection_rows()
     names = ['%s/%s' % (row['corpus'], row['case']) for row in runtime['rows']]
     if names != list(provenance['rows']) or len(set(names)) != len(names):
         problems.append('the runtime rows and the provenance rows are not the same rows in the '
                         'same order')
-    levels = contract.CONTRACT_DATA['quantile_levels']
+    if sorted((row['corpus'], row['case']) for row in runtime['rows']) != sorted(selected):
+        problems.append('the runtime rows and the selection do not name the same rows')
+    for name, evidence in provenance['rows'].items():
+        missing = [key for key in PROVENANCE_ROW_REQUIRED if key not in evidence]
+        extra = sorted(set(evidence) - set(PROVENANCE_ROW_KEYS))
+        if missing or extra:
+            problems.append('%s: the provenance row lacks %s and carries %s beyond the evidence'
+                            % (name, missing, extra))
     for row in runtime['rows']:
         name = '%s/%s' % (row['corpus'], row['case'])
-        evidence = provenance['rows'].get(name)
-        if evidence is None:
+        evidence, rec = provenance['rows'].get(name), selected.get((row['corpus'], row['case']))
+        if evidence is None or rec is None:
             continue
-        systems = {op['tensor'].split(':', 1)[0] for op in row['operands'].values() if op}
-        if row.get('realization', {}).get('status') == 'realized':
-            systems |= {row['realization'][role]['tensor'].split(':', 1)[0] for role in 'AB'}
-        if len(systems) != 1:
-            problems.append('%s: operands of %d systems' % (name, len(systems)))
+        for field in ('equation', 'index_domains'):
+            if row[field] != rec[field]:
+                problems.append('%s: %s differs from the selection' % (name, field))
+        if row['tier'] != int(rec['tier']):
+            problems.append('%s: tier %s, the selection %s' % (name, row['tier'], rec['tier']))
+        if evidence['calls'] != int(rec['calls']):
+            problems.append('%s: the provenance counts %s calls, the selection %s'
+                            % (name, evidence['calls'], rec['calls']))
+        numbers = row_numbers_of(runtime, row)
+        if numbers is None:
+            problems.append('%s: operands of several systems, or a label without an extent' % name)
             continue
-        base = runtime['systems'][next(iter(systems))]['extents']
-        for field in ('equation', 'index_domains', 'tier'):
-            if row[field] != evidence[field]:
-                problems.append('%s: %s differs from the provenance' % (name, field))
-        try:
-            numbers = derive.row_numbers(row['equation'], row['index_domains'], base)
-        except ValueError as exc:
-            problems.append('%s: %s' % (name, exc))
-            continue
-        wanted = dict(footprint=evidence['footprint_bytes'], peak=evidence['peak_bytes'],
-                      m=evidence['gemm']['m'], n=evidence['gemm']['n'], k=evidence['gemm']['k'],
-                      batch=evidence['gemm']['batch'], a=evidence['operand_bytes']['A'],
-                      b=evidence['operand_bytes']['B'], c=evidence['operand_bytes']['C'])
+        wanted = dict(footprint=int(rec['footprint']), peak=int(rec['peak']), m=int(rec['m']),
+                      n=int(rec['n']), k=int(rec['k']), batch=int(rec['batch']), a=int(rec['a']),
+                      b=int(rec['b']), c=int(rec['c']))
         for key, value in wanted.items():
             if numbers[key] != value:
                 problems.append('%s: %s derived %d, the selection %d'
                                 % (name, key, numbers[key], value))
-        tag = evidence['canonical_call']['site']
+        tags = [site['tag'] for site in evidence['recording']['sites']]
+        kinds, bases = set(), set()
         for role, operand in row['operands'].items():
-            declared = evidence['operands'].get(role)
-            if (operand is None) != (declared is None):
-                problems.append('%s: operand %s is %s in the runtime manifest and %s in the '
-                                'provenance' % (name, role, operand, declared))
-            elif operand is not None:
-                if operand['tensor'] != resolve(declared['tensor'], tag) \
-                        or operand['view'] != declared['view']:
-                    problems.append('%s: operand %s is %s, the provenance %s at %s'
-                                    % (name, role, operand, declared, tag))
-                if operand['tensor'] not in runtime['tensors']:
-                    problems.append('%s: operand %s names %s, which the runtime manifest does not '
-                                    'hold' % (name, role, operand['tensor']))
-        if ('realization' in row) != ('realization' in evidence):
-            problems.append('%s: realization in one artifact only' % name)
-        elif 'realization' in row and row['realization'] != runtime_realization(evidence['realization']):
-            problems.append('%s: the runtime realization is not the provenance\'s' % name)
+            if operand is None:
+                continue
+            if '{site}' in operand['tensor']:
+                problems.append('%s: operand %s is the template %s; the runtime manifest names '
+                                'concrete tensors' % (name, role, operand['tensor']))
+            if operand['tensor'] not in runtime['tensors']:
+                problems.append('%s: operand %s names %s, which the runtime manifest does not '
+                                'hold' % (name, role, operand['tensor']))
+            prov = provenance['tensors'].get(operand['tensor'], {}).get('provenance', {})
+            kinds.add(prov.get('kind'))
+            bases.add(prov.get('basis_kind'))
+        expected_status = ('exact_reference' if tags else
+                           'other_extents_only' if bases == {'other_extents_recording'} else 'none')
+        if evidence['recording']['status'] != expected_status:
+            problems.append('%s: recording status %s, expected %s from the operand tensors'
+                            % (name, evidence['recording']['status'], expected_status))
+        expected_scope = ('measured_reference' if tags and kinds == {'measured_reference'}
+                          else 'declared')
+        if evidence['scope_provenance'] != expected_scope:
+            problems.append('%s: scope_provenance %s, expected %s for recording %s and tensors %s'
+                            % (name, evidence['scope_provenance'], expected_scope,
+                               evidence['recording']['status'], sorted(kinds)))
+        site = evidence['canonical_call'].get('site')
+        if (site is None) != (not tags) or (site is not None and site != tags[0]):
+            problems.append('%s: the canonical call is %s, the recorded sites %s'
+                            % (name, site, tags))
+        registry_row = registry.ROWS[(row['corpus'], row['case'])]
+        if ('realization' in row) != bool(registry_row.get('realization')
+                                          or registry_row.get('plan_only')):
+            problems.append('%s: a realization in the runtime manifest and not in the registry, '
+                            'or the reverse' % name)
     if sorted(runtime['tensors']) != sorted(provenance['tensors']):
         problems.append('the runtime tensors and the provenance tensors are not the same set')
     for tid, tensor in runtime['tensors'].items():
         evidence = provenance['tensors'].get(tid)
         if evidence is None:
             continue
+        extra = sorted(set(evidence) - set(PROVENANCE_TENSOR_KEYS))
+        if extra:
+            problems.append('%s: the provenance tensor carries %s, which the runtime manifest '
+                            'owns or a check recomputes' % (tid, extra))
+        prov = evidence['provenance']
+        spec = registry.TENSORS.get(tid)
         system = tid.split(':', 1)[0]
-        if system != evidence['system'] or system not in runtime['systems']:
-            problems.append('%s: system %s' % (tid, system))
-        base = runtime['systems'].get(system, {}).get('extents', {})
+        if spec is None or system not in runtime['systems']:
+            problems.append('%s: not a tensor of the registry, or of a system the runtime manifest '
+                            'does not hold' % tid)
+            continue
         if 'index_domains' in tensor:
             parts = [part.split(':', 1) for part in tensor['index_domains'].split(',')]
-            if ''.join(label for label, _ in parts) != evidence['labels'] \
-                    or [base.get(domain) for _, domain in parts] != evidence['reference_extents']:
-                problems.append('%s: labels or extents derived from the index domains are not the '
-                                'provenance\'s' % tid)
-        elif tensor['labels'] != evidence['labels'] \
+            if any(len(part) != 2 for part in parts) \
+                    or ''.join(label for label, _ in parts) != spec['labels'] \
+                    or tensor['index_domains'] != spec['domains']:
+                problems.append("%s: labels or index domains are not the registry's" % tid)
+            elif any(runtime['systems'][system]['extents'].get(domain, 0) <= 0 for _, domain in parts):
+                problems.append('%s: a domain has no extent in system %s' % (tid, system))
+        elif spec['domains'] is not None or tensor['labels'] != spec['labels'] \
                 or tensor['extents'] != evidence.get('recorded_shape') \
-                or evidence['reference_extents'] is not None:
-            problems.append('%s: labels or extents are not the recorded shape' % tid)
-        scope = tensor['scope']
-        if any(scope[key] != evidence['scope'][key] for key in RUNTIME_SCOPE_KEYS):
-            problems.append('%s: a generator input differs from the provenance' % tid)
-        if len(scope['abs_quantiles_log2']) != len(levels) \
-                or any(b < a for a, b in zip(scope['abs_quantiles_log2'],
-                                             scope['abs_quantiles_log2'][1:])):
-            problems.append('%s: abs_quantiles_log2 is not a rising table over the contract\'s '
-                            'levels' % tid)
-        if tensor.get('storage_dtype') != evidence.get('storage_dtype'):
-            problems.append('%s: storage dtype differs from the provenance' % tid)
-    mesh = runtime['momentum']
-    if momentum.nk_of(mesh['mesh']) != mesh['nk'] \
-            or momentum.digest(mesh['mesh']) != provenance['momentum'].get('kconserv_sha256') \
-            or list(mesh['mesh']) != provenance['momentum']['mesh']:
-        problems.append('momentum: the mesh, its size and its table digest do not agree')
+                or len(tensor['labels']) != len(tensor['extents']):
+            problems.append("%s: a side file's labels or extents are not its recorded shape" % tid)
+        if set(tensor['scope']) != set(RUNTIME_SCOPE_KEYS):
+            problems.append('%s: the generator inputs are %s, not %s'
+                            % (tid, sorted(tensor['scope']), list(RUNTIME_SCOPE_KEYS)))
+        else:
+            try:
+                ScopeSpec(tensor['scope'])
+            except ValueError as exc:
+                problems.append('%s: %s' % (tid, exc))
+        measured = prov['kind'] == 'measured_reference'
+        dtypes = {source['dtype'] for source in prov.get('recordings', [])} if measured else set()
+        if measured != ('storage_dtype' in tensor) or (measured and dtypes != {tensor['storage_dtype']}):
+            problems.append('%s: storage dtype %s, the recordings %s, the kind %s'
+                            % (tid, tensor.get('storage_dtype'), sorted(dtypes), prov['kind']))
+        if prov['kind'] not in ('measured_reference', 'declared') \
+                or (prov['kind'] == 'declared' and not all(prov.get(key) for key in
+                                                           ('relation', 'limitation', 'confidence'))):
+            problems.append('%s: provenance %s' % (tid, prov))
+        if 'note' in evidence and evidence['note'] != spec['note']:
+            problems.append("%s: the note differs from the registry's" % tid)
+    measured_systems = {tid.split(':', 1)[0] for tid, tensor in provenance['tensors'].items()
+                        if tensor['provenance']['kind'] == 'measured_reference'}
     if sorted(runtime['systems']) != sorted(provenance['systems_recorded']):
         problems.append('the runtime systems and the provenance systems are not the same set')
+    elif any(provenance['systems_recorded'][name] != (name in measured_systems)
+             for name in runtime['systems']):
+        problems.append('systems_recorded is not the systems with a tensor measured at the '
+                        'reference extents')
     if problems:
         raise BuildError('the runtime manifest and the provenance artifact disagree:\n  '
                          + '\n  '.join(problems[:40]))
@@ -1258,7 +1426,9 @@ def main(argv):
         full = build(root)
         runtime_text = text_of(runtime_of(full))
         provenance_text = text_of(provenance_of(full, sha256_text(runtime_text)))
-        check_pair(json.loads(runtime_text), json.loads(provenance_text), runtime_text)
+        runtime, provenance = json.loads(runtime_text), json.loads(provenance_text)
+        check_pair(runtime, provenance, runtime_text)
+        coverage = coverage_of(runtime, provenance, full['anchor_bundle'])
     except BuildError as exc:
         print('build_manifest: %s' % exc, file=sys.stderr)
         return 1
@@ -1269,14 +1439,12 @@ def main(argv):
                 print('%s is not what the recordings and registry build; run build_manifest.py '
                       '--evidence-root DIR to rewrite it' % path.name, file=sys.stderr)
                 return 1
-        coverage = full['coverage']
         print('%s and %s are up to date: %d rows, %d tensors, %d anchor files'
               % (OUT.name, PROVENANCE_OUT.name, coverage['rows'], coverage['tensors'],
                  coverage['anchor_bundle_files']))
         return 0
     OUT.write_text(runtime_text, encoding='utf-8', newline='\n')
     PROVENANCE_OUT.write_text(provenance_text, encoding='utf-8', newline='\n')
-    coverage = full['coverage']
     print('rows: %d; scope provenance %s; recording %s' % (
         coverage['rows'], coverage['rows_by_provenance'], coverage['rows_by_recording']))
     print('tensors: %d; provenance %s; declared by basis %s, by confidence %s' % (

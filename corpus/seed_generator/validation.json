@@ -63,6 +63,7 @@
     "cases": 13,
     "mismatched": [],
     "tables_rebuilt": 7,
+    "tables_not_rebuilt": [],
     "max_table_drift": 0.0
    }
   },
@@ -272,7 +273,8 @@
     "effective_zero_fraction": 0.4931079493807565,
     "realized": 0.4933617283950617,
     "tolerance": 0.0022220110994745023,
-    "table_smallest_quantile": 2.287296922238569e-308,
+    "table_smallest_quantile_log2": -1021.96020956597,
+    "table_smallest_quantile": 2.2872969222385137e-308,
     "smallest_generated": 1.5408160316414867e-154
    }
   },
@@ -362,7 +364,61 @@
      "rows": 70
     },
     "provenance": {
-     "file": "zqcbench_seed_provenance.json"
+     "file": "zqcbench_seed_provenance.json",
+     "bytes": 174613
+    },
+    "coverage": {
+     "rows": 70,
+     "rows_by_provenance": {
+      "declared": 40,
+      "measured_reference": 30
+     },
+     "rows_by_recording": {
+      "exact_reference": 30,
+      "none": 25,
+      "other_extents_only": 15
+     },
+     "tensors": 121,
+     "tensors_by_provenance": {
+      "declared": 42,
+      "measured_reference": 79
+     },
+     "declared_by_basis_kind": {
+      "other_extents_recording": 20,
+      "recorded_side_file": 2,
+      "related_tensor": 20
+     },
+     "declared_by_confidence": {
+      "high": 7,
+      "low": 13,
+      "medium": 22
+     },
+     "anchor_rows": 13,
+     "anchor_rows_with_every_operand_real": 12,
+     "anchor_rows_without_real_operands": [
+      "complex_ri_ghf_gks_corpus/energy.trace"
+     ],
+     "anchor_bundle_files": 37,
+     "anchor_bundle_bytes": 159054256,
+     "anchor_footprint_bytes": 162811456,
+     "rows_by_realization": {
+      "plan_only": 2,
+      "realized": 12
+     },
+     "realized_operand_tensors": 15,
+     "canonical_call_selection": {
+      "lexicographically_smallest_recorded_site_tag": 3,
+      "site_less_holder": 40,
+      "sole_recorded_site": 27
+     },
+     "canonical_call_external_momentum": {
+      "not_applicable": 45,
+      "realization_metadata": 14,
+      "recorded_kptij": 2,
+      "recorded_site_tag": 7,
+      "unknown_fixed_representative": 2
+     },
+     "retired_sites": 3
     },
     "problems": []
    }
@@ -385,10 +441,12 @@
    "metrics": {
     "evidence": "/home/smalloperator/work/ten4all_bench_job/tmp/seed_probe",
     "identical": true,
+    "tables": 121,
     "files": [
      "zqcbench_seed_manifest.json",
      "zqcbench_seed_provenance.json"
-    ]
+    ],
+    "problems": []
    }
   },
   {
@@ -404,7 +462,12 @@
      "im": 2.50468962396952e-16,
      "quantile": 3.572290035725038e-14
     },
-    "grid_note": "the owner tables use a 0.05-step level grid; compared where it meets QLEV"
+    "grid_note": "the owner tables use a 0.05-step level grid; compared where it meets QLEV",
+    "manifest_inputs": {
+     "sources_compared": 62,
+     "mismatches": [],
+     "measured_tensors_without_a_local_recording": 40
+    }
    }
   },
   {

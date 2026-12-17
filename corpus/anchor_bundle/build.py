@@ -15,8 +15,8 @@ against.  It is never read by a run.
     --write-index       rebuild corpus/anchor_bundle/index.json from the registry,
                         the selection and the recordings (through build_manifest's
                         build, so the index and the provenance artifact's anchor
-                        records are one derivation); refused inside the build
-                        unless the recordings reproduce every file's hash
+                        records are one derivation); stopped by the build unless
+                        the recordings reproduce every file's hash
     --check-index       rebuild the index in memory and compare with the file
     --out DIR           write DIR/zqcbench-seed-v1/ (refused inside the repository:
                         the binaries stay out of git)
@@ -28,7 +28,8 @@ first file whose bytes do not hash to the index's value.  A file that already
 exists with other bytes is never overwritten.  bundle.json is the index plus
 the index's own hash; validation.json records that each written file reloads
 to the recorded array (layout changed, values not) and still has the scope
-table the provenance artifact states for its tensor.
+table the builder recomputes from the recordings for its tensor (no artifact
+carries a scope snapshot to compare with).
 """
 
 import hashlib
@@ -49,7 +50,6 @@ from scope import scope_table   # noqa: E402
 
 REPO = HERE.parents[1]
 INDEX = HERE / 'index.json'
-PROVENANCE = SEED / 'zqcbench_seed_provenance.json'
 BUNDLE_SCHEMA = 'zqcbench-anchor-bundle/1'
 
 
@@ -132,15 +132,12 @@ def verify(target, index):
     return 0
 
 
-def build(out, root, index, index_text):
+def build(out, root, index, index_text, tensors):
+    """Write the bundle's files from the recordings; `tensors` are the builder's,
+    whose complete scope tables are recomputed from the same recordings."""
     if inside_repo(out):
         return fail('%s is inside the repository; the bundle is binary evidence and stays out of '
                     'git: pass a directory outside %s' % (out, REPO))
-    if not PROVENANCE.is_file():
-        return fail('%s is missing; run build_manifest.py --evidence-root DIR first'
-                    % PROVENANCE.name)
-    provenance = json.loads(PROVENANCE.read_text(encoding='utf-8'))
-    tensors = provenance['tensors']
     try:
         ev = build_manifest.Recordings(root)
     except build_manifest.BuildError as exc:
@@ -221,7 +218,12 @@ def main(argv):
         print('usage: build.py --write-index --evidence-root DIR | --check-index --evidence-root '
               'DIR | --out DIR --evidence-root DIR | --verify DIR', file=sys.stderr)
         return 2
-    return build(Path(argv[argv.index('--out') + 1]) / index['name'], root, index, index_text)
+    try:
+        tensors = build_manifest.build(root)['tensors']
+    except build_manifest.BuildError as exc:
+        return fail(str(exc))
+    return build(Path(argv[argv.index('--out') + 1]) / index['name'], root, index, index_text,
+                 tensors)
 
 
 if __name__ == '__main__':

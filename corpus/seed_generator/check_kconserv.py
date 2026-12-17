@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check kconserv and the derived row numbers without PySCF: the tables the meshes
 give, pinned by the digests of the tables the package used to store, and every
-row's numbers derived from the runtime manifest against the provenance's.
+row's numbers derived from the runtime manifest against the selection's.
 
 usage: python3 corpus/seed_generator/check_kconserv.py
 
@@ -15,6 +15,7 @@ the three-point cyclic table of ccsd-nk3 and the 2x2x2 table of ccsd-222 and
 t-222 (the last two taken from `kpts_helper.get_kconserv` on the same meshes).
 """
 
+import csv
 import hashlib
 import json
 import sys
@@ -92,25 +93,34 @@ def check_tables():
 
 def check_rows():
     """Every row of the runtime manifest: its numbers derived from its equation, index
-    domains and system extents equal the selection's numbers in the provenance."""
+    domains and system extents equal the selection's (corpus/selection/selection.csv),
+    and the outer call count the provenance keeps is the selection's too."""
     runtime = json.loads((HERE / 'zqcbench_seed_manifest.json').read_text(encoding='utf-8'))
     provenance = json.loads((HERE / 'zqcbench_seed_provenance.json').read_text(encoding='utf-8'))
+    with open(HERE.parent / 'selection' / 'selection.csv', newline='', encoding='utf-8') as handle:
+        selected = {(rec['corpus'], rec['case_id']): rec for rec in csv.DictReader(handle)
+                    if rec['suite'] == 'c64' and rec['selected'] == 'yes'}
+    check(sorted(selected) == sorted((row['corpus'], row['case']) for row in runtime['rows']),
+          'the runtime rows and the selection do not name the same rows')
     rows = 0
     for row in runtime['rows']:
         evidence = provenance['rows']['%s/%s' % (row['corpus'], row['case'])]
+        rec = selected[(row['corpus'], row['case'])]
         systems = {op['tensor'].split(':', 1)[0] for op in row['operands'].values() if op}
         if row.get('realization', {}).get('status') == 'realized':
             systems |= {row['realization'][role]['tensor'].split(':', 1)[0] for role in 'AB'}
         check(len(systems) == 1, '%s: operands of several systems' % row['case'])
         base = runtime['systems'][next(iter(systems))]['extents']
         numbers = derive.row_numbers(row['equation'], row['index_domains'], base)
-        wanted = dict(footprint=evidence['footprint_bytes'], peak=evidence['peak_bytes'],
-                      a=evidence['operand_bytes']['A'], b=evidence['operand_bytes']['B'],
-                      c=evidence['operand_bytes']['C'], m=evidence['gemm']['m'],
-                      n=evidence['gemm']['n'], k=evidence['gemm']['k'], batch=evidence['gemm']['batch'])
+        wanted = dict(footprint=int(rec['footprint']), peak=int(rec['peak']), a=int(rec['a']),
+                      b=int(rec['b']), c=int(rec['c']), m=int(rec['m']), n=int(rec['n']),
+                      k=int(rec['k']), batch=int(rec['batch']))
         for key, value in wanted.items():
             check(numbers[key] == value, '%s: %s derived %d, the selection %d'
                   % (row['case'], key, numbers[key], value))
+        check(evidence['calls'] == int(rec['calls']),
+              '%s: the provenance counts %s calls, the selection %s'
+              % (row['case'], evidence['calls'], rec['calls']))
         rows += 1
     check(rows == 70, '%d rows, not 70' % rows)
     return rows
@@ -126,7 +136,7 @@ def main(argv):
     print('kconserv: %d meshes, %d entries checked against the pinned digests and the group law'
           % (len(PINNED), entries))
     print('row numbers: %d rows derived from equation, domains and extents, equal to the '
-          'selection\'s' % rows)
+          'selection\'s, their outer call counts too' % rows)
     return 0
 
 

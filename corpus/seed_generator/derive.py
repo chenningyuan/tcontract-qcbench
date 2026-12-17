@@ -4,9 +4,10 @@ The selection (corpus/selection/build_selection.py, `cost_row`) computes a
 row's operand bytes, footprint, peak and GEMM sides the same way from the
 row's cases.csv line.  build_manifest.py derives them here from the runtime
 manifest's own fields and refuses to build unless they equal the selection's,
-so the runtime manifest carries none of them; the provenance artifact keeps
-the selection's numbers as evidence, and the harness derives what it reports
-the same way (its `mnk` and footprint) rather than reading them.
+so neither artifact carries them: every check that states a row's numbers
+derives them here from the runtime manifest and compares them with the
+selection (corpus/selection/selection.csv), and the harness derives what it
+reports the same way (its `mnk` and footprint) rather than reading them.
 
 Roles of a label (corpus/selection_rules.md section 3.1): `M` in A and C only,
 `N` in B and C only, `K` in A and B (contracted), `B` in all three (a batch

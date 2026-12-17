@@ -336,6 +336,27 @@ tier-2 rows are, and their statements are checked the same way. Plan 1.4
 (*The seed and scope package for zqcbench*) has the checks and what they do
 not show.
 
+**Delta-only provenance and the record binding (2026-12-17).**
+`zqcbench_seed_provenance.json` is reduced to the evidence the runtime
+manifest does not carry: the policies, the citation, the denormal policy,
+the evidence files and recordings with the systems' recorded flags, the
+reference mesh's lattice and the record check that accepted it, every
+tensor's scope provenance (and a side file's recorded shape), every row's
+entry reason, outer call count, recording sites and status, canonical-call
+choice and outer momentum, retired and unrecorded sites, note and anchor
+record, and the bindings to the runtime manifest (file, schema, SHA-256),
+`generator_contract.json` and `corpus/anchor_bundle/index.json`. The full
+scope tables, the rows' selection numbers and full realizations, the anchor
+index's summary and the derived coverage block are gone: the checks join the
+two artifacts by row and tensor name, derive every number (`derive.py`)
+against the selection and recompute the coverage
+(`build_manifest.coverage_of`) from the pair whenever they report it
+(17,874 → 6,736 lines). The runtime manifest now binds the executable Rule
+2A contract to the record that accepted it (`momentum.record`:
+`call_realizations.json`, its schema and SHA-256) — a run that realizes a
+call may check its record, and nothing else of the evidence is needed to
+run.
+
 ## 4. The counted columns (`macs`, `degree`, `*_exponent`)
 
 All three are derived from the label→domain map, under three rules:

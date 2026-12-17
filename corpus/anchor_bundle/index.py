@@ -10,8 +10,9 @@ stay reproducible next to their recordings.
 This module derives the index from the registry and the recordings, and
 nothing else: `build.py --write-index` writes it to `corpus/anchor_bundle/
 index.json`, `build.py --check-index` rebuilds it and compares, and `build.py
---out DIR` materializes the files outside git from the index, the provenance
-artifact's scope tables and the recordings.  The runtime manifest carries no
+--out DIR` materializes the files outside git from the index and the recordings,
+checking each file against the scope table the builder recomputes from the same
+recordings.  The runtime manifest carries no
 anchor section: a row is an anchor here by the rule below, which is evidence
 about the recording, not a property the generator or a run reads.
 """

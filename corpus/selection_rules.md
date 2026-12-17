@@ -1057,3 +1057,24 @@ multiplicity (`calls`).
   L1 row runs on the seed generator, and the bundle serves only the
   real-versus-seeded statistics. The 121 tensors, 70 rows, canonical sites and
   outer momenta above are unchanged, as is every value of the evidence.
+- **Delta-only provenance and the record binding (2026-12-17).**
+  `zqcbench_seed_provenance.json` keeps only the evidence the runtime
+  manifest does not carry (policies, citation, denormal policy, evidence
+  files and recordings, the systems' recorded flags, the mesh's lattice and
+  the record check that accepted it, each tensor's scope provenance, each
+  row's entry reason, call count, scope provenance, recording sites and
+  status, canonical-call choice and outer momentum, retired and unrecorded
+  sites, note and anchor record) plus the bindings to the runtime manifest
+  (file, schema, SHA-256), `generator_contract.json` and
+  `corpus/anchor_bundle/index.json`; the full scope tables, the rows'
+  selection numbers and full realizations, the anchor index's summary and
+  the derived coverage block are gone (17,874 → 6,736 lines). The checks
+  join the two artifacts by row and tensor name, derive every number with
+  `derive.py` against the selection and recompute the coverage
+  (`build_manifest.coverage_of`) from the pair whenever they report it. The
+  runtime manifest binds the executable Rule 2A contract to its record under
+  `momentum.record` (`call_realizations.json`, its schema and SHA-256): a
+  run that realizes a call may check its record, and nothing else of the
+  evidence is needed to run. Every value of the evidence that remains is
+  unchanged, and the runtime manifest differs only by the added
+  `momentum.record`.

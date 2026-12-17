@@ -49,6 +49,7 @@ recordings the evidence checks are listed as skipped, with the reason.
 
 import collections
 import concurrent.futures
+import functools
 import hashlib
 import json
 import math
@@ -80,10 +81,21 @@ def load(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def full_scopes():
-    """Every tensor's complete scope table, as the provenance artifact keeps it; the
-    runtime manifest carries only the generator's inputs."""
-    return {tid: tensor['scope'] for tid, tensor in load(PROVENANCE)['tensors'].items()}
+@functools.lru_cache(maxsize=None)
+def built(root):
+    """The builder's in-memory record of one evidence root, built once per process:
+    the complete scope tables recomputed from the recordings, the anchor index
+    derivation and everything the two artifacts are written from."""
+    import build_manifest
+    return build_manifest.build(root)
+
+
+def full_scopes(root):
+    """Every tensor's complete scope table, recomputed from the recordings (the
+    builder's in-memory record).  The runtime manifest carries only the generator's
+    inputs and the provenance artifact no snapshot; a check that needs the whole
+    table (elements, rms, maximum, the quantiles) recomputes it here."""
+    return {tid: tensor['scope'] for tid, tensor in built(root)['tensors'].items()}
 
 
 def runtime_extents(runtime, tid):
@@ -204,8 +216,13 @@ def digest(array):
 
 
 # ---------------------------------------------------------------- golden cases --
-def golden_scopes():
-    """Scope tables of the golden cases, built from fixed synthetic samples."""
+def golden_scopes(root=None):
+    """Scope tables of the golden cases, built from fixed synthetic samples.
+
+    `tiny_tail` is the owner's table of x2camf:l_ao, which the builder derives from
+    the DIRAC scope evidence: recomputed here when an evidence root is given, and
+    absent otherwise (the frozen golden file holds it, and the generator is tested
+    against the frozen tables)."""
     tables = {}
     gen = np.random.default_rng(20261128)
     for name, zero, spread, imag in (('wide', 0.2, 6.0, True), ('narrow', 0.0, 0.3, True),
@@ -225,12 +242,12 @@ def golden_scopes():
     tables['sparse_unit'] = dict(scope_table(identity))
     tables['all_zero'] = dict(zero_frac=1.0, im_frac=0.0, exactly_real=False, abs_quantiles=None,
                               abs_quantiles_log2=None)
-    tables['tiny_tail'] = full_scopes()['x2camf:l_ao']
+    if root is not None:
+        tables['tiny_tail'] = full_scopes(root)['x2camf:l_ao']
     return tables
 
 
-def golden_cases():
-    tables = golden_scopes()
+def golden_cases(tables):
     cases = []
 
     def add(name, table, extents, dtype='complex128', layout=None,
@@ -349,9 +366,14 @@ def check_exp2():
     return rel < 4e-15 and exact, dict(max_relative_deviation=rel, exact_at_integers=exact)
 
 
-def check_golden(write):
-    spec = golden_cases()
+def check_golden(write, root=None):
+    tables = golden_scopes(root)
     if write:
+        if 'tiny_tail' not in tables:
+            return False, dict(error='--write-golden needs --evidence-root DIR: the tiny_tail '
+                                     'table is the owner\'s table of x2camf:l_ao, which the '
+                                     'builder recomputes from the DIRAC scope evidence')
+        spec = golden_cases(tables)
         cross = 0
         for case in spec['cases']:
             table = spec['tables'][case['table']]
@@ -380,9 +402,10 @@ def check_golden(write):
     # goes through np.exp and libm, which may differ in the last bit between machines.  The
     # tables must then agree to 1e-12: relative where the entry carries a scale (max_abs, rms
     # and the quantiles), absolute for the fractions and the log2 quantiles.  Either bound is
-    # far below what a generated value could show.
+    # far below what a generated value could show.  The owner's tiny_tail table is rebuilt
+    # only with the evidence; without it, it is the frozen table the cases are tested against.
     drift, tables_rebuilt = 0.0, 0
-    for name, table in golden_scopes().items():
+    for name, table in tables.items():
         want = frozen['tables'][name]
         for key in ('zero_frac', 'im_frac', 'max_abs', 'rms'):
             if key in table or key in want:
@@ -397,9 +420,9 @@ def check_golden(write):
                             np.array(table['abs_quantiles_log2']))
             drift = max(drift, float(np.max(np.abs(mine - theirs))))
         tables_rebuilt += 1
-    return not bad and drift <= 1e-12, dict(cases=len(frozen['cases']), mismatched=bad,
-                                            tables_rebuilt=tables_rebuilt,
-                                            max_table_drift=drift)
+    return not bad and drift <= 1e-12, dict(
+        cases=len(frozen['cases']), mismatched=bad, tables_rebuilt=tables_rebuilt,
+        tables_not_rebuilt=sorted(set(frozen['tables']) - set(tables)), max_table_drift=drift)
 
 
 # ------------------------------------------------------------------ properties --
@@ -518,8 +541,10 @@ def check_dtype_shape():
 
 def check_finite_denormal():
     """Finite values only, and no denormal in either component, real and complex scopes alike."""
+    # The generator reads a table's inputs only (zero_frac, im_frac, exactly_real,
+    # abs_quantiles_log2): the manifest's own inputs of the measured tiny tail.
     tables = {kind: synthetic_table(kind, 40000)[0] for kind in ('wide', 'real', 'flat')}
-    tables['tiny_tail'] = full_scopes()['x2camf:l_ao']
+    tables['tiny_tail'] = load(MANIFEST)['tensors']['x2camf:l_ao']['scope']
     metrics, ok = {}, True
     for name, table in tables.items():
         for dtype in ('complex128', 'float64'):
@@ -668,21 +693,25 @@ def check_scope_fidelity():
 
 
 def check_floor():
-    """The measured AO Cholesky tail stays in the table and becomes zeros in the tensor."""
-    table = full_scopes()['x2camf:l_ao']
+    """The measured AO Cholesky tail stays in the table and becomes zeros in the tensor.
+
+    The table is the manifest's inputs of x2camf:l_ao (the generator reads nothing
+    else); its smallest quantile is read in log2, the form the input takes."""
+    table = load(MANIFEST)['tensors']['x2camf:l_ao']['scope']
     spec = ScopeSpec(table)
     arr = generator.generate('floor:l_ao', (900, 900), table, BASE, chunk_elems=101)
     n = arr.size
     zero = float(np.mean(arr == 0))
     want = scope_module.effective_zero_frac(spec)
     tol = 4 * math.sqrt(want * (1 - want) / n)
-    tail_kept = table['abs_quantiles'][0] < 1e-300 and table['abs_quantiles_log2'][0] < -1000
+    tail_kept = table['abs_quantiles_log2'][0] < -1000
     kept = np.abs(arr[arr != 0])
     ok = (abs(zero - want) <= tol and tail_kept and np.all(arr.imag == 0)
           and not np.any(kept < FLOOR))
     return ok, dict(table_zero_fraction=table['zero_frac'], floor_zero_mass=spec.floor_zero_mass,
                     effective_zero_fraction=want, realized=zero, tolerance=tol,
-                    table_smallest_quantile=table['abs_quantiles'][0],
+                    table_smallest_quantile_log2=table['abs_quantiles_log2'][0],
+                    table_smallest_quantile=2.0 ** table['abs_quantiles_log2'][0],
                     smallest_generated=float(kept.min()))
 
 
@@ -799,16 +828,18 @@ def resolve(template, tag):
     return template.replace('@{site}', '') if tag is None else template.format(site=tag)
 
 
-def check_canonical_call(row, name, problems, manifest):
-    """One row is one call: the active site is canonical and the metadata says so."""
-    sites = row['recording']['sites']
+def check_canonical_call(evidence, name, problems, provenance, realized):
+    """One row is one call: the active site is canonical and the metadata says so.
+    `evidence` is the provenance row; `realized` whether the runtime row carries a
+    Rule 2A realization (the runtime manifest's, not repeated in the evidence)."""
+    sites = evidence['recording']['sites']
     if len(sites) > 1:
         problems.append('%s: %d active recording sites; one row is one call' % (name, len(sites)))
-    call = row.get('canonical_call')
+    call = evidence.get('canonical_call')
     if not isinstance(call, dict):
         problems.append('%s: canonical_call is missing' % name)
         return
-    retired = row.get('retired_sites', [])
+    retired = evidence.get('retired_sites', [])
     tags = [site['tag'] for site in sites] + [entry.get('tag') for entry in retired]
     if len(set(tags)) != len(tags):
         problems.append('%s: duplicate recorded site tags %r' % (name, tags))
@@ -843,105 +874,83 @@ def check_canonical_call(row, name, problems, manifest):
     # route makes the binary.  The rule is the builder's (registry.external_momentum).
     site = sites[0] if sites else None
     if site and site.get('recording'):
-        recording = manifest['recordings']['pyscf'][site['recording']]
+        recording = provenance['recordings']['pyscf'][site['recording']]
         system, kptij = recording['reference_system'], recording.get('kptij')
     else:
         system = kptij = None             # site-less, or a DIRAC site: molecular
     expected = registry.external_momentum(
-        'realization' in row, system, None if site is None else site['tag'], kptij, row['calls'])
+        realized, system, None if site is None else site['tag'], kptij, evidence['calls'])
     if call.get('external_momentum') != expected:
         problems.append('%s: external_momentum %r, expected %r'
                         % (name, call.get('external_momentum'), expected))
 
 
 def check_manifest():
-    """The provenance artifact against the registry's rules, the runtime manifest against
-    the provenance, and the anchor index against both.  The provenance holds the complete
-    rows (operand templates, recording sites) and tensors (full tables, provenance); the
-    runtime manifest holds concrete operand tensors and the generator's inputs only."""
+    """The two artifacts against the registry's rules and each other, joined by row and
+    tensor name.  The provenance holds the evidence (each tensor's scope provenance,
+    each row's recording sites, canonical call and anchor record); the runtime
+    manifest holds the contract (concrete operand tensors, the generator's inputs,
+    the realizations).  build_manifest.check_pair joins them: every runtime row is
+    the selection's row with its numbers derived and equal to the selection's, every
+    operand a concrete tensor whose provenance gives the row its status, the
+    bindings hold, and the coverage recomputed from the pair is the accepted one."""
     import build_manifest
     provenance, runtime = load(PROVENANCE), load(MANIFEST)
     index = load(ANCHOR_INDEX)
-    tensors, rows = provenance['tensors'], list(provenance['rows'].values())
+    tensors, rows = provenance['tensors'], provenance['rows']
     problems = []
     for tid, tensor in tensors.items():
-        try:
-            spec = ScopeSpec(tensor['scope'])
-            prov = tensor['provenance']
-            if prov['kind'] not in ('measured_reference', 'declared'):
-                problems.append('%s: provenance %s' % (tid, prov['kind']))
-            stated = all(prov.get(key) for key in ('relation', 'limitation', 'confidence'))
-            if prov['kind'] == 'declared' and not stated:
-                problems.append('%s: declared without relation, limitation or confidence' % tid)
-            if prov['kind'] == 'declared' and prov['basis_kind'] == 'related_tensor' and not all(
-                    tensors.get(b, {}).get('provenance', {}).get('kind') == 'measured_reference'
-                    for b in prov['basis']):
-                problems.append('%s: basis is not measured' % tid)
-            if tensor['scope']['abs_quantiles'] is not None and not np.allclose(
-                    tensor['scope']['abs_quantiles_log2'],
-                    np.log2(np.array(tensor['scope']['abs_quantiles'])), rtol=0, atol=1e-12):
-                problems.append('%s: abs_quantiles_log2 is not log2 of abs_quantiles' % tid)
-            if tensor['structure'] != ('exactly_real' if spec.exactly_real else 'complex'):
-                problems.append('%s: structure disagrees with the table' % tid)
-        except ValueError as exc:
-            problems.append('%s: %s' % (tid, exc))
-    for row in rows:
+        extra = sorted(set(tensor) - set(build_manifest.PROVENANCE_TENSOR_KEYS))
+        if extra:
+            problems.append('%s: the provenance tensor carries %s, which the runtime manifest '
+                            'owns or a check recomputes' % (tid, extra))
+        prov = tensor['provenance']
+        if prov['kind'] not in ('measured_reference', 'declared'):
+            problems.append('%s: provenance %s' % (tid, prov['kind']))
+        stated = all(prov.get(key) for key in ('relation', 'limitation', 'confidence'))
+        if prov['kind'] == 'declared' and not stated:
+            problems.append('%s: declared without relation, limitation or confidence' % tid)
+        if prov['kind'] == 'declared' and prov['basis_kind'] == 'related_tensor' and not all(
+                tensors.get(b, {}).get('provenance', {}).get('kind') == 'measured_reference'
+                for b in prov['basis']):
+            problems.append('%s: basis is not measured' % tid)
+    if list(rows) != ['%s/%s' % (row['corpus'], row['case']) for row in runtime['rows']]:
+        problems.append('the runtime rows and the provenance rows are not the same rows in the '
+                        'same order')
+    for row in runtime['rows']:
         name = row['corpus'] + '/' + row['case']
-        if row['away_from_reference_extents'] != 'unverified':
+        evidence = rows.get(name)
+        if evidence is None:
+            continue
+        if evidence['away_from_reference_extents'] != 'unverified':
             problems.append('%s: away_from_reference_extents is not "unverified"' % name)
-        check_canonical_call(row, name, problems, provenance)
-        tags = [site['tag'] for site in row['recording']['sites']]
-        kinds, bases = set(), set()
+        check_canonical_call(evidence, name, problems, provenance, 'realization' in row)
         for role, operand in row['operands'].items():
-            if operand is None:
-                continue
-            for tag in tags or [None]:
-                tid = resolve(operand['tensor'], tag)
-                tensor = tensors.get(tid)
-                if tensor is None:
-                    problems.append('%s: %s is undefined' % (name, tid))
-                elif tag is None and '{site}' in operand['tensor'] and not tensor['per_site']:
-                    problems.append('%s: %s is not a per-site family' % (name, tid))
-                else:
-                    kinds.add(tensor['provenance']['kind'])
-                    bases.add(tensor['provenance'].get('basis_kind'))
-        expected_status = ('exact_reference' if tags else
-                           'other_extents_only' if bases == {'other_extents_recording'}
-                           else 'none')
-        if row['recording']['status'] != expected_status:
-            problems.append('%s: recording status %s, expected %s from the operand tensors' % (
-                name, row['recording']['status'], expected_status))
-        measured = row['recording']['status'] == 'exact_reference'
-        expected = 'measured_reference' if measured and kinds == {'measured_reference'} \
-            else 'declared'
-        if row['scope_provenance'] != expected:
-            problems.append('%s: scope_provenance %s for recording %s and tensors %s' % (
-                name, row['scope_provenance'], row['recording']['status'], sorted(kinds)))
-        site = next((entry for entry in row['recording']['sites']
-                     if entry['tag'] == row.get('canonical_call', {}).get('site')), None)
-        if measured and site and not site['recording'] and not site['dirac']:
-            problems.append('%s: recorded site without a recording' % name)
-        if 'unrecorded_sites' in row and row['unrecorded_sites']['scope_provenance'] != 'declared':
+            if operand is not None and '{site}' in operand['tensor']:
+                problems.append('%s: operand %s is the template %s, not a concrete tensor'
+                                % (name, role, operand['tensor']))
+        if 'unrecorded_sites' in evidence and evidence['unrecorded_sites']['scope_provenance'] != 'declared':
             problems.append('%s: unrecorded sites are not declared' % name)
-    # The runtime manifest is the provenance's minimized view: concrete operands, the
-    # generator's inputs, every row's numbers derived (build_manifest.check_pair).
+    # The two artifacts against each other and the selection: the join, the derived
+    # numbers, the bindings and the recomputed coverage (build_manifest.check_pair).
     try:
         build_manifest.check_pair(runtime, provenance, MANIFEST.read_text(encoding='utf-8'))
     except build_manifest.BuildError as exc:
         problems.append(str(exc))
-    count = {kind: sum(row['scope_provenance'] == kind for row in rows)
+    count = {kind: sum(row['scope_provenance'] == kind for row in rows.values())
              for kind in ('measured_reference', 'declared')}
-    anchors = [row for row in rows if row['anchor']['eligible']]
-    recorded = dict(collections.Counter(row['recording']['status'] for row in rows))
-    coverage = provenance['coverage']
-    if coverage['rows_by_recording'] != recorded:
-        problems.append('coverage.rows_by_recording %s, counted %s' % (
-            coverage['rows_by_recording'], recorded))
+    anchors = [row for row in rows.values() if row['anchor']['eligible']]
+    recorded = dict(collections.Counter(row['recording']['status'] for row in rows.values()))
     # The 14 periodic CCSD(T) rows are known from the pre-Rule-2A 2x2x1 recording of their
     # binaries; inventory.py, which matches by equation string, calls them unrecorded.
-    other = dict(collections.Counter(row['corpus'] for row in rows
+    other = dict(collections.Counter(name.split('/')[0] for name, row in rows.items()
                                      if row['recording']['status'] == 'other_extents_only'))
     summary = provenance['anchor_bundle']
+    try:
+        coverage = build_manifest.coverage_of(runtime, provenance, index)
+    except (KeyError, ValueError, TypeError) as exc:
+        problems.append('coverage: %r' % exc)
+        coverage = {}
     ok = not problems and len(rows) == 70 and count == {'measured_reference': 30, 'declared': 40} \
         and recorded == {'exact_reference': 30, 'none': 25, 'other_extents_only': 15} \
         and other == {'pbc_rccsd_corpus': 11, 'pbc_rccsd_t_corpus': 3,
@@ -950,12 +959,12 @@ def check_manifest():
         and len(tensors) == 121 and len(runtime['tensors']) == 121 \
         and len(runtime['rows']) == 70 \
         and len(index['files']) == 37 and index['total_bytes'] == 159054256 \
-        and summary['files'] == 37 and summary['total_bytes'] == 159054256 \
         and summary['index_sha256'] == sha256_file(ANCHOR_INDEX) \
-        and coverage['canonical_call_selection'] == {
+        and summary['schema'] == index['schema'] \
+        and coverage.get('canonical_call_selection') == {
             'site_less_holder': 40, 'sole_recorded_site': 27,
             'lexicographically_smallest_recorded_site_tag': 3} \
-        and coverage['retired_sites'] == 3
+        and coverage.get('retired_sites') == 3
     return ok, dict(rows=len(rows), rows_by_provenance=count, rows_by_recording=recorded,
                     other_extents_only_by_corpus=other, tensors=len(tensors),
                     anchors=len(anchors),
@@ -964,8 +973,8 @@ def check_manifest():
                     anchor_index=dict(files=len(index['files']), bytes=index['total_bytes']),
                     runtime_manifest=dict(file=MANIFEST.name, tensors=len(runtime['tensors']),
                                           rows=len(runtime['rows'])),
-                    provenance=dict(file=PROVENANCE.name),
-                    problems=problems[:10])
+                    provenance=dict(file=PROVENANCE.name, bytes=PROVENANCE.stat().st_size),
+                    coverage=coverage, problems=problems[:10])
 
 
 def check_manifest_scope_fidelity():
@@ -1002,8 +1011,12 @@ def evidence_root(argv):
 
 
 def check_manifest_rebuilds(root):
+    """The committed artifacts are what the recordings and the registry build, and the
+    builder's complete tables, recomputed from the recordings, are tables: the log2
+    quantiles are the quantiles', the structure follows the table, and the runtime
+    inputs are the table's own."""
     import build_manifest
-    full = build_manifest.build(root)
+    full = built(root)
     runtime_text = build_manifest.text_of(build_manifest.runtime_of(full))
     provenance_text = build_manifest.text_of(build_manifest.provenance_of(
         full, build_manifest.sha256_text(runtime_text)))
@@ -1011,15 +1024,39 @@ def check_manifest_rebuilds(root):
                               runtime_text)
     same = (runtime_text == MANIFEST.read_text(encoding='utf-8')
             and provenance_text == PROVENANCE.read_text(encoding='utf-8'))
-    return same, dict(evidence=root, identical=same,
-                      files=[MANIFEST.name, PROVENANCE.name])
+    runtime = json.loads(runtime_text)
+    problems = []
+    for tid, tensor in full['tensors'].items():
+        table = tensor['scope']
+        if table['abs_quantiles'] is not None and not np.allclose(
+                table['abs_quantiles_log2'], np.log2(np.array(table['abs_quantiles'])),
+                rtol=0, atol=1e-12):
+            problems.append('%s: abs_quantiles_log2 is not log2 of abs_quantiles' % tid)
+        if tensor['structure'] != ('exactly_real' if table['exactly_real'] else 'complex'):
+            problems.append('%s: structure disagrees with the table' % tid)
+        if runtime['tensors'][tid]['scope'] != {key: table[key]
+                                                for key in build_manifest.RUNTIME_SCOPE_KEYS}:
+            problems.append("%s: the runtime inputs are not the table's" % tid)
+    return same and not problems, dict(evidence=root, identical=same, tables=len(full['tensors']),
+                                       files=[MANIFEST.name, PROVENANCE.name],
+                                       problems=problems[:10])
 
 
 def check_owner_tables(root):
+    """The owner's scope tables are what scope_table() recomputes from the recordings,
+    and the runtime manifest's generator inputs are those tables' inputs.
+
+    The owner systems' scope.json tables are compared with scope_table() run here on
+    the same files.  Then every tensor the provenance records as measured from one
+    of those files (by content hash) has its runtime inputs -- zero_frac, im_frac,
+    exactly_real, abs_quantiles_log2 -- compared with the table recomputed from the
+    recording: the manifest's inputs are the recordings', checked without the builder."""
+    import build_manifest
     owner_systems = ['gdfhf@diamond333', 'ao2mo@diamond333', 'bse@diamond333', 'gw@diamond333']
     worst = dict(zero=0.0, max=0.0, rms=0.0, im=0.0, quantile=0.0)
     files = levels = 0
     shared = [(i, q) for i in range(21) for q in QLEV if abs(i / 20 - q) < 1e-12]
+    recomputed = {}
     for system in owner_systems:
         with open(Path(root) / 'data' / system / 'scope.json') as handle:
             owner = json.load(handle)
@@ -1030,6 +1067,7 @@ def check_owner_tables(root):
             dtype = np.complex128 if path.stat().st_size == 16 * count else np.float64
             arr = np.memmap(path, dtype=dtype, mode='r', shape=shape, order='F')
             mine = scope_table(arr)
+            recomputed[sha256_file(path)] = (key, mine)
             rel = lambda a, b: abs(a - b) / max(abs(a), abs(b), 1e-300)   # noqa: E731
             worst['zero'] = max(worst['zero'], abs(mine['zero_frac'] - table['zero_frac']))
             worst['max'] = max(worst['max'], rel(mine['max_abs'], table['max']))
@@ -1043,10 +1081,30 @@ def check_owner_tables(root):
                     worst['quantile'] = max(worst['quantile'], abs(got - theirs) / theirs)
                     levels += 1
     near = max(worst['max'], worst['rms'], worst['im'])
-    ok = worst['zero'] == 0 and near < 1e-13 and worst['quantile'] < 1e-12
+    # The manifest's inputs against the tables recomputed from the recordings.
+    runtime, provenance = load(MANIFEST), load(PROVENANCE)
+    compared, mismatched, unowned = 0, [], []
+    for tid, tensor in provenance['tensors'].items():
+        prov = tensor['provenance']
+        if prov['kind'] != 'measured_reference':
+            continue
+        sources = [recomputed[source['sha256']] for source in prov['recordings']
+                   if source.get('sha256') in recomputed]
+        if not sources:
+            unowned.append(tid)
+            continue
+        want = runtime['tensors'][tid]['scope']
+        for key, mine in sources:
+            compared += 1
+            if any(want[k] != mine[k] for k in build_manifest.RUNTIME_SCOPE_KEYS):
+                mismatched.append('%s (%s)' % (tid, key))
+    ok = (worst['zero'] == 0 and near < 1e-13 and worst['quantile'] < 1e-12
+          and not mismatched and compared > 0)
     return ok, dict(files=files, quantile_levels_compared=levels, worst_relative_deviation=worst,
                     grid_note='the owner tables use a 0.05-step level grid; compared where it '
-                              'meets QLEV')
+                              'meets QLEV',
+                    manifest_inputs=dict(sources_compared=compared, mismatches=mismatched,
+                                         measured_tensors_without_a_local_recording=len(unowned)))
 
 
 def empirical(sorted_values, cuts):
@@ -1080,7 +1138,11 @@ def check_real_vs_seeded(root):
     """
     import build_manifest
     ev = build_manifest.Recordings(root)
-    index, scopes = load(ANCHOR_INDEX), full_scopes()
+    # The tensor's own manifest inputs are the generator's table: the runtime scope
+    # (zero_frac, im_frac, exactly_real, abs_quantiles_log2), recomputed from the
+    # recordings by the builder and checked against them by scope_tables_match_owner_tables.
+    index = load(ANCHOR_INDEX)
+    scopes = {tid: tensor['scope'] for tid, tensor in load(MANIFEST)['tensors'].items()}
     metrics, failures, arrays = [], [], {}
     for entry in index['files']:
         size = int(np.prod(entry['shape'], dtype=np.int64)) if entry['shape'] else 1
@@ -1235,9 +1297,10 @@ def main(argv):
     verify.run('numpy_philox_matches_reference', check_numpy_philox)
     verify.run('tensor_key_derivation', check_tensor_key)
     verify.run('exp2_without_libm', check_exp2)
+    root = evidence_root(argv)
     verify.run('golden_fixture' +
                ('_written_and_cross_validated' if '--write-golden' in argv else ''),
-               lambda: check_golden('--write-golden' in argv))
+               lambda: check_golden('--write-golden' in argv, root))
     verify.run('repeatability_chunks_layouts_threads_process', check_repeatability)
     verify.run('dtype_and_realized_shape', check_dtype_shape)
     verify.run('phase_model_modulus_and_imaginary_norm', check_phase_model)
@@ -1249,7 +1312,6 @@ def main(argv):
     verify.run('alias_reuse', check_alias)
     verify.run('manifest_consistency', check_manifest)
     verify.run('scope_fidelity_on_manifest_tensors', check_manifest_scope_fidelity)
-    root = evidence_root(argv)
     if root:
         verify.run('manifest_rebuilds_from_recordings', lambda: check_manifest_rebuilds(root))
         verify.run('scope_tables_match_owner_tables', lambda: check_owner_tables(root))
