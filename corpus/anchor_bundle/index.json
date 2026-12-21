@@ -1,0 +1,744 @@
+{
+ "schema": "zqcbench-anchor-bundle-index/1",
+ "name": "zqcbench-seed-v1",
+ "rule": "footprint A+B+C <= 64 MiB at the reference extents",
+ "layout": "C (row-major, label order), little-endian; .c128 complex128, .f64 float64",
+ "outside_git": true,
+ "historical_source": {
+  "manifest": "zqcbench_seed_manifest.json",
+  "schema": "zqcbench-seed-manifest/1",
+  "corpus_commit": "576d0783fa351fb7ea7a4fc6e3b8ac665b23d1fd",
+  "manifest_sha256": "40004c98a54ab9915883dac759c8104b0fb7b160f7837b014f3e82907c9820ae"
+ },
+ "files": [
+  {
+   "row": "pbc_r_ri_gdf_hf_corpus/exchange.matrix",
+   "site": "k0",
+   "role": "A",
+   "tensor": "periodic:p_iu@k0",
+   "recording": "gdfhf@diamond333.005",
+   "recorded_role": "A",
+   "view": null,
+   "file": "pbc_r_ri_gdf_hf_corpus__exchange.matrix__k0__A.c128",
+   "shape": [
+    27,
+    168,
+    4,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 16837632,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "e8c93333df8e79cc2998ab36a77f811d8f026473702fe7e7068f1ab34af64401",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gdf_hf_corpus/exchange.matrix",
+   "site": "k0",
+   "role": "B",
+   "tensor": "periodic:p_iu@k0",
+   "recording": "gdfhf@diamond333.005",
+   "recorded_role": "B",
+   "view": "conj",
+   "file": "pbc_r_ri_gdf_hf_corpus__exchange.matrix__k0__B.c128",
+   "shape": [
+    27,
+    168,
+    4,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 16837632,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "e8c93333df8e79cc2998ab36a77f811d8f026473702fe7e7068f1ab34af64401",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gdf_hf_corpus/exchange.matrix",
+   "site": "k0",
+   "role": "C",
+   "tensor": "periodic:k_matrix@k0",
+   "recording": "gdfhf@diamond333.005",
+   "recorded_role": "C",
+   "view": null,
+   "file": "pbc_r_ri_gdf_hf_corpus__exchange.matrix__k0__C.c128",
+   "shape": [
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 53824,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "0bee2c90255aa1bd33a3d794afe74d76070e5ff5e080effce759d264c28c5c4e",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gdf_hf_corpus/energy.coulomb",
+   "site": "",
+   "role": "A",
+   "tensor": "periodic:density_r",
+   "recording": "gdfhf@diamond333.009",
+   "recorded_role": "A",
+   "view": null,
+   "file": "pbc_r_ri_gdf_hf_corpus__energy.coulomb__call__A.c128",
+   "shape": [
+    27,
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 1453248,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "670794a8e1be92ccc1f17ccda1c81f1555109a8ad3affbe34378e6c2f069c1ee",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gdf_hf_corpus/energy.coulomb",
+   "site": "",
+   "role": "B",
+   "tensor": "periodic:j_matrix",
+   "recording": "gdfhf@diamond333.009",
+   "recorded_role": "B",
+   "view": null,
+   "file": "pbc_r_ri_gdf_hf_corpus__energy.coulomb__call__B.c128",
+   "shape": [
+    27,
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 1453248,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "b6b69d641920bfe3fede94ea1efaa34cf91aa7b5e5fccda4b93bc694ab6fc15f",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gdf_hf_corpus/energy.coulomb",
+   "site": "",
+   "role": "C",
+   "tensor": null,
+   "recording": "gdfhf@diamond333.009",
+   "recorded_role": "C",
+   "view": null,
+   "file": "pbc_r_ri_gdf_hf_corpus__energy.coulomb__call__C.c128",
+   "shape": [
+    1
+   ],
+   "dtype": "complex128",
+   "bytes": 16,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "a3f866f804bb3018a23624956391ebc91f8e770cf846796573c64985bb6a00e4",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vir_left",
+   "site": "k0-1",
+   "role": "A",
+   "tensor": "periodic:p3c",
+   "recording": "ao2mo@diamond333.002",
+   "recorded_role": "A",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vir_left__k0-1__A.c128",
+   "shape": [
+    168,
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 9042432,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "f99320a22ea6154446d85d6a5ca94ceba1a270831f8db7002390b648a340f1b9",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vir_left",
+   "site": "k0-1",
+   "role": "B",
+   "tensor": "periodic:c_vir@k0",
+   "recording": "ao2mo@diamond333.002",
+   "recorded_role": "B",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vir_left__k0-1__B.c128",
+   "shape": [
+    58,
+    54
+   ],
+   "dtype": "complex128",
+   "bytes": 50112,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "9d45f342caa27af59a53130ed2d4dd0d97cceae8168c360b5a1a0e841be22ced",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vir_left",
+   "site": "k0-1",
+   "role": "C",
+   "tensor": "periodic:p_an",
+   "recording": "ao2mo@diamond333.002",
+   "recorded_role": "C",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vir_left__k0-1__C.c128",
+   "shape": [
+    168,
+    54,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 8418816,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "abd4d3faf0f9b483f136263a70438d459cbf234676156442cda57ebba114e6f0",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vv_right",
+   "site": "k0-1",
+   "role": "A",
+   "tensor": "periodic:p_an",
+   "recording": "ao2mo@diamond333.006",
+   "recorded_role": "A",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vv_right__k0-1__A.c128",
+   "shape": [
+    168,
+    54,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 8418816,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "abd4d3faf0f9b483f136263a70438d459cbf234676156442cda57ebba114e6f0",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vv_right",
+   "site": "k0-1",
+   "role": "B",
+   "tensor": "periodic:c_vir@k1",
+   "recording": "ao2mo@diamond333.006",
+   "recorded_role": "B",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vv_right__k0-1__B.c128",
+   "shape": [
+    58,
+    54
+   ],
+   "dtype": "complex128",
+   "bytes": 50112,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "95ac980862b96f87e0ff3e4c22296ae41a4588f1f2f18604276960d4e5c30dd2",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vv_right",
+   "site": "k0-1",
+   "role": "C",
+   "tensor": "periodic:mo3c_vv",
+   "recording": "ao2mo@diamond333.006",
+   "recorded_role": "C",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vv_right__k0-1__C.c128",
+   "shape": [
+    168,
+    54,
+    54
+   ],
+   "dtype": "complex128",
+   "bytes": 7838208,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "d3fc8600e13fdb4ddfebf7e1296ab728ed9d302f86b52d8b70d88ca6dc10413b",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_occ_left",
+   "site": "k0-1",
+   "role": "A",
+   "tensor": "periodic:p3c",
+   "recording": "ao2mo@diamond333.001",
+   "recorded_role": "A",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_occ_left__k0-1__A.c128",
+   "shape": [
+    168,
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 9042432,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "f99320a22ea6154446d85d6a5ca94ceba1a270831f8db7002390b648a340f1b9",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_occ_left",
+   "site": "k0-1",
+   "role": "B",
+   "tensor": "periodic:c_occ@k0",
+   "recording": "ao2mo@diamond333.001",
+   "recorded_role": "B",
+   "view": "conj",
+   "file": "cd_ri_ao2mo_corpus__df.mo_occ_left__k0-1__B.c128",
+   "shape": [
+    58,
+    4
+   ],
+   "dtype": "complex128",
+   "bytes": 3712,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "973e44d914f449ca74238ed893d7a5521f74edc5ee7d1a1a5f03434475403780",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_occ_left",
+   "site": "k0-1",
+   "role": "C",
+   "tensor": "periodic:p_in",
+   "recording": "ao2mo@diamond333.001",
+   "recorded_role": "C",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_occ_left__k0-1__C.c128",
+   "shape": [
+    168,
+    4,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 623616,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "0485a37b29245cebd47e00645fa3ebe9f9a5da410702e06a594fb71749283b61",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vo_right",
+   "site": "k0-1",
+   "role": "A",
+   "tensor": "periodic:p_an",
+   "recording": "ao2mo@diamond333.005",
+   "recorded_role": "A",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vo_right__k0-1__A.c128",
+   "shape": [
+    168,
+    54,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 8418816,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "abd4d3faf0f9b483f136263a70438d459cbf234676156442cda57ebba114e6f0",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vo_right",
+   "site": "k0-1",
+   "role": "B",
+   "tensor": "periodic:c_occ@k1",
+   "recording": "ao2mo@diamond333.005",
+   "recorded_role": "B",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vo_right__k0-1__B.c128",
+   "shape": [
+    58,
+    4
+   ],
+   "dtype": "complex128",
+   "bytes": 3712,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "805fb507b4f8912fca8aefd3cbc917d2c6c4601e889d6e777e2ca6675d2f489e",
+   "derived": null
+  },
+  {
+   "row": "cd_ri_ao2mo_corpus/df.mo_vo_right",
+   "site": "k0-1",
+   "role": "C",
+   "tensor": "periodic:p_ai",
+   "recording": "ao2mo@diamond333.005",
+   "recorded_role": "C",
+   "view": null,
+   "file": "cd_ri_ao2mo_corpus__df.mo_vo_right__k0-1__C.c128",
+   "shape": [
+    168,
+    54,
+    4
+   ],
+   "dtype": "complex128",
+   "bytes": 580608,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "1f94e5d980107daf5a2cf643e8dbb3e124035b99034354532a7ea4f9f113e16d",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/response.static",
+   "site": "call001",
+   "role": "A",
+   "tensor": "periodic:mo3c_ov@call001",
+   "recording": "bse@diamond333.001",
+   "recorded_role": "A",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__response.static__call001__A.c128",
+   "shape": [
+    27,
+    168,
+    4,
+    54
+   ],
+   "dtype": "complex128",
+   "bytes": 15676416,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "fe088b4b346c7ce62998f6acc890ee7186684c631de3c0d4c2a899146c91779e",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/response.static",
+   "site": "call001",
+   "role": "B",
+   "tensor": "periodic:mo3c_vo@call001",
+   "recording": "bse@diamond333.001",
+   "recorded_role": "B",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__response.static__call001__B.c128",
+   "shape": [
+    27,
+    168,
+    54,
+    4
+   ],
+   "dtype": "complex128",
+   "bytes": 15676416,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "a10c667ecd910fd82330e4f4b4ed146ab4e1882025e8d764433f77d7628bfd93",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/response.static",
+   "site": "call001",
+   "role": "C",
+   "tensor": "periodic:polarizability@call001",
+   "recording": "bse@diamond333.001",
+   "recorded_role": "C",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__response.static__call001__C.c128",
+   "shape": [
+    168,
+    168
+   ],
+   "dtype": "complex128",
+   "bytes": 451584,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "42e042eae4764807ce4a9140881a4276ed8d2c690fe87c293360d098ad5b5f93",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/bse.screened",
+   "site": "k0-1",
+   "role": "A",
+   "tensor": "periodic:bse_oo_factor@k0-1",
+   "recording": "bse@diamond333.010",
+   "recorded_role": "A",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__bse.screened__k0-1__A.c128",
+   "shape": [
+    168,
+    4,
+    4
+   ],
+   "dtype": "complex128",
+   "bytes": 43008,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "c9d0317c4d660b87882e4eb0d25913f9f21d5ba22739f01eff225f3d67687799",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/bse.screened",
+   "site": "k0-1",
+   "role": "B",
+   "tensor": "periodic:mo3c_vv",
+   "recording": "bse@diamond333.010",
+   "recorded_role": "B",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__bse.screened__k0-1__B.c128",
+   "shape": [
+    168,
+    54,
+    54
+   ],
+   "dtype": "complex128",
+   "bytes": 7838208,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "d3fc8600e13fdb4ddfebf7e1296ab728ed9d302f86b52d8b70d88ca6dc10413b",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/bse.screened",
+   "site": "k0-1",
+   "role": "C",
+   "tensor": "periodic:bse_screened_c@k0-1",
+   "recording": "bse@diamond333.010",
+   "recorded_role": "C",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__bse.screened__k0-1__C.c128",
+   "shape": [
+    4,
+    4,
+    54,
+    54
+   ],
+   "dtype": "complex128",
+   "bytes": 746496,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "0b9c6e45f7081c3a10a8254e5b4bd853df7ecf08c9d5555a9940eefc222b272d",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/screened.left",
+   "site": "k0",
+   "role": "A",
+   "tensor": "periodic:epsilon_inv@k0",
+   "recording": "bse@diamond333.003",
+   "recorded_role": "A",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__screened.left__k0__A.c128",
+   "shape": [
+    168,
+    168
+   ],
+   "dtype": "complex128",
+   "bytes": 451584,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "6fa1c01c69d7b7bb2cbc43484561b96c9e8727593f2b26dd3eaffe495288c016",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/screened.left",
+   "site": "k0",
+   "role": "B",
+   "tensor": "periodic:identity_metric",
+   "recording": "bse@diamond333.003",
+   "recorded_role": "B",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__screened.left__k0__B.c128",
+   "shape": [
+    168,
+    168
+   ],
+   "dtype": "complex128",
+   "bytes": 451584,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_bse_corpus/screened.left",
+   "site": "k0",
+   "role": "C",
+   "tensor": "periodic:epsilon_inv@k0",
+   "recording": "bse@diamond333.003",
+   "recorded_role": "C",
+   "view": null,
+   "file": "pbc_r_ri_bse_corpus__screened.left__k0__C.c128",
+   "shape": [
+    168,
+    168
+   ],
+   "dtype": "complex128",
+   "bytes": 451584,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "6fa1c01c69d7b7bb2cbc43484561b96c9e8727593f2b26dd3eaffe495288c016",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gw_corpus/sigma.contract",
+   "site": "call001",
+   "role": "A",
+   "tensor": "periodic:gw_sigma_a@sigma.contract",
+   "recording": "gw@diamond333.004",
+   "recorded_role": "A",
+   "view": null,
+   "file": "pbc_r_ri_gw_corpus__sigma.contract__call001__A.c128",
+   "shape": [
+    58,
+    58,
+    168
+   ],
+   "dtype": "complex128",
+   "bytes": 9042432,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "898e4b36394a9723ce27aa0b4fc5f598307fc574df5416a7c867ab71f1ddd5d7",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gw_corpus/sigma.contract",
+   "site": "call001",
+   "role": "B",
+   "tensor": "periodic:gw_sigma_b@sigma.contract",
+   "recording": "gw@diamond333.004",
+   "recorded_role": "B",
+   "view": null,
+   "file": "pbc_r_ri_gw_corpus__sigma.contract__call001__B.c128",
+   "shape": [
+    58,
+    168,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 9042432,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "e60b09d8bcd822b50a7c98cf4cc598284125be22e90726e01253c84a1b5959b7",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gw_corpus/sigma.contract",
+   "site": "call001",
+   "role": "C",
+   "tensor": "periodic:gw_mnl@sigma.contract",
+   "recording": "gw@diamond333.004",
+   "recorded_role": "C",
+   "view": null,
+   "file": "pbc_r_ri_gw_corpus__sigma.contract__call001__C.c128",
+   "shape": [
+    58,
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 3121792,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "4fd7fd33c1bbbd6f3e3a34c352da35c8e4a81dfbb390024e59d203fda04c42c1",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gw_corpus/sigma.green",
+   "site": "call001",
+   "role": "A",
+   "tensor": "periodic:gw_mnl@sigma.green",
+   "recording": "gw@diamond333.005",
+   "recorded_role": "A",
+   "view": null,
+   "file": "pbc_r_ri_gw_corpus__sigma.green__call001__A.c128",
+   "shape": [
+    58,
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 3121792,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "15f5f0e9f88c293e38e1deb96604c3a62b45d17836c566eb07db867a0a5c25bf",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gw_corpus/sigma.green",
+   "site": "call001",
+   "role": "B",
+   "tensor": "periodic:gw_m",
+   "recording": "gw@diamond333.005",
+   "recorded_role": "B",
+   "view": null,
+   "file": "pbc_r_ri_gw_corpus__sigma.green__call001__B.c128",
+   "shape": [
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 928,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "9de43e22796bc60dcf13657277c17b3f712b97023572d84deb98e53b2668cd10",
+   "derived": null
+  },
+  {
+   "row": "pbc_r_ri_gw_corpus/sigma.green",
+   "site": "call001",
+   "role": "C",
+   "tensor": "periodic:gw_green_nl@call001",
+   "recording": "gw@diamond333.005",
+   "recorded_role": "C",
+   "view": null,
+   "file": "pbc_r_ri_gw_corpus__sigma.green__call001__C.c128",
+   "shape": [
+    58,
+    58
+   ],
+   "dtype": "complex128",
+   "bytes": 53824,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "fcfd90c61db4506a7019de56a1e95c41f1e08ecabb3115dae0bc18eb73e67b25",
+   "derived": null
+  },
+  {
+   "row": "complex_ri_ghf_gks_corpus/coulomb.metric",
+   "site": "",
+   "role": "A",
+   "tensor": "ghf:v_inv",
+   "recording": "ghf_ri@c2h3br.003",
+   "recorded_role": "A",
+   "view": null,
+   "file": "complex_ri_ghf_gks_corpus__coulomb.metric__call__A.f64",
+   "shape": [
+    470,
+    470
+   ],
+   "dtype": "float64",
+   "bytes": 1767200,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "b63f22d390882f8fedaa0c08b64af79e49b98d0f92ad752f413539d0acf2e244",
+   "derived": null
+  },
+  {
+   "row": "complex_ri_ghf_gks_corpus/coulomb.metric",
+   "site": "",
+   "role": "B",
+   "tensor": "ghf:aux_density",
+   "recording": "ghf_ri@c2h3br.003",
+   "recorded_role": "B",
+   "view": null,
+   "file": "complex_ri_ghf_gks_corpus__coulomb.metric__call__B.f64",
+   "shape": [
+    470
+   ],
+   "dtype": "float64",
+   "bytes": 3760,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "13b79681b21c2e35b3c81bc27c2ce44638fb2b2d473c29b1962837d404537d53",
+   "derived": null
+  },
+  {
+   "row": "complex_ri_ghf_gks_corpus/coulomb.metric",
+   "site": "",
+   "role": "C",
+   "tensor": "ghf:coulomb_weights",
+   "recording": "ghf_ri@c2h3br.003",
+   "recorded_role": "C",
+   "view": null,
+   "file": "complex_ri_ghf_gks_corpus__coulomb.metric__call__C.f64",
+   "shape": [
+    470
+   ],
+   "dtype": "float64",
+   "bytes": 3760,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "12f33ad932b25f4c25f363e344d7c7f699610f1777a7483dcb45a61a3359d299",
+   "derived": null
+  },
+  {
+   "row": "complex_ri_ghf_gks_corpus/energy.trace",
+   "site": "",
+   "role": "B",
+   "tensor": "ghf:density",
+   "recording": "ghf_ri@c2h3br.001",
+   "recorded_role": "C",
+   "view": "conj",
+   "file": "complex_ri_ghf_gks_corpus__energy.trace__call__B.c128",
+   "shape": [
+    352,
+    352
+   ],
+   "dtype": "complex128",
+   "bytes": 1982464,
+   "layout": "C (row-major, label order), little-endian",
+   "sha256": "d09dd1031d9c72d64745de6f35246cf7f8d64ac43fedc2f2b2389f6a139cfcc8",
+   "derived": "recorded as the output of ghf_ri@c2h3br.001"
+  }
+ ],
+ "total_bytes": 159054256,
+ "rows_without_real_operands": [
+  "complex_ri_ghf_gks_corpus/energy.trace"
+ ]
+}

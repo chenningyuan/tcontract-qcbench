@@ -43,13 +43,20 @@ platforms, which would make the "same" seed differ between engines.
 
 import hashlib
 import math
+import sys
+from pathlib import Path
 
 import numpy as np
 
-STREAM_LABEL = 'zqcbench-seed/1'
-PHILOX_M = (0xD2E7470EE14C6C93, 0xCA5A826395121157)
-PHILOX_W = (0x9E3779B97F4A7C15, 0xBB67AE8584CAA73B)
-PHILOX_ROUNDS = 10
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from contract import CONTRACT_DATA   # noqa: E402  (the one owner of the constants)
+
+# The stream label and the Philox constants are the contract's
+# (generator_contract.json), read here and by the Rust port from the same bytes.
+STREAM_LABEL = CONTRACT_DATA['generator']['stream_label']
+PHILOX_M = tuple(int(x, 16) for x in CONTRACT_DATA['generator']['philox']['multipliers'])
+PHILOX_W = tuple(int(x, 16) for x in CONTRACT_DATA['generator']['philox']['weyl'])
+PHILOX_ROUNDS = int(CONTRACT_DATA['generator']['philox']['rounds'])
 
 _U64 = np.uint64
 _MASK32 = _U64(0xFFFFFFFF)

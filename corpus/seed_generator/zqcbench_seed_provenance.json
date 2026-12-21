@@ -1,0 +1,6736 @@
+{
+ "schema": "zqcbench-seed-provenance/1",
+ "runtime_manifest": {
+  "file": "zqcbench_seed_manifest.json",
+  "schema": "zqcbench-seed-manifest/2",
+  "sha256": "f8d3538622a9fdb21a5e921b91061a57b71057dfee955de7b7acb271312e5d34"
+ },
+ "generator_contract": {
+  "file": "generator_contract.json",
+  "schema": "zqcbench-generator-contract/1",
+  "sha256": "3d9d861ff65fc62e5d4c5dbe1d04b46b7addb873165b821f4abd97b7c34caa8d"
+ },
+ "policies": {
+  "seeded_values_valid_for": [
+   "every L1 row",
+   "every L2 row"
+  ],
+  "same_generator_for_L1_and_L2": "L1 passes the reference extents of this manifest, L2 the extents a solver produced; tensor identity and scope provenance do not change with the extents",
+  "alias": "operands that are one tensor keep that: generate the tensor once and take the conjugate as a view (view \"conj\" in rows[].operands)",
+  "structural_fidelity": "the scope fill reproduces the distribution of |x| (quantiles, maximum), the zero fraction and the real/imaginary split as the norm ratio ||Im x|| / ||x||; it does not reproduce the phase element by element, nor symmetry, rank or zero pattern, and no structural control fill is defined",
+  "phase_model": "x is the drawn modulus r times (a, g b) / |(a, g b)| for a uniform point (a, b) of the unit disk and g = im_frac**2 / (1 - im_frac**2): |x| is r, and ||Im x|| / ||x|| is the table's im_frac in expectation. It differs from the experimental fill of make_variants.py, which scales a uniform phase by im_frac / sqrt(1 - im_frac**2) and so moves |x| away from the table by up to that factor",
+  "away_from_reference_extents": "value-independent timing (plan 1.4) was measured at the reference extents only: seeded-versus-real timing at other extents is unverified",
+  "denormal": "every drawn modulus below 2**-511 is an exact zero; every generated component is zero or a normal number: none is denormal, inf or NaN",
+  "recording_status": "rows[].recording.status: \"exact_reference\", recorded at the reference extents; \"other_extents_only\", not recorded there and every operand scope declared from recordings of the same binary at other extents; \"none\", not recorded there and no such recording behind the scopes.  The seed probe's inventory.py counts one row as recorded at other extents: it matches a row by corpus and equation string, and Rule 2A changed the equations of the 14 pbc_rccsd and pbc_rccsd_t rows",
+  "canonical_call": "one row is one equation and one executable binary call, at its canonical recorded site: the lexicographically smallest recorded tag (rows[].canonical_call.selection). rows[].retired_sites names the other recorded sites with their recording and the reason; they are historical evidence only, never active recording.sites, tensors, anchor files or generation work. rows[].canonical_call.external_momentum says what the call's outer momentum is, read off the recordings: not_applicable where there is none to record (a molecular row, a site-less row, or a periodic binary called once over the whole array); recorded_site_tag where the tag carries the k-point indices; recorded_kptij where the recording's kptij carries them and the tag is a call number; unknown_fixed_representative where a call made several times has none recorded (response.static, whose recorder kept no q index, and the GW screened.left): no value is claimed; realization_metadata for a Rule 2A row. rows[].calls and rows[].unrecorded_sites are the application's outer-loop provenance: they count how often the route makes the call and are never enumerated by generation, verify or run",
+  "realization": "rows[].realization: how one call of a periodic CCSD or (T) row is made from its tensors under Rule 2A, as the route makes it.  A parent tensor carries every momentum axis the route indexes its quantity by (domain nk) before its block axes and is generated over all of them with its declared scope; a call takes a slice at its channel, a sector gathered through kconserv of the reference mesh (derived from momentum.mesh by momentum.py), the whole array, or one block.  The calls the route makes around it are the call's metadata and rows[].calls, never an axis of a tensor.  status \"realized\" was checked call by call against the route at small extents (call_realizations.json); status \"plan_only\" states its call sites in the same words, checked the same way, and is never generated"
+ },
+ "generator": {
+  "id": "zqcbench-philox-scope/1",
+  "entry_point": "generate(tensor_id, extents, scope, base_seed, canonical_layout, dtype)",
+  "modules": {
+   "generated": "generator.py",
+   "random_words": "rng.py",
+   "tables": "scope.py"
+  },
+  "stream": "Philox4x64-10; key = SHA-256(\"zqcbench-seed/1|\" + base_seed + \"|\" + tensor_id)[0:16] little-endian; element j at rejection attempt r is the counter (j, r, 0, 0)",
+  "citation": "Salmon, Moraes, Dror and Shaw, Parallel random numbers: as easy as 1, 2, 3, SC11, doi:10.1145/2063384.2063405; constants, key schedule and round as in the reference implementation Random123 v1.14.0 (D. E. Shaw Research), include/Random123/philox.h, checked against its published known-answer vectors in tests/kat_vectors"
+ },
+ "denormal_policy": {
+  "floor": "generator_contract.json: denormal.floor_log2 (2**-511)",
+  "unit": "drawn modulus",
+  "rule": "an element whose drawn modulus (which is |x|) is below the floor is an exact zero, both parts; a kept element may have one component below the floor when its direction puts the modulus in the other, and each component is zero or normal",
+  "effective_zero_fraction": "zero_frac + (1 - zero_frac) * floor_zero_mass, computed by scope.effective_zero_frac"
+ },
+ "systems_recorded": {
+  "ghf": true,
+  "periodic": true,
+  "pyscf_spatial": false,
+  "real": false,
+  "x2camf": true
+ },
+ "evidence": {
+  "rows": {
+   "path": "data/rows.jsonl",
+   "sha256": "d0455c9f169de6bfc90a6d29d30d8b215ad41fe1a69dd12979568d7ce22f5096"
+  },
+  "dirac_manifest": {
+   "path": "hpc2/dirac-ref-v2z-14250998/manifest.json",
+   "sha256": "05157b87e76f688bb394a934bfb053bc514e7033c098b194bfb97f8f84be87bc"
+  },
+  "dirac_scope": {
+   "path": "hpc2/ref-v2z-14250998_scope-14406272/scope.json",
+   "sha256": "9f0d00068aeb8c86f7ea9f5dcadc366733a28bc6c79a2409feec297271d58442"
+  },
+  "chol_layout": {
+   "path": "hpc2/choltail-14412056/chol_tail.json",
+   "sha256": "64269cbc4be015b7a55fa8d944997730b08da30de1663c2ce648464562c409e0"
+  }
+ },
+ "recordings": {
+  "pyscf": {
+   "ao2mo@diamond333.001": {
+    "system": "ao2mo@diamond333",
+    "reference_system": "periodic",
+    "case": "ao2mo.occ_left@k0-1",
+    "equation": "Pmn,mi->Pin",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.001_A.bin",
+      "shape": [
+       168,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "70152388f9b5cce5863b030ae917e323f131836435052e383d992795b208d012"
+     },
+     "B": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.001_B.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "d85d285c346cf780989938d18c213b304ac640869512c2482166c88531858bc9"
+     },
+     "C": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.001_C.bin",
+      "shape": [
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "1fb95fed2a6a7104d576fe7d1c220071e0f6b35b8db70f7c9ad39e76b2cd700b"
+     }
+    }
+   },
+   "ao2mo@diamond333.002": {
+    "system": "ao2mo@diamond333",
+    "reference_system": "periodic",
+    "case": "ao2mo.vir_left@k0-1",
+    "equation": "Pmn,ma->Pan",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.002_A.bin",
+      "shape": [
+       168,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "70152388f9b5cce5863b030ae917e323f131836435052e383d992795b208d012"
+     },
+     "B": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.002_B.bin",
+      "shape": [
+       58,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "83ae4389bf78ab95e02bd419faaed06443ab12a764a4a4ac2b66fae699c4ed16"
+     },
+     "C": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.002_C.bin",
+      "shape": [
+       168,
+       54,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "5ff2fbe7f494ce5d7df7754064e38a0343e204822e933b9f48815afcba6d2e72"
+     }
+    }
+   },
+   "ao2mo@diamond333.003": {
+    "system": "ao2mo@diamond333",
+    "reference_system": "periodic",
+    "case": "ao2mo.oo_right@k0-1",
+    "equation": "Pin,nj->Pij",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.003_A.bin",
+      "shape": [
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "1fb95fed2a6a7104d576fe7d1c220071e0f6b35b8db70f7c9ad39e76b2cd700b"
+     },
+     "B": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.003_B.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "23f6507f4006c5ba159a229e8ed4a47ba683b7d6a0b7d836fbe1b1df18f5d04a"
+     },
+     "C": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.003_C.bin",
+      "shape": [
+       168,
+       4,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "3db2a9b8cfe9cd901f3b6d6df6aa68043860f7ae44f2e743cd77611a563be538"
+     }
+    }
+   },
+   "ao2mo@diamond333.004": {
+    "system": "ao2mo@diamond333",
+    "reference_system": "periodic",
+    "case": "ao2mo.ov_right@k0-1",
+    "equation": "Pin,nb->Pib",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.004_A.bin",
+      "shape": [
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "1fb95fed2a6a7104d576fe7d1c220071e0f6b35b8db70f7c9ad39e76b2cd700b"
+     },
+     "B": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.004_B.bin",
+      "shape": [
+       58,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "dcb76d3a1b3ba48afaab9c72efc607f91ef899680db28ed1a35c85e769ceb8b7"
+     },
+     "C": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.004_C.bin",
+      "shape": [
+       168,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "b97c55b50ee582a89c458b64171595945b97dbbc3557ec51db31f445124e63e4"
+     }
+    }
+   },
+   "ao2mo@diamond333.005": {
+    "system": "ao2mo@diamond333",
+    "reference_system": "periodic",
+    "case": "ao2mo.vo_right@k0-1",
+    "equation": "Pan,ni->Pai",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.005_A.bin",
+      "shape": [
+       168,
+       54,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "5ff2fbe7f494ce5d7df7754064e38a0343e204822e933b9f48815afcba6d2e72"
+     },
+     "B": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.005_B.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "23f6507f4006c5ba159a229e8ed4a47ba683b7d6a0b7d836fbe1b1df18f5d04a"
+     },
+     "C": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.005_C.bin",
+      "shape": [
+       168,
+       54,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "7fcc580f9b55df1dd60044ad6319b9b53ff3b5741876206286c013383b866df5"
+     }
+    }
+   },
+   "ao2mo@diamond333.006": {
+    "system": "ao2mo@diamond333",
+    "reference_system": "periodic",
+    "case": "ao2mo.vv_right@k0-1",
+    "equation": "Pan,nb->Pab",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.006_A.bin",
+      "shape": [
+       168,
+       54,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "5ff2fbe7f494ce5d7df7754064e38a0343e204822e933b9f48815afcba6d2e72"
+     },
+     "B": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.006_B.bin",
+      "shape": [
+       58,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "dcb76d3a1b3ba48afaab9c72efc607f91ef899680db28ed1a35c85e769ceb8b7"
+     },
+     "C": {
+      "file": "data/ao2mo@diamond333/ao2mo@diamond333.006_C.bin",
+      "shape": [
+       168,
+       54,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "a2f152c8530edf430212519c6f34688507550e74e74f90e26e2214855f1224e8"
+     }
+    }
+   },
+   "bse@diamond333.001": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "response.static@k",
+    "equation": "rPia,rQai->PQ",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.001_A.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "a4886a5d1722d79dbc97c5d70857632f50302a21f48906a7755ccaf8747ddcb7"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.001_B.bin",
+      "shape": [
+       27,
+       168,
+       54,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "cb685971d75f503620118ab86b3208ce17aae8dd5649a5402fd9fc8f4f82d15e"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.001_C.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "7ac24cd11f9bf4699da941fea29f09e0420051cf17ccc0617c28388f7e08b074"
+     }
+    }
+   },
+   "bse@diamond333.002": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "response.static@k",
+    "equation": "rPia,rQai->PQ",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.002_A.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "f852e7f479b1d58c79070194789ec084f7b0f9b23394a8ae675784f782056dbb"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.002_B.bin",
+      "shape": [
+       27,
+       168,
+       54,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "95c4de045f2b8f92f55bf63b4469b9544498dd4858f508059257f6c269126b57"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.002_C.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "7b83742ee5ec32b84e284ea0aecaca77f082368bdef437263da9127263bf5c81"
+     }
+    },
+    "historical_only": true,
+    "retired_from": [
+     "pbc_r_ri_bse_corpus/response.static"
+    ]
+   },
+   "bse@diamond333.003": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "screened.left@k0",
+    "equation": "PQ,QR->PR",
+    "kptij": [
+     0
+    ],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.003_A.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.003_B.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.003_C.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a"
+     }
+    }
+   },
+   "bse@diamond333.004": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "screened.right@k0",
+    "equation": "PQ,QR->PR",
+    "kptij": [
+     0
+    ],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.004_A.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.004_B.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.004_C.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a"
+     }
+    }
+   },
+   "bse@diamond333.005": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "screened.left@k1",
+    "equation": "PQ,QR->PR",
+    "kptij": [
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.005_A.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "0fcab836ac66007a55800a47889cc4dccd064aff23996853e9eb380eb8af19b8"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.005_B.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.005_C.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "0fcab836ac66007a55800a47889cc4dccd064aff23996853e9eb380eb8af19b8"
+     }
+    }
+   },
+   "bse@diamond333.006": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "screened.right@k1",
+    "equation": "PQ,QR->PR",
+    "kptij": [
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.006_A.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "0fcab836ac66007a55800a47889cc4dccd064aff23996853e9eb380eb8af19b8"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.006_B.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.006_C.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "0fcab836ac66007a55800a47889cc4dccd064aff23996853e9eb380eb8af19b8"
+     }
+    }
+   },
+   "bse@diamond333.007": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "bse.coulomb@k",
+    "equation": "rPia,sPjb->riasjb",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.007_A.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "26d89d354164aba807435d83d7a6fa853894cb0955e8d6393629b364cdb38003"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.007_B.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "a4886a5d1722d79dbc97c5d70857632f50302a21f48906a7755ccaf8747ddcb7"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.007_C.bin",
+      "shape": [
+       27,
+       4,
+       54,
+       27,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "9cd7ec08f9fdc00dd3171b94705fd9cb45c68904c8e5136ecda7cca1bf5210ed"
+     }
+    }
+   },
+   "bse@diamond333.008": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "bse.screened_left@k",
+    "equation": "rPij,PQ->rQij",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.008_A.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "ad70df294417a5e9d6d3b9d591dd31b1c0f702180afdca6fdf092ab289c78e74"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.008_B.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.008_C.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "163b308ec5d5b4a7f291e5a6a7d04975e684e50055397fbd560fbafa0cdefb31"
+     }
+    }
+   },
+   "bse@diamond333.010": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "bse.screened@k0-1",
+    "equation": "Qij,Qab->ijab",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.010_A.bin",
+      "shape": [
+       168,
+       4,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "e392881a6335a0822edea47117201335ab3881c95880640bcb258951fda4f9a9"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.010_B.bin",
+      "shape": [
+       168,
+       54,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "a2f152c8530edf430212519c6f34688507550e74e74f90e26e2214855f1224e8"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.010_C.bin",
+      "shape": [
+       4,
+       4,
+       54,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "1044e3bc34f19decaea90b6c33268d90cc1f7633c45515d38566fcd801f1888b"
+     }
+    }
+   },
+   "bse@diamond333.011": {
+    "system": "bse@diamond333",
+    "reference_system": "periodic",
+    "case": "bse.sigma@k",
+    "equation": "riasjb,sjb->ria",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/bse@diamond333/bse@diamond333.011_A.bin",
+      "shape": [
+       27,
+       4,
+       54,
+       27,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "7d3943e52ba7a71d59fd363f5d54be424f85203c524b64a6a1993fc126dff74d"
+     },
+     "B": {
+      "file": "data/bse@diamond333/bse@diamond333.011_B.bin",
+      "shape": [
+       27,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "d477ebec2698185aaa9788d018a662f37078213a71b0168e613a24d269ae5c4f"
+     },
+     "C": {
+      "file": "data/bse@diamond333/bse@diamond333.011_C.bin",
+      "shape": [
+       27,
+       4,
+       54
+      ],
+      "dtype": "complex128",
+      "sha256": "4f24c304888963ae30008fdc615d44906dd408527b2add92f9169cf3781ffef6"
+     }
+    }
+   },
+   "gdfhf@diamond333.001": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "density.occupied@k0",
+    "equation": "ui,vi->uv",
+    "kptij": [
+     0
+    ],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.001_A.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "80d7b4c31505d749aa5fbabbe502c4d6d1ffd36373e22a9370d956737d163ca4"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.001_B.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "d85d285c346cf780989938d18c213b304ac640869512c2482166c88531858bc9"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.001_C.bin",
+      "shape": [
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "c1261af3ecd7ba988ce8ef852997a68e056431b477c53298150a831388f74485"
+     }
+    }
+   },
+   "gdfhf@diamond333.002": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "density.occupied@k1",
+    "equation": "ui,vi->uv",
+    "kptij": [
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.002_A.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "23f6507f4006c5ba159a229e8ed4a47ba683b7d6a0b7d836fbe1b1df18f5d04a"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.002_B.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "eb3faa20f3d6816ae7e17e73daabc51448c14ca50c651bce0d00d77656cd96b0"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.002_C.bin",
+      "shape": [
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "457e64af418a661596dbe6772699f658b72e991db92255037248a37294bd81b2"
+     }
+    }
+   },
+   "gdfhf@diamond333.003": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "coulomb.aux_density@k",
+    "equation": "rPuv,rvu->P",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.003_A.bin",
+      "shape": [
+       27,
+       168,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "53f4590b7adc1484387f75e801897c3b898f6d91282a08860104afb6dacbb8b4"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.003_B.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "b4969e26ce72edf299350339de7b2ec97f23a8c2f96571d6c7a2c761ad05fe5a"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.003_C.bin",
+      "shape": [
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "4547c5b9c9db8e4db35bd35a9f5ba18fd5cafd68a7cadcbf34498b030053637d"
+     }
+    }
+   },
+   "gdfhf@diamond333.004": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "coulomb.matrix@k",
+    "equation": "P,rPuv->ruv",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.004_A.bin",
+      "shape": [
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "5ccff233007b4816e78a8b834c36d20bbc4a1a3f098cbdf0a1a70fd9dfe77a23"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.004_B.bin",
+      "shape": [
+       27,
+       168,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "53f4590b7adc1484387f75e801897c3b898f6d91282a08860104afb6dacbb8b4"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.004_C.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "87205c40107021f70a299c6b8c09110dfebaf73a52b4fad01f37ac7b5b88a9fb"
+     }
+    }
+   },
+   "gdfhf@diamond333.005": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "exchange.matrix@k0",
+    "equation": "rPiu,rPiv->uv",
+    "kptij": [
+     0
+    ],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.005_A.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "8533b397de812602d70c5085867d09e64c37cd00e7f6292fa88dbe9d23015d62"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.005_B.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "5d4c110d1b0b982156939164b93b1d8da1e2b62ddec92d81a27d6842be71257e"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.005_C.bin",
+      "shape": [
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "2f7f015f880d7a17ea23236fc35dda3f6bef2f18cc2ace43f4a8d80cc9dd0e98"
+     }
+    }
+   },
+   "gdfhf@diamond333.006": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "ao2mo.occupied@k0-1",
+    "equation": "Pvu,vi->Piu",
+    "kptij": [
+     0,
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.006_A.bin",
+      "shape": [
+       168,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "70152388f9b5cce5863b030ae917e323f131836435052e383d992795b208d012"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.006_B.bin",
+      "shape": [
+       58,
+       4
+      ],
+      "dtype": "complex128",
+      "sha256": "d85d285c346cf780989938d18c213b304ac640869512c2482166c88531858bc9"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.006_C.bin",
+      "shape": [
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "1fb95fed2a6a7104d576fe7d1c220071e0f6b35b8db70f7c9ad39e76b2cd700b"
+     }
+    }
+   },
+   "gdfhf@diamond333.007": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "exchange.matrix@k1",
+    "equation": "rPiu,rPiv->uv",
+    "kptij": [
+     1
+    ],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.007_A.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "d3336ffb3ef5f4c6785c271045b6d63897cf1f72656daba2b4a027a0384e8faf"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.007_B.bin",
+      "shape": [
+       27,
+       168,
+       4,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "6567067ebbe0b78c0426d38e1a04be54082c5fdd85aba15bd692a25cf0ca0225"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.007_C.bin",
+      "shape": [
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "a8cda224742bcc69b5aca43e40fa9925c98bbdc58e0ae49870aa60c7b588e6b3"
+     }
+    },
+    "historical_only": true,
+    "retired_from": [
+     "pbc_r_ri_gdf_hf_corpus/exchange.matrix"
+    ]
+   },
+   "gdfhf@diamond333.008": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "energy.hcore@k",
+    "equation": "ruv,rvu->",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.008_A.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "18ea13f3d11c5ac5bea7b8f95cfd910b826ecd45888daf6e51083d0a6e22535d"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.008_B.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "50ee2bb1f78066cb83543c4e51a3db32d3a02cdcca041f2571626ae98206f565"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.008_C.bin",
+      "shape": [],
+      "dtype": "complex128",
+      "sha256": "93747aa12873e70838beff29847cc71ef2dbcacea023798545d4a45acb322950"
+     }
+    }
+   },
+   "gdfhf@diamond333.009": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "energy.coulomb@k",
+    "equation": "ruv,rvu->",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.009_A.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "18ea13f3d11c5ac5bea7b8f95cfd910b826ecd45888daf6e51083d0a6e22535d"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.009_B.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "87205c40107021f70a299c6b8c09110dfebaf73a52b4fad01f37ac7b5b88a9fb"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.009_C.bin",
+      "shape": [],
+      "dtype": "complex128",
+      "sha256": "a3f866f804bb3018a23624956391ebc91f8e770cf846796573c64985bb6a00e4"
+     }
+    }
+   },
+   "gdfhf@diamond333.010": {
+    "system": "gdfhf@diamond333",
+    "reference_system": "periodic",
+    "case": "energy.exchange@k",
+    "equation": "ruv,rvu->",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.010_A.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "18ea13f3d11c5ac5bea7b8f95cfd910b826ecd45888daf6e51083d0a6e22535d"
+     },
+     "B": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.010_B.bin",
+      "shape": [
+       27,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "c323221105fc048dd8b104e18f61830abc40d59224c6940b6fe97fc66469c9d4"
+     },
+     "C": {
+      "file": "data/gdfhf@diamond333/gdfhf@diamond333.010_C.bin",
+      "shape": [],
+      "dtype": "complex128",
+      "sha256": "b31e68f1cbab5de7bc4a35aa88d4bf50374a12bf1e22df98bad06f88f6b7fd51"
+     }
+    }
+   },
+   "ghf_ri@c2h3br.001": {
+    "system": "ghf_ri@c2h3br",
+    "reference_system": "ghf",
+    "case": "density.occupied",
+    "equation": "ui,vi->uv",
+    "kptij": null,
+    "operands": {
+     "A": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.001_A.bin",
+      "shape": [
+       352,
+       50
+      ],
+      "dtype": "complex128",
+      "sha256": "b81150b4d18724d961c4d6194b1319d8358a10e5eca7689d455fd9dc88ea18f5"
+     },
+     "B": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.001_B.bin",
+      "shape": [
+       352,
+       50
+      ],
+      "dtype": "complex128",
+      "sha256": "926b3db104256da47c2938a44c9914df1a8d79c318e318aff4cafdb5b998e991"
+     },
+     "C": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.001_C.bin",
+      "shape": [
+       352,
+       352
+      ],
+      "dtype": "complex128",
+      "sha256": "e18fa137a0653a689489169cfb23d8594a1058ecbfd4d2eb41b302afa98bff92"
+     }
+    }
+   },
+   "ghf_ri@c2h3br.002": {
+    "system": "ghf_ri@c2h3br",
+    "reference_system": "ghf",
+    "case": "coulomb.aux_density",
+    "equation": "uvQ,uv->Q",
+    "kptij": null,
+    "operands": {
+     "A": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.002_A.bin",
+      "shape": [
+       176,
+       176,
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "f4a677d0edcbf9ca4cf00d617dbe4d662850d889112ac4bf175414ae2b97f377"
+     },
+     "B": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.002_B.bin",
+      "shape": [
+       176,
+       176
+      ],
+      "dtype": "float64",
+      "sha256": "6d24feb965f2f49e9cfc8d69f156a6df7de94d1bda93aef8b74a439faf5026a7"
+     },
+     "C": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.002_C.bin",
+      "shape": [
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "13b79681b21c2e35b3c81bc27c2ce44638fb2b2d473c29b1962837d404537d53"
+     }
+    }
+   },
+   "ghf_ri@c2h3br.003": {
+    "system": "ghf_ri@c2h3br",
+    "reference_system": "ghf",
+    "case": "coulomb.metric",
+    "equation": "PQ,Q->P",
+    "kptij": null,
+    "operands": {
+     "A": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.003_A.bin",
+      "shape": [
+       470,
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "56d548e3ebac62d16239d0d5196306418d44b7e17fbb812ec95356dbd855ef05"
+     },
+     "B": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.003_B.bin",
+      "shape": [
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "13b79681b21c2e35b3c81bc27c2ce44638fb2b2d473c29b1962837d404537d53"
+     },
+     "C": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.003_C.bin",
+      "shape": [
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "12f33ad932b25f4c25f363e344d7c7f699610f1777a7483dcb45a61a3359d299"
+     }
+    }
+   },
+   "ghf_ri@c2h3br.004": {
+    "system": "ghf_ri@c2h3br",
+    "reference_system": "ghf",
+    "case": "coulomb.matrix",
+    "equation": "uvP,P->uv",
+    "kptij": null,
+    "operands": {
+     "A": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.004_A.bin",
+      "shape": [
+       176,
+       176,
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "f4a677d0edcbf9ca4cf00d617dbe4d662850d889112ac4bf175414ae2b97f377"
+     },
+     "B": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.004_B.bin",
+      "shape": [
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "12f33ad932b25f4c25f363e344d7c7f699610f1777a7483dcb45a61a3359d299"
+     },
+     "C": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.004_C.bin",
+      "shape": [
+       176,
+       176
+      ],
+      "dtype": "float64",
+      "sha256": "e8df08ef5ab8f8647f53c9bb4c112fff4534712a8b6f21303467ecc5f86c5013"
+     }
+    }
+   },
+   "ghf_ri@c2h3br.005": {
+    "system": "ghf_ri@c2h3br",
+    "reference_system": "ghf",
+    "case": "exchange.occupied_transform",
+    "equation": "uvP,vi->iuP",
+    "kptij": null,
+    "operands": {
+     "A": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.005_A.bin",
+      "shape": [
+       352,
+       352,
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "fbf1e77e14eecd4a696413f5592d51436938f5384564f3e86bb76983ee572c82"
+     },
+     "B": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.005_B.bin",
+      "shape": [
+       352,
+       50
+      ],
+      "dtype": "complex128",
+      "sha256": "b81150b4d18724d961c4d6194b1319d8358a10e5eca7689d455fd9dc88ea18f5"
+     },
+     "C": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.005_C.bin",
+      "shape": [
+       50,
+       352,
+       470
+      ],
+      "dtype": "complex128",
+      "sha256": "2b82e9ef7d767f13d981486e44d8994ef48dea545e9dd61867b506fd8bc964fe"
+     }
+    }
+   },
+   "ghf_ri@c2h3br.006": {
+    "system": "ghf_ri@c2h3br",
+    "reference_system": "ghf",
+    "case": "exchange.metric",
+    "equation": "iuP,PQ->iuQ",
+    "kptij": null,
+    "operands": {
+     "A": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.006_A.bin",
+      "shape": [
+       50,
+       352,
+       470
+      ],
+      "dtype": "complex128",
+      "sha256": "2b82e9ef7d767f13d981486e44d8994ef48dea545e9dd61867b506fd8bc964fe"
+     },
+     "B": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.006_B.bin",
+      "shape": [
+       470,
+       470
+      ],
+      "dtype": "float64",
+      "sha256": "1b85b8e76b766706443fc2f477b8658ec0f4c6a323d7aced1ee932fcb6fbec60"
+     },
+     "C": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.006_C.bin",
+      "shape": [
+       50,
+       352,
+       470
+      ],
+      "dtype": "complex128",
+      "sha256": "63ed555894e1194ddb537007e9a2652f2c8500780e5325d926f240bbd460b914"
+     }
+    }
+   },
+   "ghf_ri@c2h3br.007": {
+    "system": "ghf_ri@c2h3br",
+    "reference_system": "ghf",
+    "case": "exchange.matrix",
+    "equation": "iuP,ivP->uv",
+    "kptij": null,
+    "operands": {
+     "A": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.007_A.bin",
+      "shape": [
+       50,
+       352,
+       470
+      ],
+      "dtype": "complex128",
+      "sha256": "63ed555894e1194ddb537007e9a2652f2c8500780e5325d926f240bbd460b914"
+     },
+     "B": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.007_B.bin",
+      "shape": [
+       50,
+       352,
+       470
+      ],
+      "dtype": "complex128",
+      "sha256": "48323dd025ca32901f2d56b50898f6eb3428e70289392f9adc210350060a687f"
+     },
+     "C": {
+      "file": "data/ghf_ri@c2h3br/ghf_ri@c2h3br.007_C.bin",
+      "shape": [
+       352,
+       352
+      ],
+      "dtype": "complex128",
+      "sha256": "e150f8378688d773f1dfc435cc1ef1c0608209d8531303e8a492dcbe0420183b"
+     }
+    }
+   },
+   "gw@diamond333.003": {
+    "system": "gw@diamond333",
+    "reference_system": "periodic",
+    "case": "screened.left@k",
+    "equation": "rPnm,PQ->rQnm",
+    "kptij": [],
+    "operands": {
+     "A": {
+      "file": "data/gw@diamond333/gw@diamond333.003_A.bin",
+      "shape": [
+       27,
+       168,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "fc89608fc6bee43efde4b63d6109743959bbdc179e7b373a0b18e9cbccf28869"
+     },
+     "B": {
+      "file": "data/gw@diamond333/gw@diamond333.003_B.bin",
+      "shape": [
+       168,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "5226b292f88490613b5085e995237d61ed2710825439c10338a0f594d33a4d7f"
+     },
+     "C": {
+      "file": "data/gw@diamond333/gw@diamond333.003_C.bin",
+      "shape": [
+       27,
+       168,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "97950749f5b0419719097a459b0a31ca37003e411eb8fc6a049060a6ab8eb730"
+     }
+    }
+   },
+   "gw@diamond333.004": {
+    "system": "gw@diamond333",
+    "reference_system": "periodic",
+    "case": "sigma.contract@k1-0",
+    "equation": "mnQ,nQl->mnl",
+    "kptij": [
+     1,
+     0
+    ],
+    "operands": {
+     "A": {
+      "file": "data/gw@diamond333/gw@diamond333.004_A.bin",
+      "shape": [
+       58,
+       58,
+       168
+      ],
+      "dtype": "complex128",
+      "sha256": "ea9c7cbf668b18fc082c2e68f8b2c368aa16835c852b1753a4899846e1f07f36"
+     },
+     "B": {
+      "file": "data/gw@diamond333/gw@diamond333.004_B.bin",
+      "shape": [
+       58,
+       168,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "cb1c783e142aaeb10c0c2c9cbd9f3cdff65a91c8e4e7b56840be5862bd8c039a"
+     },
+     "C": {
+      "file": "data/gw@diamond333/gw@diamond333.004_C.bin",
+      "shape": [
+       58,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "8e030882831fb2f42955e6c75f18ce2b162ef07cd31ed3a2109a934054d9bd24"
+     }
+    }
+   },
+   "gw@diamond333.005": {
+    "system": "gw@diamond333",
+    "reference_system": "periodic",
+    "case": "sigma.green@k1-0",
+    "equation": "mnl,m->nl",
+    "kptij": [
+     1,
+     0
+    ],
+    "operands": {
+     "A": {
+      "file": "data/gw@diamond333/gw@diamond333.005_A.bin",
+      "shape": [
+       58,
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "5f0bb8e7d226947ce388cbb3ae2313d9cbd3ece97be435167ec2e7beee3f0291"
+     },
+     "B": {
+      "file": "data/gw@diamond333/gw@diamond333.005_B.bin",
+      "shape": [
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "9de43e22796bc60dcf13657277c17b3f712b97023572d84deb98e53b2668cd10"
+     },
+     "C": {
+      "file": "data/gw@diamond333/gw@diamond333.005_C.bin",
+      "shape": [
+       58,
+       58
+      ],
+      "dtype": "complex128",
+      "sha256": "c192c209814374ffa64debd8f5e7f5349a9ddaa00a1dcc4c47af0483b301f405"
+     }
+    }
+   }
+  },
+  "pyscf_systems": {
+   "ao2mo@diamond333": {
+    "reference_system": "periodic",
+    "info": {
+     "pyscf": "2.14.0",
+     "route": "Shared periodic GDF AO-to-MO paper route (Z2025, Eqs. 42-44)",
+     "system": "diamond 3x3x3 cc-pvtz-lc",
+     "ao": 58,
+     "o": 4,
+     "v": 54,
+     "naux": 168,
+     "nk": 27,
+     "e_tot": -10.121773462522077,
+     "scf_s": 97.23143045394681,
+     "kptij": [
+      0,
+      1
+     ],
+     "mo_factor_maxdiff": 4.538514879890871e-12,
+     "n_contractions": 6,
+     "n_calls_per_case": {
+      "ao2mo.occ_left": 1,
+      "ao2mo.vir_left": 1,
+      "ao2mo.oo_right": 1,
+      "ao2mo.ov_right": 1,
+      "ao2mo.vo_right": 1,
+      "ao2mo.vv_right": 1
+     },
+     "seconds": 0.33287018397822976
+    },
+    "info_sha256": "10ffb7e1d2c3604db5e77622367be6931503adf0e21fd0d5be6262034963e47e"
+   },
+   "bse@diamond333": {
+    "reference_system": "periodic",
+    "info": {
+     "pyscf": "2.14.0",
+     "route": "Periodic static RI-BSE paper route (Zhou et al. 2025, Eqs. 19, 23, 39-46)",
+     "system": "diamond 3x3x3 cc-pvtz-lc",
+     "ao": 58,
+     "o": 4,
+     "v": 54,
+     "naux": 168,
+     "nk": 27,
+     "e_tot": -10.121773462522077,
+     "scf_s": 97.23143045394681,
+     "sigma_maxdiff": 3.7666331557163204e-13,
+     "coulomb_01_maxdiff": 0.0,
+     "n_contractions": 9587,
+     "n_calls_per_case": {
+      "ao2mo.occ_left": 1458,
+      "ao2mo.vir_left": 1458,
+      "ao2mo.oo_right": 1458,
+      "ao2mo.ov_right": 1458,
+      "ao2mo.vo_right": 1458,
+      "ao2mo.vv_right": 1458,
+      "response.static": 27,
+      "screened.left": 27,
+      "screened.right": 27,
+      "bse.coulomb": 1,
+      "bse.screened_left": 27,
+      "bse.screened": 729,
+      "bse.sigma": 1
+     },
+     "seconds": 230.89900218800176
+    },
+    "info_sha256": "4c8ad896a9b077df2fa5078491f16f524fb40334daeedd2f52d56d8d6922a90b"
+   },
+   "gdfhf@diamond333": {
+    "reference_system": "periodic",
+    "info": {
+     "pyscf": "2.14.0",
+     "route": "GDF-HF paper route (Ye and Berkelbach 2026, Eqs. 82, 84, 85a-b, 86a-b)",
+     "system": "diamond 3x3x3 cc-pvtz-lc",
+     "ao": 58,
+     "o": 4,
+     "v": 54,
+     "naux": 168,
+     "nk": 27,
+     "e_tot": -10.121773462522077,
+     "scf_s": 97.23143045394681,
+     "e_paper": [
+      4.022727310250331,
+      0.9911905052233861,
+      -2.3492791006443676
+     ],
+     "e_ref": 2.6646387148293442,
+     "max_dJ": 3.5728746342925984e-15,
+     "max_dK": 2.7533564393726378e-14,
+     "max_dE": 5.329070518200751e-15,
+     "n_contractions": 788,
+     "n_calls_per_case": {
+      "density.occupied": 27,
+      "coulomb.aux_density": 1,
+      "coulomb.matrix": 1,
+      "ao2mo.occupied": 729,
+      "exchange.matrix": 27,
+      "energy.hcore": 1,
+      "energy.coulomb": 1,
+      "energy.exchange": 1
+     },
+     "seconds": 16.269287996925414
+    },
+    "info_sha256": "798d709873aaa18bf145c8dbe9378f3d4cca22438f0bccfe442b3b14af34c88d"
+   },
+   "ghf_ri@c2h3br": {
+    "reference_system": "ghf",
+    "info": {
+     "route": "pyscf/df/paper_jk.py on scf.GHF().x2c().density_fit()",
+     "atom": "C 0 0 0; C 0 0 1.3256; H -0.895976 0 -0.602298; H -0.894897 0 1.927173; H 0.908386 0 -0.581003; Br 1.357668 0 2.194533",
+     "basis": "dyall-v2z",
+     "auxbasis": "def2-universal-jkfit",
+     "nao": 176,
+     "nso": 352,
+     "nso_used": 352,
+     "o": 50,
+     "naux": 470,
+     "e_tot": -2682.0348088988962,
+     "max_dJ": 7.617459800712822e-07,
+     "max_dK": 1.7908880056369505e-10,
+     "seconds": 160.35863852500916
+    },
+    "info_sha256": "4eb1e60d06bd1b4be5a400b284207c639bb9636eb3de7958f57ea765c6296fc9"
+   },
+   "ghf_ri@h2o": {
+    "reference_system": "other_extents",
+    "info": {
+     "route": "pyscf/df/paper_jk.py on scf.GHF().x2c().density_fit()",
+     "atom": "O 0 0 0.1173; H 0 0.7572 -0.4692; H 0 -0.7572 -0.4692",
+     "basis": "cc-pvdz",
+     "auxbasis": "cc-pvdz-jkfit",
+     "nao": 24,
+     "nso": 48,
+     "nso_used": 48,
+     "o": 10,
+     "naux": 116,
+     "e_tot": -76.07541659819961,
+     "max_dJ": 1.219113698880392e-10,
+     "max_dK": 4.352074256603649e-14,
+     "seconds": 0.2625539302825928,
+     "response_max_dJ": 2.42861286636753e-17,
+     "response_max_dK": 5.3290750357078886e-15
+    },
+    "info_sha256": "a913e5136dbc15b66d3718a03e08c5d07f3d1bf2b2b661de3c0a46f01a400cfe"
+   },
+   "ghf_ri@hbr": {
+    "reference_system": "other_extents",
+    "info": {
+     "route": "pyscf/df/paper_jk.py on scf.GHF().x2c().density_fit()",
+     "atom": "H 0 0 0; Br 0 0 1.414",
+     "basis": "cc-pvdz",
+     "auxbasis": "def2-universal-jkfit",
+     "nao": 32,
+     "nso": 64,
+     "nso_used": 64,
+     "o": 36,
+     "naux": 284,
+     "e_tot": -2597.5634563577055,
+     "max_dJ": 1.151436720192578e-06,
+     "max_dK": 3.3928415632544784e-12,
+     "seconds": 5.7950685024261475,
+     "response_max_dJ": 1.3322676295501878e-14,
+     "response_max_dK": 2.842192627001133e-14
+    },
+    "info_sha256": "517bdf5a7f5c1918247af71dcd345081fc5ada45f72b737974f026523668d398"
+   },
+   "gw@diamond333": {
+    "reference_system": "periodic",
+    "info": {
+     "pyscf": "2.14.0",
+     "route": "Periodic G0W0-AC paper route (Zhu and Chan 2021, Eqs. 22-27)",
+     "system": "diamond 3x3x3 cc-pvtz-lc",
+     "ao": 58,
+     "o": 4,
+     "v": 54,
+     "naux": 168,
+     "nk": 27,
+     "e_tot": -10.121773462522079,
+     "scf_s": 96.39378934691194,
+     "nw": 12,
+     "sigma_exchange_maxdiff": 1.855954709309411e-14,
+     "sigma_correlation_maxdiff": 1.5017144129077104e-13,
+     "quasiparticle_energy_maxdiff": 2.2788615439139903e-10,
+     "n_contractions": 129708,
+     "n_calls_per_case": {
+      "ao2mo.occ_left": 1458,
+      "ao2mo.oo_right": 1458,
+      "ao2mo.ov_right": 1458,
+      "sigma.exchange": 27,
+      "ao2mo.vir_left": 729,
+      "ao2mo.vo_right": 729,
+      "ao2mo.vv_right": 729,
+      "response.polarizability": 324,
+      "screened.left": 324,
+      "sigma.contract": 8748,
+      "sigma.green": 113724
+     },
+     "seconds": 150.7400935300393
+    },
+    "info_sha256": "aa462d4aaf180359ba88e59ed61aa4781911ef256be84e1f1f84580cb6da32bc"
+   },
+   "kccsd@diamond221": {
+    "reference_system": "other_extents",
+    "info": {
+     "route": "pyscf/pbc/cc/paper_kccsd_rhf.py",
+     "basis": "sto-3g",
+     "nk": [
+      2,
+      2,
+      1
+     ],
+     "nao": 10,
+     "nkpts": 4,
+     "nmo": "10",
+     "nocc": "6",
+     "e_corr": -0.34590082641654674,
+     "e_route": -0.3459008264165467,
+     "t1_update_maxdiff": 1.0408340855860843e-17,
+     "t2_update_maxdiff": 1.6653345369377348e-16,
+     "seconds": 183.20314168930054
+    },
+    "info_sha256": "da89a39de135fc87ca9a5f33e04a837ce3064de66f5853850b94a6edd0c2f2f8"
+   }
+  },
+  "dirac": {
+   "recording": "dirac-ref-v2z-14250998",
+   "route": "DIRAC X2CAMF-CCSD/CCSD(T)/EOM-CCSD paper routes (Z2023 Eqs. 5-17 and Table 2)",
+   "n_contractions": 39,
+   "dimensions": {
+    "o": 50,
+    "v": 302,
+    "ao": 370,
+    "naux": 897
+   },
+   "ao_block_skipped": true,
+   "scope_written": "2026-12-08T14:18:44+0800",
+   "scope_host": "bigmem-2",
+   "note": "the DIRAC binaries are not local: their tables are the owner's scope.json, taken as recorded; the tensors name each file and its content hash"
+  }
+ },
+ "momentum": {
+  "lattice_angstrom": [
+   [
+    0.0,
+    1.7835,
+    1.7835
+   ],
+   [
+    1.7835,
+    0.0,
+    1.7835
+   ],
+   [
+    1.7835,
+    1.7835,
+    0.0
+   ]
+  ],
+  "kconserv_sha256": "526c4d9840e4bc7c513aed48aa585f542dbfb05bddda03b209fb2c0703723e5c",
+  "table": "kconserv[a, b, c] is the k-point of a - b + c on the reference mesh, derived from the mesh by momentum.py (PySCF make_kpts order, the Gamma point at 0) and never stored; the record pins its digest",
+  "provenance": {
+   "fork_commit": "04c3ef9ef75f0252047b9c2945c3cbdfedfea8f3",
+   "fork_branch": "qcbench-pyscf-routes",
+   "pyscf": "2.14.0",
+   "checked": {
+    "systems": [
+     "ccsd-nk2",
+     "ccsd-nk3",
+     "ccsd-222",
+     "he2-112",
+     "t-222"
+    ],
+    "meshes": [
+     [
+      2,
+      1,
+      1
+     ],
+     [
+      3,
+      1,
+      1
+     ],
+     [
+      2,
+      2,
+      2
+     ],
+     [
+      1,
+      1,
+      2
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ],
+    "calls_of_routes": 469479,
+    "realized_calls": 461414,
+    "stated_sites_checked": 9,
+    "stated_calls": 39,
+    "operands_apart": 0.0,
+    "hand_relative": 4.552517908565445e-15,
+    "against_native": [
+     {
+      "t1_update_maxdiff": 3.19713278804135e-18,
+      "t2_update_maxdiff": 5.204170427930421e-18,
+      "energy_real_absdiff": 0.0
+     },
+     {
+      "t1_update_maxdiff": 2.909219710836648e-18,
+      "t2_update_maxdiff": 2.6020852139652106e-18,
+      "energy_real_absdiff": 1.6263032587282567e-19
+     },
+     {
+      "energy": -7.680726285589559e-06,
+      "route_real": -7.680726364987056e-06,
+      "energy_real_absdiff": 7.939749728448804e-14
+     }
+    ]
+   }
+  }
+ },
+ "tensors": {
+  "periodic:p3c": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "ao2mo@diamond333.001",
+      "role": "A",
+      "view": null,
+      "sha256": "70152388f9b5cce5863b030ae917e323f131836435052e383d992795b208d012",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.002",
+      "role": "A",
+      "view": null,
+      "sha256": "70152388f9b5cce5863b030ae917e323f131836435052e383d992795b208d012",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "gdfhf@diamond333.006",
+      "role": "A",
+      "view": null,
+      "sha256": "70152388f9b5cce5863b030ae917e323f131836435052e383d992795b208d012",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center 2-electron integrals (P|mu nu) at the recorded q point"
+  },
+  "periodic:p3c2k": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     168,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.003",
+      "role": "A",
+      "view": null,
+      "sha256": "53f4590b7adc1484387f75e801897c3b898f6d91282a08860104afb6dacbb8b4",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "gdfhf@diamond333.004",
+      "role": "B",
+      "view": null,
+      "sha256": "53f4590b7adc1484387f75e801897c3b898f6d91282a08860104afb6dacbb8b4",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center 2-electron integrals with one k-point resolved"
+  },
+  "periodic:c_occ@k0": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     4
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.001",
+      "role": "A",
+      "view": null,
+      "sha256": "80d7b4c31505d749aa5fbabbe502c4d6d1ffd36373e22a9370d956737d163ca4",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "gdfhf@diamond333.006",
+      "role": "B",
+      "view": "conj",
+      "sha256": "d85d285c346cf780989938d18c213b304ac640869512c2482166c88531858bc9",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "occupied MO coefficients at k-point 0"
+  },
+  "periodic:c_occ@k1": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     4
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.002",
+      "role": "A",
+      "view": null,
+      "sha256": "23f6507f4006c5ba159a229e8ed4a47ba683b7d6a0b7d836fbe1b1df18f5d04a",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.003",
+      "role": "B",
+      "view": null,
+      "sha256": "23f6507f4006c5ba159a229e8ed4a47ba683b7d6a0b7d836fbe1b1df18f5d04a",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.005",
+      "role": "B",
+      "view": null,
+      "sha256": "23f6507f4006c5ba159a229e8ed4a47ba683b7d6a0b7d836fbe1b1df18f5d04a",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "occupied MO coefficients at k-point 1"
+  },
+  "periodic:c_vir@k0": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "ao2mo@diamond333.002",
+      "role": "B",
+      "view": null,
+      "sha256": "83ae4389bf78ab95e02bd419faaed06443ab12a764a4a4ac2b66fae699c4ed16",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "virtual MO coefficients at k-point 0"
+  },
+  "periodic:c_vir@k1": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "ao2mo@diamond333.004",
+      "role": "B",
+      "view": null,
+      "sha256": "dcb76d3a1b3ba48afaab9c72efc607f91ef899680db28ed1a35c85e769ceb8b7",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.006",
+      "role": "B",
+      "view": null,
+      "sha256": "dcb76d3a1b3ba48afaab9c72efc607f91ef899680db28ed1a35c85e769ceb8b7",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "virtual MO coefficients at k-point 1"
+  },
+  "periodic:density@k0": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.001",
+      "role": "C",
+      "view": null,
+      "sha256": "c1261af3ecd7ba988ce8ef852997a68e056431b477c53298150a831388f74485",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "density matrix at k-point 0"
+  },
+  "periodic:density@k1": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.002",
+      "role": "C",
+      "view": null,
+      "sha256": "457e64af418a661596dbe6772699f658b72e991db92255037248a37294bd81b2",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "density matrix at k-point 1"
+  },
+  "periodic:density_r": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.008",
+      "role": "A",
+      "view": null,
+      "sha256": "18ea13f3d11c5ac5bea7b8f95cfd910b826ecd45888daf6e51083d0a6e22535d",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "gdfhf@diamond333.009",
+      "role": "A",
+      "view": null,
+      "sha256": "18ea13f3d11c5ac5bea7b8f95cfd910b826ecd45888daf6e51083d0a6e22535d",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "gdfhf@diamond333.010",
+      "role": "A",
+      "view": null,
+      "sha256": "18ea13f3d11c5ac5bea7b8f95cfd910b826ecd45888daf6e51083d0a6e22535d",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "density matrix with the k-point axis, at the iteration of the energy binaries"
+  },
+  "periodic:density_r@aux_density": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.003",
+      "role": "B",
+      "view": null,
+      "sha256": "b4969e26ce72edf299350339de7b2ec97f23a8c2f96571d6c7a2c761ad05fe5a",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "the density matrix at the iteration of the aux-density binary: the same quantity as density_r at another SCF iteration, not bitwise equal, hence its own tensor"
+  },
+  "periodic:aux_density": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.003",
+      "role": "C",
+      "view": null,
+      "sha256": "4547c5b9c9db8e4db35bd35a9f5ba18fd5cafd68a7cadcbf34498b030053637d",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "auxiliary-basis density"
+  },
+  "periodic:coulomb_weights": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.004",
+      "role": "A",
+      "view": null,
+      "sha256": "5ccff233007b4816e78a8b834c36d20bbc4a1a3f098cbdf0a1a70fd9dfe77a23",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "auxiliary-basis density times the metric inverse; a different SCF iteration from aux_density, hence a separate tensor"
+  },
+  "periodic:j_matrix": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.004",
+      "role": "C",
+      "view": null,
+      "sha256": "87205c40107021f70a299c6b8c09110dfebaf73a52b4fad01f37ac7b5b88a9fb",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "gdfhf@diamond333.009",
+      "role": "B",
+      "view": null,
+      "sha256": "87205c40107021f70a299c6b8c09110dfebaf73a52b4fad01f37ac7b5b88a9fb",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "Coulomb matrix"
+  },
+  "periodic:p_iu@k0": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     168,
+     4,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.005",
+      "role": "A",
+      "view": null,
+      "sha256": "8533b397de812602d70c5085867d09e64c37cd00e7f6292fa88dbe9d23015d62",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "occupied block of the MO 3-center integrals at k-point 0"
+  },
+  "periodic:k_matrix@k0": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gdfhf@diamond333.005",
+      "role": "C",
+      "view": null,
+      "sha256": "2f7f015f880d7a17ea23236fc35dda3f6bef2f18cc2ace43f4a8d80cc9dd0e98",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "exchange matrix at k-point 0"
+  },
+  "periodic:p_in": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     4,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "ao2mo@diamond333.001",
+      "role": "C",
+      "view": null,
+      "sha256": "1fb95fed2a6a7104d576fe7d1c220071e0f6b35b8db70f7c9ad39e76b2cd700b",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.003",
+      "role": "A",
+      "view": null,
+      "sha256": "1fb95fed2a6a7104d576fe7d1c220071e0f6b35b8db70f7c9ad39e76b2cd700b",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.004",
+      "role": "A",
+      "view": null,
+      "sha256": "1fb95fed2a6a7104d576fe7d1c220071e0f6b35b8db70f7c9ad39e76b2cd700b",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center integrals transformed on one occupied index"
+  },
+  "periodic:p_an": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     54,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "ao2mo@diamond333.002",
+      "role": "C",
+      "view": null,
+      "sha256": "5ff2fbe7f494ce5d7df7754064e38a0343e204822e933b9f48815afcba6d2e72",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.005",
+      "role": "A",
+      "view": null,
+      "sha256": "5ff2fbe7f494ce5d7df7754064e38a0343e204822e933b9f48815afcba6d2e72",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ao2mo@diamond333.006",
+      "role": "A",
+      "view": null,
+      "sha256": "5ff2fbe7f494ce5d7df7754064e38a0343e204822e933b9f48815afcba6d2e72",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center integrals transformed on one virtual index"
+  },
+  "periodic:p_ai": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     54,
+     4
+    ],
+    "recordings": [
+     {
+      "recording": "ao2mo@diamond333.005",
+      "role": "C",
+      "view": null,
+      "sha256": "7fcc580f9b55df1dd60044ad6319b9b53ff3b5741876206286c013383b866df5",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center integrals transformed on one virtual and one occupied index"
+  },
+  "periodic:mo3c_vv": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     54,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "ao2mo@diamond333.006",
+      "role": "C",
+      "view": null,
+      "sha256": "a2f152c8530edf430212519c6f34688507550e74e74f90e26e2214855f1224e8",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.010",
+      "role": "B",
+      "view": null,
+      "sha256": "a2f152c8530edf430212519c6f34688507550e74e74f90e26e2214855f1224e8",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center integrals transformed on two virtual indices"
+  },
+  "periodic:mo3c_ov@call001": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     168,
+     4,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.001",
+      "role": "A",
+      "view": null,
+      "sha256": "a4886a5d1722d79dbc97c5d70857632f50302a21f48906a7755ccaf8747ddcb7",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.007",
+      "role": "B",
+      "view": null,
+      "sha256": "a4886a5d1722d79dbc97c5d70857632f50302a21f48906a7755ccaf8747ddcb7",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "MO 3-center integrals, occupied-virtual block, at q = 0"
+  },
+  "periodic:mo3c_vo@call001": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     168,
+     54,
+     4
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.001",
+      "role": "B",
+      "view": null,
+      "sha256": "cb685971d75f503620118ab86b3208ce17aae8dd5649a5402fd9fc8f4f82d15e",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "the transposed occupied-virtual block with orbital-energy weights, q of call 1"
+  },
+  "periodic:polarizability@call001": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     168
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.001",
+      "role": "C",
+      "view": null,
+      "sha256": "7ac24cd11f9bf4699da941fea29f09e0420051cf17ccc0617c28388f7e08b074",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "static response (polarizability) of call 1"
+  },
+  "periodic:epsilon_inv@k0": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     168
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.003",
+      "role": "A",
+      "view": null,
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.003",
+      "role": "C",
+      "view": null,
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.004",
+      "role": "A",
+      "view": null,
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.004",
+      "role": "C",
+      "view": null,
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.008",
+      "role": "B",
+      "view": null,
+      "sha256": "5b88abf4138f5e2eddfd4a645688c16ad2a80bb02fecae5ab5df9c88c85ccc2a",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "inverse dielectric screening (I - chi)^-1 at k-point 0"
+  },
+  "periodic:identity_metric": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     168
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.003",
+      "role": "B",
+      "view": null,
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.004",
+      "role": "B",
+      "view": null,
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.005",
+      "role": "B",
+      "view": null,
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "bse@diamond333.006",
+      "role": "B",
+      "view": null,
+      "sha256": "1946271e2169350569acc67e7357eb9900ecc71afe5b3cc5be0e67a492b930a1",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "the identity standing in for the Coulomb metric of the screened contraction"
+  },
+  "periodic:bse_coulomb_c": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     4,
+     54,
+     27,
+     4,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.007",
+      "role": "C",
+      "view": null,
+      "sha256": "9cd7ec08f9fdc00dd3171b94705fd9cb45c68904c8e5136ecda7cca1bf5210ed",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "BSE Coulomb kernel"
+  },
+  "periodic:bse_a_matrix": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     4,
+     54,
+     27,
+     4,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.011",
+      "role": "A",
+      "view": null,
+      "sha256": "7d3943e52ba7a71d59fd363f5d54be424f85203c524b64a6a1993fc126dff74d",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "BSE A matrix (Coulomb + screened kernel + omega diagonal)"
+  },
+  "periodic:bse_response_x": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     4,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.011",
+      "role": "B",
+      "view": null,
+      "sha256": "d477ebec2698185aaa9788d018a662f37078213a71b0168e613a24d269ae5c4f",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "BSE response vector"
+  },
+  "periodic:bse_sigma_c": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     4,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.011",
+      "role": "C",
+      "view": null,
+      "sha256": "4f24c304888963ae30008fdc615d44906dd408527b2add92f9169cf3781ffef6",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "BSE sigma, the A matrix times the response vector"
+  },
+  "periodic:bse_oo_factor@k0-1": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     4,
+     4
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.010",
+      "role": "A",
+      "view": null,
+      "sha256": "e392881a6335a0822edea47117201335ab3881c95880640bcb258951fda4f9a9",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "occupied-occupied factor of the screened BSE kernel (conjugated), at k-point pair 0-1"
+  },
+  "periodic:bse_screened_c@k0-1": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     4,
+     4,
+     54,
+     54
+    ],
+    "recordings": [
+     {
+      "recording": "bse@diamond333.010",
+      "role": "C",
+      "view": null,
+      "sha256": "1044e3bc34f19decaea90b6c33268d90cc1f7633c45515d38566fcd801f1888b",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "screened BSE kernel at k-point pair 0-1"
+  },
+  "periodic:gw_pnm": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     168,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.003",
+      "role": "A",
+      "view": null,
+      "sha256": "fc89608fc6bee43efde4b63d6109743959bbdc179e7b373a0b18e9cbccf28869",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center integrals transformed to the full MO range"
+  },
+  "periodic:gw_w": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     168,
+     168
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.003",
+      "role": "B",
+      "view": null,
+      "sha256": "5226b292f88490613b5085e995237d61ed2710825439c10338a0f594d33a4d7f",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "screened Coulomb interaction W"
+  },
+  "periodic:gw_r_qnm@call001": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     27,
+     168,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.003",
+      "role": "C",
+      "view": null,
+      "sha256": "97950749f5b0419719097a459b0a31ca37003e411eb8fc6a049060a6ab8eb730",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "W-transformed 3-center integrals of the recorded call"
+  },
+  "periodic:gw_sigma_a@sigma.contract": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     58,
+     168
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.004",
+      "role": "A",
+      "view": null,
+      "sha256": "ea9c7cbf668b18fc082c2e68f8b2c368aa16835c852b1753a4899846e1f07f36",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "self-energy contraction, first operand, of the recorded call"
+  },
+  "periodic:gw_sigma_b@sigma.contract": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     168,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.004",
+      "role": "B",
+      "view": null,
+      "sha256": "cb1c783e142aaeb10c0c2c9cbd9f3cdff65a91c8e4e7b56840be5862bd8c039a",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "self-energy contraction, second operand, of the recorded call"
+  },
+  "periodic:gw_mnl@sigma.contract": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.004",
+      "role": "C",
+      "view": null,
+      "sha256": "8e030882831fb2f42955e6c75f18ce2b162ef07cd31ed3a2109a934054d9bd24",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "self-energy in the AO basis at the recorded sigma.contract call"
+  },
+  "periodic:gw_mnl@sigma.green": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.005",
+      "role": "A",
+      "view": null,
+      "sha256": "5f0bb8e7d226947ce388cbb3ae2313d9cbd3ece97be435167ec2e7beee3f0291",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "the same quantity at the recorded sigma.green call: another call, not bitwise equal, hence its own tensor"
+  },
+  "periodic:gw_m": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.005",
+      "role": "B",
+      "view": null,
+      "sha256": "9de43e22796bc60dcf13657277c17b3f712b97023572d84deb98e53b2668cd10",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "exactly real vector of the recorded call"
+  },
+  "periodic:gw_green_nl@call001": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     58,
+     58
+    ],
+    "recordings": [
+     {
+      "recording": "gw@diamond333.005",
+      "role": "C",
+      "view": null,
+      "sha256": "c192c209814374ffa64debd8f5e7f5349a9ddaa00a1dcc4c47af0483b301f405",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "Green function of the recorded call"
+  },
+  "periodic:ccsd.t1": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "wvvvv.t1",
+      "role": "B",
+      "count": 80
+     },
+     {
+      "system": "kccsd@diamond221",
+      "case": "t2.occupied",
+      "role": "B",
+      "count": 64
+     },
+     {
+      "system": "kccsd@diamond221",
+      "case": "wvovo.t1_virtual",
+      "role": "B",
+      "count": 64
+     }
+    ],
+    "source_content_sha256": "0afd34e8a656142de2fb6f49982b9822d9bd63b3fe9ace917bf7e1a2049875d8",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G; diamond 2x2x1 STO-3G; diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "T1 amplitude over the mesh: block (i, a) at k-point r"
+  },
+  "periodic:ccsd.t2": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t2.wvoov_exchange",
+      "role": "B",
+      "count": 256
+     }
+    ],
+    "source_content_sha256": "c4ce7e43fcc4e4d8be2e9755534fd05bd3a173a7d918c33bc0f03c384f963ba4",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "T2 amplitude over the mesh: block (i, j, a, b) at (ki, kj, ka) = (r, s, t)"
+  },
+  "periodic:ccsd.tau": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t2.vvvv",
+      "role": "B",
+      "count": 256
+     },
+     {
+      "system": "kccsd@diamond221",
+      "case": "energy.w",
+      "role": "A",
+      "count": 64
+     },
+     {
+      "system": "kccsd@diamond221",
+      "case": "t1.svovv",
+      "role": "B",
+      "count": 64
+     }
+    ],
+    "source_content_sha256": "6ad51d3f2c59798edd18b5a33bf90f0c9e0dff9892d80852081e6fbbded067a2",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G; diamond 2x2x1 STO-3G; diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "tau = T2 with T1[ki] (x) T1[kj] added where ka = ki, at (r, s, t) = (ki, kj, ka)"
+  },
+  "periodic:ccsd.tau_term": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t1.fov_theta",
+      "role": "B",
+      "count": 16
+     }
+    ],
+    "source_content_sha256": "f9bb3cdc3152bdffe5f2be410b42f4ec1691aed2c4aa8764f8541b86dca4347a",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "theta[s, r] of the singles residual: 2 T2[ki = r, kj = s, ka = r] - T2[ki = s, kj = r, ka = r] with i and j exchanged, plus T1[s] (x) T1[s] with a and b exchanged where s = r; the axes are in the order of the equation, s first"
+  },
+  "periodic:ccsd.vertex": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "energy.w",
+      "role": "B",
+      "count": 64
+     }
+    ],
+    "source_content_sha256": "5da8a9e3929117399fc8a2d06be7f2e4bffd4a1306b7d103cd697600c0ca8444",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "the energy vertex 2 (ij|ab) - (ij|ba), kb = ki - ka + kj, built by the route from the oovv integrals, at (r, s, t) = (ki, kj, ka)"
+  },
+  "periodic:ccsd.vertex_vovv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      4,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "lac.vovv",
+      "role": "A",
+      "count": 16
+     }
+    ],
+    "source_content_sha256": "1119d145cf8584382e9f2050cc2224fa077c6ac4bf5ac24a5f973c37683390e0",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "the vovv vertex of the L_vv intermediate, 2 (ka kk|cd) - (ka kk|dc) with c and d exchanged, built by the route from the vovv integrals, at (r, s) = (ka, kk)"
+  },
+  "periodic:ccsd.w_vvvv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      4,
+      4,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t2.vvvv",
+      "role": "A",
+      "count": 256
+     }
+    ],
+    "source_content_sha256": "213b38adaeb19c34a5d1f7ed2aac79e759a3cd37f277979faf3087b8a96c72f7",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "W_vvvv: (r, s, t) = (ka, kb, kc)"
+  },
+  "periodic:ccsd.w_voov": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      4,
+      6,
+      6,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t2.wvoov_exchange",
+      "role": "A",
+      "count": 256
+     }
+    ],
+    "source_content_sha256": "2b2637da97a3a8972564d61e7ca76714cccd17eb816a9825941cf3532c03b036",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "W_voov: (r, s, t) = (ka, kk, ki)"
+  },
+  "periodic:ccsd.s_vovv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      4,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t1.svovv",
+      "role": "A",
+      "count": 64
+     }
+    ],
+    "source_content_sha256": "f36fb1b86257dbe8b52a40cc55561e6559e24779852cc8d34c99bb2f95f421e0",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "the S_vovv-type intermediate of the singles residual: 2 (ka ki|cd) - (ka ki|dc) with c and d exchanged, the second block at kd = ka - kj + ki, formed for each ka; (r, s, t) = (ka, ki, kj)"
+  },
+  "periodic:ccsd.occupied": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      4,
+      6,
+      6,
+      6
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t2.occupied",
+      "role": "A",
+      "count": 64
+     }
+    ],
+    "source_content_sha256": "57779087f203111db2b788edd846fec0dbd346423f2bfa09016e58ffddd30d98",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "the dressed occupied intermediate of the doubles residual, the conjugate ooov block [kj, ki, kk] as (c, i, l, k) plus the outputs of t2.occupied_dress: (r, s, t) = (ki, kj, ka)"
+  },
+  "periodic:ccsd.l_vv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t2.lvv",
+      "role": "A",
+      "count": 64
+     }
+    ],
+    "source_content_sha256": "689c8e9094063fd63a3b350c3630119a606600d15535979bac0f4c0cf02590bf",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "L_vv over the mesh, its diagonal lower by the virtual orbital energies as update_amps leaves it: block (a, c) at k-point r"
+  },
+  "periodic:ccsd.f_ov": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "t1.fov_theta",
+      "role": "A",
+      "count": 16
+     }
+    ],
+    "source_content_sha256": "dd2afd0d7f120b0ef1b42e2a40c2b6b9345df4bb50d4bd8980bdfc3a6e4c244f",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "the F_ov intermediate of the route, the fock ov block plus the output of fkc.t1: block (k, c) at k-point r"
+  },
+  "periodic:ccsd.eris_vovv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      4,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "wvvvv.t1",
+      "role": "A",
+      "count": 80
+     },
+     {
+      "system": "kccsd@diamond221",
+      "case": "wvovo.t1_virtual",
+      "role": "A",
+      "count": 64
+     }
+    ],
+    "source_content_sha256": "9f1dc6bcc62726d07d26a65da2cac6c3b5d38087f432cab2558688ebd8f03d32",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G; diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "(ia||bc)-type two-electron integrals: (r, s, t) = (ka, kk, kc)"
+  },
+  "periodic:ccsd.eris_ooov": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      6,
+      6,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "woooo.t1",
+      "role": "A",
+      "count": 80
+     }
+    ],
+    "source_content_sha256": "5a54ea80d1b6a343a18246bec4efa10413d056cc3d0ab15e0ed759c456e00bd0",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "(ij||ka)-type two-electron integrals"
+  },
+  "periodic:ccsd.eris_oovv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      6,
+      6,
+      4,
+      4
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "kccsd@diamond221",
+      "case": "wvoov.tau",
+      "role": "A",
+      "count": 256
+     }
+    ],
+    "source_content_sha256": "4b6c0bdfd4db4ae2507d7a211c39045cb5af8cd188b1abb347be780976cc4048",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on diamond 2x2x1 STO-3G, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "(ij||ab)-type two-electron integrals"
+  },
+  "periodic:cct.eris_vovv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "basis": [
+     "periodic:ccsd.eris_vovv"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     [
+      4,
+      6,
+      4,
+      4
+     ]
+    ],
+    "relation": "the integral class this operand contracts, as recorded at other extents",
+    "limitation": "the periodic (T) route has no recording at any extent; conjugation and the transpose are views outside the binary and do not change the table",
+    "confidence": "high"
+   },
+   "note": "(ia||bc)-type integrals of the connected virtual term, as the route holds the block (a, k, c, d) at (r, s, t) = (kf, ki, kb); the operand is the conjugated block"
+  },
+  "periodic:cct.eris_ooov": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "basis": [
+     "periodic:ccsd.eris_ooov"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     [
+      6,
+      6,
+      6,
+      4
+     ]
+    ],
+    "relation": "the integral class this operand contracts, as recorded at other extents",
+    "limitation": "the periodic (T) route has no recording at any extent; conjugation and the transpose are views outside the binary and do not change the table",
+    "confidence": "high"
+   },
+   "note": "(ij||ka)-type integrals of the connected occupied term, as the route holds the block (k, l, i, c) at (r, s, t) = (kj, ki, km); the operand is the conjugated block"
+  },
+  "periodic:cct.eris_oovv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "basis": [
+     "periodic:ccsd.eris_oovv"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     [
+      6,
+      6,
+      4,
+      4
+     ]
+    ],
+    "relation": "the integral class this operand contracts, as recorded at other extents",
+    "limitation": "the periodic (T) route has no recording at any extent; conjugation and the transpose are views outside the binary and do not change the table",
+    "confidence": "high"
+   },
+   "note": "(ij||ab)-type integrals of the disconnected term, as the route holds the block (k, l, c, d) at (r, s, t) = (ki, kj, ka); the operand is the conjugated block"
+  },
+  "ghf:c_occ": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     352,
+     50
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.001",
+      "role": "A",
+      "view": null,
+      "sha256": "b81150b4d18724d961c4d6194b1319d8358a10e5eca7689d455fd9dc88ea18f5",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ghf_ri@c2h3br.005",
+      "role": "B",
+      "view": null,
+      "sha256": "b81150b4d18724d961c4d6194b1319d8358a10e5eca7689d455fd9dc88ea18f5",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "occupied spinor coefficients; exactly real in this recording"
+  },
+  "ghf:density": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     352,
+     352
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.001",
+      "role": "C",
+      "view": null,
+      "sha256": "e18fa137a0653a689489169cfb23d8594a1058ecbfd4d2eb41b302afa98bff92",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "generalized-spinor density matrix"
+  },
+  "ghf:p3c_ao": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     176,
+     176,
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.002",
+      "role": "A",
+      "view": null,
+      "sha256": "f4a677d0edcbf9ca4cf00d617dbe4d662850d889112ac4bf175414ae2b97f377",
+      "dtype": "float64"
+     },
+     {
+      "recording": "ghf_ri@c2h3br.004",
+      "role": "A",
+      "view": null,
+      "sha256": "f4a677d0edcbf9ca4cf00d617dbe4d662850d889112ac4bf175414ae2b97f377",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center 2-electron integrals in the scalar AO basis"
+  },
+  "ghf:particle_density": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     176,
+     176
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.002",
+      "role": "B",
+      "view": null,
+      "sha256": "6d24feb965f2f49e9cfc8d69f156a6df7de94d1bda93aef8b74a439faf5026a7",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "particle density, the real sum of the diagonal spinor blocks of the density matrix"
+  },
+  "ghf:aux_density": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.002",
+      "role": "C",
+      "view": null,
+      "sha256": "13b79681b21c2e35b3c81bc27c2ce44638fb2b2d473c29b1962837d404537d53",
+      "dtype": "float64"
+     },
+     {
+      "recording": "ghf_ri@c2h3br.003",
+      "role": "B",
+      "view": null,
+      "sha256": "13b79681b21c2e35b3c81bc27c2ce44638fb2b2d473c29b1962837d404537d53",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "auxiliary-basis density"
+  },
+  "ghf:v_inv": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     470,
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.003",
+      "role": "A",
+      "view": null,
+      "sha256": "56d548e3ebac62d16239d0d5196306418d44b7e17fbb812ec95356dbd855ef05",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "inverse Coulomb metric"
+  },
+  "ghf:coulomb_weights": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.003",
+      "role": "C",
+      "view": null,
+      "sha256": "12f33ad932b25f4c25f363e344d7c7f699610f1777a7483dcb45a61a3359d299",
+      "dtype": "float64"
+     },
+     {
+      "recording": "ghf_ri@c2h3br.004",
+      "role": "B",
+      "view": null,
+      "sha256": "12f33ad932b25f4c25f363e344d7c7f699610f1777a7483dcb45a61a3359d299",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "auxiliary-basis density times the metric inverse"
+  },
+  "ghf:j_ao": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     176,
+     176
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.004",
+      "role": "C",
+      "view": null,
+      "sha256": "e8df08ef5ab8f8647f53c9bb4c112fff4534712a8b6f21303467ecc5f86c5013",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "Coulomb matrix in the scalar AO basis"
+  },
+  "ghf:p3c_spinor": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     352,
+     352,
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.005",
+      "role": "A",
+      "view": null,
+      "sha256": "fbf1e77e14eecd4a696413f5592d51436938f5384564f3e86bb76983ee572c82",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "the scalar 3-center integrals embedded in the two equal diagonal spinor blocks"
+  },
+  "ghf:occupied_transform": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     352,
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.005",
+      "role": "C",
+      "view": null,
+      "sha256": "2b82e9ef7d767f13d981486e44d8994ef48dea545e9dd61867b506fd8bc964fe",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ghf_ri@c2h3br.006",
+      "role": "A",
+      "view": null,
+      "sha256": "2b82e9ef7d767f13d981486e44d8994ef48dea545e9dd61867b506fd8bc964fe",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "3-center integrals transformed on one occupied spinor; exactly real in this recording"
+  },
+  "ghf:v_half_inv": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     470,
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.006",
+      "role": "B",
+      "view": null,
+      "sha256": "1b85b8e76b766706443fc2f477b8658ec0f4c6a323d7aced1ee932fcb6fbec60",
+      "dtype": "float64"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "inverse square root of the Coulomb metric"
+  },
+  "ghf:exchange_factors": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     352,
+     470
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.006",
+      "role": "C",
+      "view": null,
+      "sha256": "63ed555894e1194ddb537007e9a2652f2c8500780e5325d926f240bbd460b914",
+      "dtype": "complex128"
+     },
+     {
+      "recording": "ghf_ri@c2h3br.007",
+      "role": "A",
+      "view": null,
+      "sha256": "63ed555894e1194ddb537007e9a2652f2c8500780e5325d926f240bbd460b914",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "the exchange factors, transformed on one occupied spinor"
+  },
+  "ghf:k_matrix": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     352,
+     352
+    ],
+    "recordings": [
+     {
+      "recording": "ghf_ri@c2h3br.007",
+      "role": "C",
+      "view": null,
+      "sha256": "e150f8378688d773f1dfc435cc1ef1c0608209d8531303e8a492dcbe0420183b",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": null
+   },
+   "note": "exchange matrix"
+  },
+  "ghf:h_plus_fock": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "ghf:k_matrix"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     352,
+     352
+    ],
+    "relation": "twice the core Hamiltonian plus the exchange matrix: only the exchange matrix is recorded at the reference extents, so its table carries the operand",
+    "limitation": "the core Hamiltonian and the Coulomb matrix of the reference system are not recorded; the scale and the imaginary fraction of the true operand are not known",
+    "confidence": "low"
+   },
+   "note": "2 hcore + V_K, the first operand of energy.trace"
+  },
+  "x2camf:t1": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t2.ring_t1t1_outer__000033__A",
+      "sha256": "31da6666c8090c89e7dae90c8a30658b267c721ef50cfd940fe20fb4b0079571",
+      "dtype": "complex128"
+     },
+     {
+      "stem": "t2.ring_t1t1_outer__000033__B",
+      "sha256": "31da6666c8090c89e7dae90c8a30658b267c721ef50cfd940fe20fb4b0079571",
+      "dtype": "complex128"
+     },
+     {
+      "stem": "fae.cd_inner_v__000005__A",
+      "sha256": "31da6666c8090c89e7dae90c8a30658b267c721ef50cfd940fe20fb4b0079571",
+      "dtype": "complex128"
+     },
+     {
+      "stem": "t2.tprime_inner__000035__A",
+      "sha256": "31da6666c8090c89e7dae90c8a30658b267c721ef50cfd940fe20fb4b0079571",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "T1 amplitude; exactly real"
+  },
+  "x2camf:t2": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t1.cd_inner__000024__A",
+      "sha256": "fef09e4d03d00fc4f99f83849bfceaaf3989fe2b406bf7dc22ebdcb2ebcb51bc",
+      "dtype": "complex128"
+     },
+     {
+      "stem": "t2.foo__000030__B",
+      "sha256": "fef09e4d03d00fc4f99f83849bfceaaf3989fe2b406bf7dc22ebdcb2ebcb51bc",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "T2 amplitude; exactly real"
+  },
+  "x2camf:tau": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t2.oooo__000031__A",
+      "sha256": "884e894711c9cbeeac9b19a996b4bd4bc1cc259bf6f9d195c58eed4c17d33b86",
+      "dtype": "complex128"
+     },
+     {
+      "stem": "wmnij.tau__000013__A",
+      "sha256": "884e894711c9cbeeac9b19a996b4bd4bc1cc259bf6f9d195c58eed4c17d33b86",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "tau = T2 + T1 T1 - T1 T1 (swapped); exactly real"
+  },
+  "x2camf:tau_energy": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "energy.tau_oovv__000039__A",
+      "sha256": "7b2c6558cb55e0fb1d9c75720576a1245f0d0413c0449f8a948fdcae90252353",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "tau as the energy evaluation holds it: the same statistics as x2camf:tau but a different file, and the recordings cannot say whether the difference is a storage layout or the iteration; so it is its own tensor"
+  },
+  "x2camf:t1t1_outer": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t2.ring_t1t1_outer__000033__C",
+      "sha256": "c4025d2d78da89cc4e9d96988a9a25604511410c0d316fdc449addde6e3bc885",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "outer product of T1 with itself"
+  },
+  "x2camf:eris_oovv": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "energy.tau_oovv__000039__B",
+      "sha256": "d19a4eda8d52dadbabc46cee578c3404768ea25de347296fa9c240fc30cf6ba3",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "antisymmetrized two-electron integrals <ij||ab>; exactly real"
+  },
+  "x2camf:eris_ooov": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     50,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "fmi.t1_ooov__000003__B",
+      "sha256": "2bcb65ea0e686c8001c7e8699e493cbc34c4a69e2b8331c5ae7d2f01c8e0360e",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "<mn||ie>; exactly real"
+  },
+  "x2camf:eris_ovov": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     302,
+     50,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t1.ovov__000023__B",
+      "sha256": "0d6007c3c38ccfd4247f42c2a08390100274d3ac3fc74e812463e11e71ffb416",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "<na||if>; exactly real"
+  },
+  "x2camf:eris_oooo": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     50,
+     50
+    ],
+    "recordings": [
+     {
+      "stem": "input_oooo__000000__A",
+      "sha256": "dc8935130f5f444fa402c6ec7fd6370c0845c87dadc208b23b18ffeae3e31d54",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "<ij||kl>; exactly real (side-file input)"
+  },
+  "x2camf:l_pov": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     897,
+     50,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t1.cd_inner__000024__B",
+      "sha256": "b673c385d6e474379e651d2c1bd0a864e547cee012e94fa6e25618d17e7d3481",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "MO Cholesky vectors, occupied-virtual block"
+  },
+  "x2camf:l_pvv": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     897,
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "wmbej.cd_outer_m__000019__B",
+      "sha256": "d1e73fbe15cc40e92ca1ffd276161c99adf7bddf0f60a51105e50f8484190b8c",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "MO Cholesky vectors, virtual-virtual block"
+  },
+  "x2camf:l_pvo": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     897,
+     302,
+     50
+    ],
+    "recordings": [
+     {
+      "stem": "t2.tprime__000036__B",
+      "sha256": "092ae93898141fc3bc57de04838645f8140515047a26c65aa3914dfdddd75d28",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "the occupied-virtual Cholesky block with its last two axes swapped"
+  },
+  "x2camf:y_ifp": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     302,
+     897
+    ],
+    "recordings": [
+     {
+      "stem": "t1.cd_inner__000024__C",
+      "sha256": "bbdcebec965b391f794fcef11802007cbb198a9a20400ee0c22331f1c7efddbb",
+      "dtype": "complex128"
+     },
+     {
+      "stem": "t1.cd_outer__000025__A",
+      "sha256": "bbdcebec965b391f794fcef11802007cbb198a9a20400ee0c22331f1c7efddbb",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "sum_e T2[imef] L_P[me]"
+  },
+  "x2camf:y_jbp": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     302,
+     897
+    ],
+    "recordings": [
+     {
+      "stem": "t2.tprime_inner__000035__C",
+      "sha256": "6f49462f7d7011e807e0ee3f2b3ec44564d4b4b66254bd0ad1034b749ee2fa89",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "sum_e T1[je] L_P[be]"
+  },
+  "x2camf:y_fp": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     302,
+     897
+    ],
+    "recordings": [
+     {
+      "stem": "fae.cd_inner_v__000005__C",
+      "sha256": "636b69b006c09a23848e1331e0ae6d6512f1f0b1cdd2eb4a8ea0651c4957807b",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "sum_m T1[mf] L_P[mf]"
+  },
+  "x2camf:y_jmp": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     897
+    ],
+    "recordings": [
+     {
+      "stem": "wmbej.cd_outer_m__000019__A",
+      "sha256": "efe3d977a427bc8d4d686bf4bcf67c812f4d04e6263efeffc20ebf661c7b209a",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "sum_f T1[jf] L_P[mf]"
+  },
+  "x2camf:y_amp": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     302,
+     50,
+     897
+    ],
+    "recordings": [
+     {
+      "stem": "fae.cd_outer_o__000010__A",
+      "sha256": "e81e5049827e08498c4b739822c65e84b25028d9990a1b6d230a009ebedef626",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "sum_f T1[mf] L_P[af]"
+  },
+  "x2camf:foo_dressed": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50
+    ],
+    "recordings": [
+     {
+      "stem": "t2.foo__000030__A",
+      "sha256": "4d3636dd028b4c8e68d0f9c22066b659224fc7d190b53020185c0758671fc1f0",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "dressed Fock matrix f_ij + 1/2 sum_je T1[je] f_me; exactly real"
+  },
+  "x2camf:chol_ao_packed": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     897,
+     370,
+     370
+    ],
+    "recordings": [
+     {
+      "stem": "input_chol_ao__000000__A",
+      "sha256": "d184864516d76ed2dc83175d91450164d7e30118278dddb95b0ac71288218af4",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": true,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "recorded_shape": [
+    897,
+    370,
+    370
+   ],
+   "note": "AO Cholesky vectors as the native route stores them: packed spinor-AO axis with the scalar vectors in the two diagonal blocks (side-file input)"
+  },
+  "x2camf:l_ao": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "recorded_side_file",
+    "basis": [
+     "x2camf:chol_ao_packed"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     897,
+     370,
+     370
+    ],
+    "relation": "the scalar-AO diagonal block of the packed side file: its nonzero elements are the packed file's, so quantiles, maximum and imaginary fraction carry over; the zero fraction is the block's own and rms grows by sqrt(2)",
+    "limitation": "the block structure was verified on the reference file (off-diagonal blocks exactly zero, diagonal blocks equal); the corpus AO extent 185 is this scalar block",
+    "confidence": "high"
+   },
+   "note": "AO Cholesky vectors L_P[mu nu] in the scalar Cartesian AO space"
+  },
+  "x2camf:coefficients": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     352,
+     370
+    ],
+    "recordings": [
+     {
+      "stem": "input_coefficients__000000__A",
+      "sha256": "05409bd31639f289e205017c153f4b85ccdac2287c398ee40384a5a1b49d09a8",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": true,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "recorded_shape": [
+    352,
+    370
+   ],
+   "note": "MO coefficient matrix over all spinors in the packed spinor-AO basis (side-file input)"
+  },
+  "x2camf:cv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "recorded_side_file",
+    "basis": [
+     "x2camf:coefficients"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     352,
+     370
+    ],
+    "relation": "the virtual columns of the coefficient matrix in the scalar AO basis; the side file holds all spinors in the packed spinor-AO basis",
+    "limitation": "the virtual block and the scalar-AO view are not separated in the side file; the table is the whole matrix's",
+    "confidence": "medium"
+   },
+   "note": "C[virtual spinor, AO], not conjugated by the AO transforms"
+  },
+  "x2camf:out.wmnij_tau": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     50,
+     50
+    ],
+    "recordings": [
+     {
+      "stem": "wmnij.tau__000013__C",
+      "sha256": "2a43ba3f9edefdc4458157bae6eb7117fe9667c46c0f382f9780facdcc166f36",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "sum_ef tau[ijef] <mn||ef>, the quartic ladder term of W_mnij"
+  },
+  "x2camf:out.t2_fvv_dress": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t2.fvv_dress__000027__C",
+      "sha256": "986f4f44393cd319c82a0fe0ef601441227174aff44ac163c9570ebf8f31120e",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "dressed F_vv correction 1/2 sum_m T1[mb] f_me; exactly real"
+  },
+  "x2camf:out.fae_cd_outer_v": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "fae.cd_outer_v__000009__C",
+      "sha256": "a7856440c90c03961a1c976c1395901833a5d3e6f8833b1cbe194acd75177b93",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "a Cholesky term of the dressed Fock matrix F_ae; exactly real"
+  },
+  "x2camf:out.fae_cd_outer_o": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "fae.cd_outer_o__000010__C",
+      "sha256": "cc8e5b06dcde9ea0ba70a7ff6453892d1eea8e01a4d13b97bad7a5f43a697db0",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "a Cholesky term of the dressed Fock matrix F_ae; exactly real"
+  },
+  "x2camf:out.wmbej_cd_outer_m": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     302,
+     302,
+     50
+    ],
+    "recordings": [
+     {
+      "stem": "wmbej.cd_outer_m__000019__C",
+      "sha256": "1949d17f048b8b2b911671e0c4f9830f8d20c4a3b70a52db5ac182d33a5c3921",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "the -sum_jP jmP L_P[be] term of W_mbej; exactly real"
+  },
+  "x2camf:out.t1_cd_outer": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t1.cd_outer__000025__C",
+      "sha256": "424c46b9d9994db7dda2853abf0c6d54c079314cbbc52c83fa66f528d7385362",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "the -sum_fP ifP L_P[af] term of the T1 residual; exactly real"
+  },
+  "x2camf:out.t2_foo": {
+   "provenance": {
+    "kind": "measured_reference",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "recordings": [
+     {
+      "stem": "t2.foo__000030__C",
+      "sha256": "571a02ba0867bb080efd203dd1063363796107d0a6fff0519b4e0e31eb8b61c4",
+      "dtype": "complex128"
+     }
+    ],
+    "side_file": false,
+    "recording_id": "dirac-ref-v2z-14250998"
+   },
+   "note": "the foo_dressed . T2 term of the T2 residual; exactly real"
+  },
+  "x2camf:eom.r1": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:t1"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     302
+    ],
+    "relation": "the response singles stand where the T1 amplitude stands in the ground-state equations",
+    "limitation": "the EOM right vector is not recorded at the reference extents (the EOM route was run only on the water/STO-3G fixture, without recording) and is a normalized eigenvector, not a converged amplitude: its scale is not the amplitude scale",
+    "confidence": "low"
+   },
+   "note": "EOM-EE right singles vector"
+  },
+  "x2camf:eom.r2": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:t2"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "relation": "the response doubles stand where the T2 amplitude stands in the ground-state equations",
+    "limitation": "the EOM right vector is not recorded at the reference extents (the EOM route was run only on the water/STO-3G fixture, without recording) and is a normalized eigenvector, not a converged amplitude: its scale is not the amplitude scale",
+    "confidence": "low"
+   },
+   "note": "EOM-EE right doubles vector"
+  },
+  "x2camf:eom.w_mbej": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_ovov"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     302,
+     50,
+     302
+    ],
+    "relation": "W_mbej before its amplitude terms is a two-electron integral with two occupied and two virtual indices; the recorded <na||if> table carries that class",
+    "limitation": "the amplitude terms of W_mbej are not included: only their Cholesky terms are recorded and they are small",
+    "confidence": "medium"
+   },
+   "note": "EOM W_mbej"
+  },
+  "x2camf:eom.response_oovv": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:out.wmnij_tau"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     50,
+     50
+    ],
+    "relation": "the same contraction sum_ef x[ijef] <mn||ef>, recorded with tau in place of the response doubles",
+    "limitation": "the operand of the quartic terms differs from the recorded one by the vector in the sum, whose scale is not known",
+    "confidence": "medium"
+   },
+   "note": "sum_ef r2[ijef] <mn||ef>"
+  },
+  "x2camf:eom.i7": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_ooov"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     50,
+     302
+    ],
+    "relation": "i7 = <ja||bc> - sum_l T1[la] <jl||bc> is dominated by an integral with one occupied index; the recorded <mn||ie> is the measured antisymmetrized integral of the same system",
+    "limitation": "index composition differs (three occupied indices in the recorded integral, one in i7), so the scale of the virtual-heavy integral is not measured",
+    "confidence": "low"
+   },
+   "note": "EOM intermediate i7"
+  },
+  "x2camf:eom.i3": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_ooov"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     50,
+     302
+    ],
+    "relation": "i3 = -Wvvvo is an integral with one occupied index plus amplitude terms; the recorded <mn||ie> is the measured antisymmetrized integral of the same system",
+    "limitation": "index composition differs (three occupied indices in the recorded integral, one in i3), so the scale of the virtual-heavy integral is not measured",
+    "confidence": "low"
+   },
+   "note": "EOM intermediate i3"
+  },
+  "x2camf:eom.fvv_dressed": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:out.t2_fvv_dress"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     302,
+     302
+    ],
+    "relation": "the dressed F_vv of the response equations is built like the ground-state dressed Fock matrix, whose correction term is recorded",
+    "limitation": "the bare diagonal F_vv and the full dressed matrix are not recorded; the recorded term is the 1/2 sum_m T1[mb] f_me part alone",
+    "confidence": "medium"
+   },
+   "note": "dressed F_vv of the EOM intermediates"
+  },
+  "x2camf:eom.response2": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:out.fae_cd_outer_v"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     302,
+     302
+    ],
+    "relation": "a (v, v) EOM intermediate contracted from a vector and an integral; the recorded Cholesky term of F_ae is a measured (v, v) array of the same contraction type",
+    "limitation": "the true response2 is a contraction of unrecorded EOM quantities; its scale is not known",
+    "confidence": "low"
+   },
+   "note": "sum_kc r1[kc] i7[kabc]"
+  },
+  "x2camf:eom.foo_dressed": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:foo_dressed"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50
+    ],
+    "relation": "the dressed F_oo of the response equations is built like the ground-state foo_dressed, which is recorded",
+    "limitation": "the amplitude inside the dressing is the response vector, not T1",
+    "confidence": "high"
+   },
+   "note": "dressed F_oo of the EOM intermediates"
+  },
+  "x2camf:eom.w_mbij": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_ooov"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     50,
+     302
+    ],
+    "relation": "W_ovoo before its amplitude terms is a two-electron integral with three occupied indices; the recorded <mn||ie> is the measured antisymmetrized integral of the same system",
+    "limitation": "the amplitude terms of W_ovoo are not recorded",
+    "confidence": "medium"
+   },
+   "note": "EOM W_mbij"
+  },
+  "x2camf:t3.jkma": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_ooov"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     50,
+     302
+    ],
+    "relation": "the <jk||ma> integral rebuilt by the Cholesky products of the (T) route is the recorded <mn||ie> up to its indices",
+    "limitation": "none beyond the Cholesky reconstruction error of the route",
+    "confidence": "high"
+   },
+   "note": "conjugated <jk||ma> integral of the connected occupied triples term"
+  },
+  "x2camf:t3.bcjk": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_oovv"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "relation": "the <bc||jk> integral rebuilt by the Cholesky products of the (T) route is the recorded <ij||ab> up to its indices",
+    "limitation": "none beyond the Cholesky reconstruction error of the route",
+    "confidence": "high"
+   },
+   "note": "<bc||jk> integral of the disconnected triples term"
+  },
+  "x2camf:t3.direct_inner": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:t2"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "relation": "sum_e T2[jkae] L_P[be] is an amplitude-like array with one Cholesky index",
+    "limitation": "no tensor of this rank is recorded; the carrier is the amplitude alone",
+    "confidence": "low"
+   },
+   "note": "the inner Cholesky transform of the connected triples term"
+  },
+  "x2camf:t3.w": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:t2"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "relation": "an antisymmetrized connected triples array is amplitude-like",
+    "limitation": "no triples array is recorded at any extent; the carrier is the doubles amplitude",
+    "confidence": "low"
+   },
+   "note": "connected triples array w of the (T) energy"
+  },
+  "x2camf:t3.v": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:t2"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "relation": "the v = connected + disconnected triples combination is amplitude-like",
+    "limitation": "no triples array is recorded at any extent; the carrier is the doubles amplitude",
+    "confidence": "low"
+   },
+   "note": "triples combination v of the (T) energy"
+  },
+  "x2camf:ao.g": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_oooo"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     50,
+     50
+    ],
+    "relation": "the AO two-electron tensor direct - exchange is ERI-like; the recorded <ij||kl> is the measured antisymmetrized integral of the same system",
+    "limitation": "AO-basis ERIs of the uncontracted basis are not recorded and reach larger values than MO integrals (the core functions of Br)",
+    "confidence": "low"
+   },
+   "note": "AO-space effective two-electron tensor"
+  },
+  "x2camf:ao.amp": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:t2"
+    ],
+    "structure_from": "x2camf:coefficients",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "relation": "sum_ef tau[ijef] C[se] C[rf] is an amplitude transformed by two coefficient blocks: amplitude-like in modulus, with the imaginary fraction of the coefficients",
+    "limitation": "no AO-space amplitude is recorded; the modulus is the amplitude alone",
+    "confidence": "low"
+   },
+   "note": "AO-space doubles amplitude"
+  },
+  "x2camf:ao.projected": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:t2"
+    ],
+    "structure_from": "x2camf:coefficients",
+    "source_extents": [
+     50,
+     50,
+     302,
+     302
+    ],
+    "relation": "1/2 sum_u ladder[ijuv] C[ua] is an effective integral times an amplitude: amplitude-like in modulus, with the imaginary fraction of the coefficients",
+    "limitation": "no AO-space amplitude is recorded; the modulus is the amplitude alone",
+    "confidence": "low"
+   },
+   "note": "AO-space amplitude projected on a virtual coefficient block"
+  },
+  "x2camf:ao.am": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "related_tensor",
+    "basis": [
+     "x2camf:eris_oooo"
+    ],
+    "structure_from": null,
+    "source_extents": [
+     50,
+     50,
+     50,
+     50
+    ],
+    "relation": "sum_v ao_virtual[ijva] co[vm] is an AO-space effective integral transformed back to the MO basis; the recorded <ij||kl> is the measured antisymmetrized integral of the same system",
+    "limitation": "no AO-space intermediate is recorded; AO-space quantities reach larger values than MO integrals",
+    "confidence": "low"
+   },
+   "note": "AO-space correction of the T1 term"
+  },
+  "pyscf_spatial:jk.eri": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      24,
+      24,
+      24,
+      24
+     ],
+     [
+      32,
+      32,
+      32,
+      32
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "ghf_ri@h2o",
+      "case": "response.coulomb.matrix",
+      "role": "A",
+      "count": 1
+     },
+     {
+      "system": "ghf_ri@hbr",
+      "case": "response.coulomb.matrix",
+      "role": "A",
+      "count": 1
+     }
+    ],
+    "source_content_sha256": "37b1b96252aafa74e0463b8e14ad522864e2e5818cad10da1fc2d7f12dc96069",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on H2O two-component RI; HBr two-component RI, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "AO two-electron integrals; exactly real in both recordings"
+  },
+  "pyscf_spatial:jk.response_density": {
+   "provenance": {
+    "kind": "declared",
+    "basis_kind": "other_extents_recording",
+    "source_extents": [
+     [
+      24,
+      24
+     ],
+     [
+      32,
+      32
+     ]
+    ],
+    "source_recordings": [
+     {
+      "system": "ghf_ri@h2o",
+      "case": "response.coulomb.matrix",
+      "role": "B",
+      "count": 1
+     },
+     {
+      "system": "ghf_ri@hbr",
+      "case": "response.coulomb.matrix",
+      "role": "B",
+      "count": 1
+     }
+    ],
+    "source_content_sha256": "ffc5e1bf7566aa2ea0412d23aa8f4ee5d4569d42dba6bc7151e61cb768be4b60",
+    "relation": "the same binary operand recorded at other extents, pooled over every recorded call site",
+    "limitation": "recorded on H2O two-component RI; HBr two-component RI, not on the reference system; the table at the reference extents is not measured",
+    "confidence": "medium"
+   },
+   "note": "response density; real in both recordings"
+  }
+ },
+ "rows": {
+  "pbc_r_ri_gdf_hf_corpus/exchange.matrix": {
+   "entry_reason": "dominant",
+   "calls": 27,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "k0",
+      "recording": "gdfhf@diamond333.005",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "k0",
+    "selection": "lexicographically_smallest_recorded_site_tag",
+    "external_momentum": "recorded_site_tag"
+   },
+   "retired_sites": [
+    {
+     "tag": "k1",
+     "recording": "gdfhf@diamond333.007",
+     "dirac": null,
+     "reason": "lexicographically larger than the canonical recorded tag; retired from the active call and kept as historical evidence, its raw recording is not deleted"
+    }
+   ],
+   "unrecorded_sites": {
+    "count": 25,
+    "tag_format": "k{r}",
+    "scope_from": "k0",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "A and B are one array and its conjugate",
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "pbc_r_ri_gdf_hf_corpus/coulomb.aux_density": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "gdfhf@diamond333.003",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_r_ri_gdf_hf_corpus/coulomb.matrix": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "gdfhf@diamond333.004",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_r_ri_gdf_hf_corpus/energy.coulomb": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "gdfhf@diamond333.009",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "cd_ri_ao2mo_corpus/df.mo_vir_left": {
+   "entry_reason": "dominant",
+   "calls": 729,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "k0-1",
+      "recording": "ao2mo@diamond333.002",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "k0-1",
+    "selection": "sole_recorded_site",
+    "external_momentum": "recorded_site_tag"
+   },
+   "unrecorded_sites": {
+    "count": 728,
+    "tag_format": "k{a}-k{b}",
+    "scope_from": "k0-1",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "cd_ri_ao2mo_corpus/df.mo_vv_right": {
+   "entry_reason": "dominant",
+   "calls": 729,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "k0-1",
+      "recording": "ao2mo@diamond333.006",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "k0-1",
+    "selection": "sole_recorded_site",
+    "external_momentum": "recorded_site_tag"
+   },
+   "unrecorded_sites": {
+    "count": 728,
+    "tag_format": "k{a}-k{b}",
+    "scope_from": "k0-1",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "cd_ri_ao2mo_corpus/df.mo_occ_left": {
+   "entry_reason": "dominant",
+   "calls": 729,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "k0-1",
+      "recording": "ao2mo@diamond333.001",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "k0-1",
+    "selection": "sole_recorded_site",
+    "external_momentum": "recorded_site_tag"
+   },
+   "unrecorded_sites": {
+    "count": 728,
+    "tag_format": "k{a}-k{b}",
+    "scope_from": "k0-1",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "cd_ri_ao2mo_corpus/df.mo_vo_right": {
+   "entry_reason": "dominant",
+   "calls": 729,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "k0-1",
+      "recording": "ao2mo@diamond333.005",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "k0-1",
+    "selection": "sole_recorded_site",
+    "external_momentum": "recorded_site_tag"
+   },
+   "unrecorded_sites": {
+    "count": 728,
+    "tag_format": "k{a}-k{b}",
+    "scope_from": "k0-1",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "pbc_r_ri_bse_corpus/response.static": {
+   "entry_reason": "dominant",
+   "calls": 27,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "call001",
+      "recording": "bse@diamond333.001",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "call001",
+    "selection": "lexicographically_smallest_recorded_site_tag",
+    "external_momentum": "unknown_fixed_representative"
+   },
+   "retired_sites": [
+    {
+     "tag": "call002",
+     "recording": "bse@diamond333.002",
+     "dirac": null,
+     "reason": "lexicographically larger than the canonical recorded tag; retired from the active call and kept as historical evidence, its raw recording is not deleted"
+    }
+   ],
+   "unrecorded_sites": {
+    "count": 25,
+    "tag_format": "call{n:03d}",
+    "scope_from": "call001",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "the recorder kept two call sites without their q index; call001 is the canonical site by tag order and its external q is unknown_fixed_representative (the array is the one bse.coulomb records, which does not recover the lost q index)",
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "pbc_r_ri_bse_corpus/bse.coulomb": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "bse@diamond333.007",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "A and B are one array and its conjugate",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_r_ri_bse_corpus/bse.sigma": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "bse@diamond333.011",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_r_ri_bse_corpus/bse.screened": {
+   "entry_reason": "dominant",
+   "calls": 729,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "k0-1",
+      "recording": "bse@diamond333.010",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "k0-1",
+    "selection": "sole_recorded_site",
+    "external_momentum": "recorded_site_tag"
+   },
+   "unrecorded_sites": {
+    "count": 728,
+    "tag_format": "k{a}-k{b}",
+    "scope_from": "k0-1",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "pbc_r_ri_bse_corpus/screened.left": {
+   "entry_reason": "signature",
+   "calls": 27,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "k0",
+      "recording": "bse@diamond333.003",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "k0",
+    "selection": "lexicographically_smallest_recorded_site_tag",
+    "external_momentum": "recorded_site_tag"
+   },
+   "retired_sites": [
+    {
+     "tag": "k1",
+     "recording": "bse@diamond333.005",
+     "dirac": null,
+     "reason": "lexicographically larger than the canonical recorded tag; retired from the active call and kept as historical evidence, its raw recording is not deleted"
+    }
+   ],
+   "unrecorded_sites": {
+    "count": 25,
+    "tag_format": "k{r}",
+    "scope_from": "k0",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "the output equals the first operand: the second is the identity",
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "pbc_r_ri_gw_corpus/screened.left": {
+   "entry_reason": "dominant",
+   "calls": 2700,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "call001",
+      "recording": "gw@diamond333.003",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "call001",
+    "selection": "sole_recorded_site",
+    "external_momentum": "unknown_fixed_representative"
+   },
+   "unrecorded_sites": {
+    "count": 2699,
+    "tag_format": "call{n}",
+    "scope_from": "call001",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_r_ri_gw_corpus/sigma.contract": {
+   "entry_reason": "dominant",
+   "calls": 72900,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "call001",
+      "recording": "gw@diamond333.004",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "call001",
+    "selection": "sole_recorded_site",
+    "external_momentum": "recorded_kptij"
+   },
+   "unrecorded_sites": {
+    "count": 72899,
+    "tag_format": "call{n}",
+    "scope_from": "call001",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "pbc_r_ri_gw_corpus/sigma.green": {
+   "entry_reason": "dominant",
+   "calls": 7362900,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "call001",
+      "recording": "gw@diamond333.005",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "call001",
+    "selection": "sole_recorded_site",
+    "external_momentum": "recorded_kptij"
+   },
+   "unrecorded_sites": {
+    "count": 7362899,
+    "tag_format": "call{n}",
+    "scope_from": "call001",
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "pbc_rccsd_corpus/t2.vvvv": {
+   "entry_reason": "dominant",
+   "calls": 27,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 27,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/t2.wvoov_exchange": {
+   "entry_reason": "dominant",
+   "calls": 27,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 27,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/wvvvv.t1": {
+   "entry_reason": "dominant",
+   "calls": 54,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 54,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/energy.w": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "the two operands are different tensors: tau and the energy vertex the route builds from the oovv integrals",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/t1.svovv": {
+   "entry_reason": "signature",
+   "calls": 27,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 27,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/t2.lvv": {
+   "entry_reason": "signature",
+   "calls": 27,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 27,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/wvovo.t1_virtual": {
+   "entry_reason": "signature",
+   "calls": 27,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 27,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/t2.occupied": {
+   "entry_reason": "signature",
+   "calls": 27,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 27,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/lac.vovv": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "A is the vovv vertex of its own class, not the energy vertex",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/t1.fov_theta": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "A carries the output of fkc.t1, a case the selection does not carry",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_corpus/tau.t1_outer": {
+   "entry_reason": "signature",
+   "calls": 4,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 4,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "both operands are the T1 array",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_t_corpus/T.connected.virtual": {
+   "entry_reason": "dominant",
+   "calls": 90661356,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 90661356,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_t_corpus/T.connected.occupied": {
+   "entry_reason": "dominant",
+   "calls": 90661356,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 90661356,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "pbc_rccsd_t_corpus/T.disconnected": {
+   "entry_reason": "signature",
+   "calls": 591948,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "realization_metadata"
+   },
+   "unrecorded_sites": {
+    "count": 591948,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "complex_ri_ghf_gks_corpus/exchange.metric": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "ghf_ri@c2h3br.006",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "complex_ri_ghf_gks_corpus/exchange.matrix": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "ghf_ri@c2h3br.007",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "A and B are one array and its conjugate",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "complex_ri_ghf_gks_corpus/exchange.occupied_transform": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "ghf_ri@c2h3br.005",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "complex_ri_ghf_gks_corpus/coulomb.aux_density": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "ghf_ri@c2h3br.002",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "complex_ri_ghf_gks_corpus/coulomb.metric": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": "ghf_ri@c2h3br.003",
+      "dirac": null
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": true,
+    "available": true,
+    "reason": null
+   }
+  },
+  "complex_ri_ghf_gks_corpus/energy.trace": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "an anchor by size, but this binary was not recorded at the reference extents: the density is a recorded output, 2 hcore + V_K is declared",
+   "anchor": {
+    "eligible": true,
+    "available": false,
+    "reason": "operand A has no recording at the reference extents"
+   }
+  },
+  "complex_jk_response_corpus/response.coulomb.matrix": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "other_extents_only",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "recorded only on H2O and HBr (other extents), never on the reference system",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/t1.cd_inner": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "t1.cd_inner",
+       24
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/wmbej.cd_outer_m": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "wmbej.cd_outer_m",
+       19
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/t2.foo": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "t2.foo",
+       30
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/fae.cd_outer_o": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "fae.cd_outer_o",
+       10
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/t1.cd_outer": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "t1.cd_outer",
+       25
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/t2.tprime_inner": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "t2.tprime_inner",
+       35
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/energy.tau_oovv": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "energy.tau_oovv",
+       39
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "same equation string for both operands but two different tensors: tau and the <ij||ab> integral",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/t2.ring_t1t1_outer": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "t2.ring_t1t1_outer",
+       33
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "both operands are the T1 array",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/fae.cd_inner_v": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "measured_reference",
+   "recording": {
+    "status": "exact_reference",
+    "sites": [
+     {
+      "tag": "",
+      "recording": null,
+      "dirac": [
+       "fae.cd_inner_v",
+       5
+      ]
+     }
+    ]
+   },
+   "canonical_call": {
+    "site": "",
+    "selection": "sole_recorded_site",
+    "external_momentum": "not_applicable"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/ao.ladder": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "the AO block was skipped in the reference recording (ao_block_skipped); nothing of it ",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/ao.eri_direct": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "both operands are the AO Cholesky tensor; the AO block was skipped in the reference recording (ao_block_skipped); nothing of it ",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/ao.virtual_transform_e": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "the AO block was skipped in the reference recording (ao_block_skipped); nothing of it ",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_corpus/t2.ao_project_b": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "the AO block was skipped in the reference recording (ao_block_skipped); nothing of it ",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma2.wovvo": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/quartic.response_oovv": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/quartic.tau": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/i7.t1_oovv": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/response.t4": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "two (o,o,v,v) operands of different tensors: the <ij||ab> integral and the response doubles",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma1.i7": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma2.fvv": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma2.i3": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma2.t2": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/ao.t1_correction": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/response.t3": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "two (o,o,v,v) operands of different tensors: the <ij||ab> integral and the response doubles",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma2.foo": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma2.wovoo": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/response.t2": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_eom_ccsd_corpus/sigma1.wovvo": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_t_corpus/T.connected.cd_direct_outer": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "the (T) route has no recording at any extent; the second operand is the transposed occupied-virtual Cholesky block, recorded as an operand of the ground-state route",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_t_corpus/T.connected.occupied": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_t_corpus/T.connected.cd_direct_inner": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_t_corpus/T.disconnected.t1_ovov": {
+   "entry_reason": "signature",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": null,
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  },
+  "cd_x2camf_ccsd_t_corpus/T.energy.w_v": {
+   "entry_reason": "dominant",
+   "calls": 1,
+   "scope_provenance": "declared",
+   "recording": {
+    "status": "none",
+    "sites": []
+   },
+   "canonical_call": {
+    "site": null,
+    "selection": "site_less_holder",
+    "external_momentum": "not_applicable"
+   },
+   "unrecorded_sites": {
+    "count": 1,
+    "tag_format": "call{n}",
+    "scope_from": null,
+    "scope_provenance": "declared"
+   },
+   "away_from_reference_extents": "unverified",
+   "note": "w and v are different tensors: the antisymmetrized connected array and the connected-plus-disconnected combination",
+   "anchor": {
+    "eligible": false,
+    "available": false,
+    "reason": "A+B+C exceed 64 MiB"
+   }
+  }
+ },
+ "anchor_bundle": {
+  "index": "anchor_bundle/index.json",
+  "schema": "zqcbench-anchor-bundle-index/1",
+  "index_sha256": "f5738a77df7808158c76ddc645afa8c63d897b8fdcb4a7eb57f0647b90170935"
+ }
+}

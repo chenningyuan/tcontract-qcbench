@@ -44,14 +44,16 @@ the reference mesh, as the selection counts them: from the corpus verifier's
 table for CCSD, and from build_selection's formula for (T), which the route
 confirms call for call on the 1x1x2 and on the 2x2x2 mesh.
 
-The record also holds the momentum table of the reference mesh -- kconserv of
-the 3x3x3 Gamma-centred diamond mesh, by the kpts_helper.get_kconserv the
-routes call, checked against the k-points' own coordinates -- and the fixture
-the tcontract-rs harness realizes again: the parents of ccsd-nk2 and of
-he2-112, the tables, the operands and output of every realized call of
-ccsd-nk2 and of the first call of each (T) row, and for every captured call
-the SHA-256 of the route's two operands.  build_manifest.py carries the table
-into the manifest and refuses a record that did not pass.
+The record names each system's mesh.  kconserv is not stored: momentum.py
+derives it from the mesh (PySCF's make_kpts order, the Gamma point at 0), here
+checked mesh by mesh against the kpts_helper.get_kconserv the routes call and,
+for the 3x3x3 Gamma-centred diamond reference mesh, against the k-points' own
+coordinates and a pinned digest of the table.  The record also holds the
+fixture the tcontract-rs harness realizes again: the parents of ccsd-nk2 and
+of he2-112, the operands and output of every realized call of ccsd-nk2 and of
+the first call of each (T) row, and for every captured call the SHA-256 of
+the route's two operands.  build_manifest.py reads the record's reference mesh
+and refuses a record that did not pass.
 
 The route is read from the fork that PYTHONPATH names; its commit is recorded
 and it must be clean under pyscf/pbc.  The physical numbers of he2-112 move
@@ -81,10 +83,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / 'selection'))
 import build_selection          # noqa: E402  (the selection's call multiplicities)
+import momentum                # noqa: E402  (kconserv from the mesh)
 import registry                 # noqa: E402
 
 OUT = HERE / 'call_realizations.json'
-SCHEMA = 'zqcbench-call-realizations/1'
+SCHEMA = 'zqcbench-call-realizations/2'
 GENERAL = HERE.parent / 'resource' / 'complex_corpus' / 'general'
 SELECTION = HERE.parent / 'selection' / 'selection.csv'
 CCSD, TRIPLES = 'pbc_rccsd_corpus', 'pbc_rccsd_t_corpus'
@@ -95,6 +98,10 @@ NATIVE = 1e-8          # the route against the native code, the corpus validator
 DIAMOND = 3.567        # Angstrom, the reference cell of corpus/selection_rules.md section 4.4
 REALIZED, STATED = 12, 2
 T_CALLS_222 = 468480   # calls of the (T) route on a mesh of 8 k-points
+# The table of the 3x3x3 reference mesh as momentum.py derives it: the digest
+# of the 19,683 entries the record and the manifest used to store, which
+# kpts_helper.get_kconserv and the k-points' coordinates reproduced exactly.
+REFERENCE_KCONSERV_SHA256 = '526c4d9840e4bc7c513aed48aa585f542dbfb05bddda03b209fb2c0703723e5c'
 
 
 class Failure(Exception):
@@ -205,13 +212,26 @@ def verifier(corpus, name):
     return module
 
 
-def mesh_table(mesh, edge=4.0):
-    """kconserv of a Gamma-centred cubic mesh, by the helper the routes call."""
-    cell = pgto.Cell()
-    cell.atom, cell.basis, cell.pseudo, cell.a, cell.verbose = 'He 0 0 0', 'gth-szv', 'gth-pade', \
-        np.eye(3) * edge, 0
-    cell.build()
-    return np.asarray(kpts_helper.get_kconserv(cell, cell.make_kpts(list(mesh))))
+def helper_table(mesh, cell=None, kpts=None):
+    """kconserv as the routes' own helper gives it on a mesh PySCF builds."""
+    if cell is None:
+        cell = pgto.Cell()
+        cell.atom, cell.basis, cell.pseudo, cell.a, cell.verbose = 'He 0 0 0', 'gth-szv', \
+            'gth-pade', np.eye(3) * 4.0, 0
+        cell.build()
+        kpts = cell.make_kpts(list(mesh))
+    return cell, kpts, np.asarray(kpts_helper.get_kconserv(cell, kpts))
+
+
+def mesh_table(mesh, cell=None, kpts=None):
+    """kconserv of a Gamma-centred mesh: the shared definition of momentum.py,
+    checked here against the helper the routes call on the same k-points."""
+    table = momentum.table(mesh)
+    cell, kpts, helper = helper_table(mesh, cell, kpts)
+    check(np.array_equal(table, helper),
+          'kconserv of the mesh %s: momentum.py and kpts_helper.get_kconserv disagree' % (list(mesh),))
+    momentum.check_mesh_of_kpts(mesh, np.round(cell.get_scaled_kpts(kpts), 10) + 0.0)
+    return table
 
 
 def ccsd_parents(t1, t2, eris, imd, calls, table, level_shift):
@@ -264,9 +284,10 @@ def ccsd_parents(t1, t2, eris, imd, calls, table, level_shift):
             CC + 'eris_vovv': np.asarray(eris.vovv)}
 
 
-def ccsd_system(name, table, fixture):
-    """The CCSD route on `table`: the corpus verifier's fixture, or random
-    blocks when `fixture` is false (then there is no native reference)."""
+def ccsd_system(name, mesh, fixture):
+    """The CCSD route on the mesh `mesh`: the corpus verifier's fixture, or
+    random blocks when `fixture` is false (then there is no native reference)."""
+    table = mesh_table(mesh)
     nk, nocc, nvir = len(table), 2, 3
     v = verifier(CCSD, 'zqcbench_verifier_ccsd_' + name.replace('-', '_'))
     if fixture:
@@ -310,7 +331,8 @@ def ccsd_system(name, table, fixture):
     parents = ccsd_parents(nt1, nt2, eris, imd, capture.calls, table, cc.level_shift)
     counts = Counter(call['case'] for call in capture.calls)
     check(dict(counts) == v.expected_call_counts(nk), 'call counts of the route: %s' % dict(counts))
-    return dict(name=name, corpus=CCSD, nk=nk, o=nocc, v=nvir, kconserv=np.asarray(table),
+    return dict(name=name, corpus=CCSD, mesh=list(mesh), nk=nk, o=nocc, v=nvir,
+                kconserv=np.asarray(table),
                 parents=parents,
                 # read by the call sites t2.vvvv states only: not a realized parent
                 stated_parents={CC + 'w_vvvv': np.asarray(imd['Wvvvv'])},
@@ -332,9 +354,14 @@ def triples_system():
     check(dict(counts) == v.EXPECTED_CALL_COUNTS, 'call counts of the (T) route: %s' % dict(counts))
     apart = float(abs(route.real - native))
     check(apart < NATIVE, 'the (T) route against kccsd_t_rhf_slow: %g' % apart)
-    return dict(name='he2-112', corpus=TRIPLES, nk=len(cc.kpts), o=int(eris.oooo.shape[3]),
-                v=int(eris.vovv.shape[3]),
-                kconserv=np.asarray(kpts_helper.get_kconserv(cc._scf.cell, cc.kpts)),
+    # The mesh is the one converged_krccsd built, make_kpts([1, 1, 2]); its table
+    # is the shared definition, checked against the helper on those k-points.
+    check(len(cc.kpts) == momentum.nk_of((1, 1, 2)), '%d k-points on he2-112, not a 1x1x2 mesh'
+          % len(cc.kpts))
+    table = mesh_table((1, 1, 2), cc._scf.cell, cc.kpts)
+    return dict(name='he2-112', corpus=TRIPLES, mesh=[1, 1, 2], nk=len(cc.kpts),
+                o=int(eris.oooo.shape[3]), v=int(eris.vovv.shape[3]),
+                kconserv=table,
                 parents={CC + 't1': np.asarray(t1), CC + 't2': np.asarray(t2),
                          TT + 'eris_vovv': np.asarray(eris.vovv),
                          TT + 'eris_ooov': np.asarray(eris.ooov),
@@ -355,7 +382,8 @@ def streamed_triples(checker_of):
 
     nk, nocc, nvir = len(table), 2, 3
     nmo = nocc + nvir
-    system = dict(name='t-222', corpus=TRIPLES, nk=nk, o=nocc, v=nvir, kconserv=table, native=None,
+    system = dict(name='t-222', corpus=TRIPLES, mesh=[2, 2, 2], nk=nk, o=nocc, v=nvir,
+                  kconserv=table, native=None,
                   parents={CC + 't1': random(nk, nocc, nvir),
                            CC + 't2': random(*(nk,) * 3, nocc, nocc, nvir, nvir)})
     fock = random(nk, nmo, nmo)
@@ -484,7 +512,8 @@ class Checker:
                     check('%s, site %d' % (case, n) in self.rows,
                           '%s %s: stated call site %d never made by the route' % (
                               self.system['name'], case, n))
-        return dict(system=self.system['name'], corpus=self.system['corpus'], nk=self.system['nk'],
+        return dict(system=self.system['name'], corpus=self.system['corpus'],
+                    mesh=list(self.system['mesh']), nk=self.system['nk'],
                     o=self.system['o'], v=self.system['v'],
                     calls_of_route=self.system['calls_of_route'], realized_rows=sorted(rows),
                     rows=rows, stated_sites=stated_rows, native=self.system.get('native'))
@@ -516,7 +545,13 @@ def reference_mesh():
     cell.build()
     kpts = cell.make_kpts([3, 3, 3])
     frac = np.round(cell.get_scaled_kpts(kpts), 10) + 0.0
-    kconserv = np.asarray(kpts_helper.get_kconserv(cell, kpts))
+    # The table is the shared definition of momentum.py; the helper the routes
+    # call and the k-points' own coordinates must give the same entries, and
+    # the digest pins the 19,683 entries the record used to store.
+    kconserv = mesh_table(momentum.REFERENCE_MESH, cell, kpts)
+    digest = momentum.digest(momentum.REFERENCE_MESH)
+    check(digest == REFERENCE_KCONSERV_SHA256,
+          'kconserv of the reference mesh: digest %s, not the pinned table' % digest)
     nk = len(kpts)
     for k1, k2, k3 in itertools.product(range(nk), repeat=3):
         # By the k-points' own coordinates: the point at f1 - f2 + f3, and no other.
@@ -527,7 +562,7 @@ def reference_mesh():
               'f1 - f2 + f3 is %s' % (k1, k2, k3, kconserv[k1, k2, k3], near))
     check(np.all(np.abs(kpts[0]) < 1e-10), 'k-point 0 of the reference mesh is not the Gamma point')
     return dict(nk=nk, mesh=[3, 3, 3], lattice=cell.a.tolist(), gamma_index=0,
-                kpts_scaled=frac.tolist(), kconserv=[int(k) for k in kconserv.ravel()])
+                kpts_scaled=frac.tolist(), kconserv_sha256=digest)
 
 
 def fork_state():
@@ -556,10 +591,10 @@ def flat(array):
 
 
 def fixture(system, cases, values):
-    """What the harness realizes again: the parents, the table, and the calls
-    of the realized `cases` -- the SHA-256 of the route's operands, and the
-    operands and output themselves where `values` says ('all' of a row's calls,
-    the 'first' of each row)."""
+    """What the harness realizes again: the parents, the mesh (its kconserv is
+    momentum.py's, never stored), and the calls of the realized `cases` -- the
+    SHA-256 of the route's operands, and the operands and output themselves
+    where `values` says ('all' of a row's calls, the 'first' of each row)."""
     calls, done = [], set()
     for call in system['calls']:
         if call['case'] not in cases:
@@ -573,8 +608,8 @@ def fixture(system, cases, values):
             for role in 'ABC':
                 entry[role] = flat(call[role])
         calls.append(entry)
-    return dict(name=system['name'], nk=system['nk'], o=system['o'], v=system['v'],
-                kconserv=[int(k) for k in np.asarray(system['kconserv']).ravel()],
+    return dict(name=system['name'], mesh=list(system['mesh']), nk=system['nk'], o=system['o'],
+                v=system['v'],
                 tensors={tid: dict(labels=registry.TENSORS[tid]['labels'],
                                    extents=[int(n) for n in np.shape(array)], values=flat(array))
                          for tid, array in sorted(system['parents'].items())},
@@ -617,9 +652,15 @@ def build():
         return Checker(system, realizations, stated, tables, routes)
 
     base = verifier(CCSD, 'zqcbench_tables')
-    systems = [ccsd_system('ccsd-nk2', base.momentum_table(2), True),
-               ccsd_system('ccsd-nk3', base.momentum_table(3), True),
-               ccsd_system('ccsd-222', mesh_table((2, 2, 2)), False),
+    # The corpus verifier's own cyclic momentum tables are those of the 1-D
+    # meshes [n, 1, 1]: the shared definition must give the same entries.
+    for n in (2, 3):
+        check(np.array_equal(momentum.table((n, 1, 1)), base.momentum_table(n)),
+              'the corpus verifier\'s %d-point momentum table is not kconserv of the mesh [%d,1,1]'
+              % (n, n))
+    systems = [ccsd_system('ccsd-nk2', (2, 1, 1), True),
+               ccsd_system('ccsd-nk3', (3, 1, 1), True),
+               ccsd_system('ccsd-222', (2, 2, 2), False),
                triples_system()]
     checks = []
     for system in systems:

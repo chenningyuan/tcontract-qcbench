@@ -253,7 +253,8 @@ carried by the seed manifest as `rows[].realization`:
   (T) momentum sextuple) and, per operand, the parent, an index expression per
   momentum axis — an operand label, a metadata name, the Gamma point, or
   `K(a, b, c)` for the route's `kconserv[a, b, c]` on the reference mesh
-  (`momentum.kconserv` of the manifest) — the operand's labels on the parent's
+  (derived from the manifest's `momentum.mesh` by `momentum.py`; the table is
+  never stored) — the operand's labels on the parent's
   block axes, and whether the route conjugates the block;
 - the calls the route makes around it are counted by the selection (`calls`)
   and are never an axis of a tensor.
@@ -263,12 +264,17 @@ several parallel call sites of the same equation (the same binary at different
 outer-loop momenta or call numbers). The row's executable call is the
 lexicographically smallest recorded site tag; the other sites are
 `retired_sites` provenance with their recording and the reason, never active
-`recording.sites`, tensors, anchor files or generation work. The three
-multi-site rows and their choices are `pbc_r_ri_gdf_hf_corpus/exchange.matrix`
-(`k0`, with `k1` retired), `pbc_r_ri_bse_corpus/response.static` (`call001`,
-with `call002` retired) and `pbc_r_ri_bse_corpus/screened.left` (`k0`, with
-`k1` retired). `rows[].canonical_call.external_momentum` says what the call's
-outer momentum is, read off the recordings rather than assumed:
+`recording.sites`, tensors, anchor files or generation work. (The row
+records these paragraphs name — `canonical_call`, `retired_sites`, `calls`,
+`unrecorded_sites`, `recording` — are fields of
+`zqcbench_seed_provenance.json:rows`; the runtime manifest carries the
+resolved call only.) The three multi-site rows and their choices are
+`pbc_r_ri_gdf_hf_corpus/exchange.matrix` (`k0`, with `k1` retired),
+`pbc_r_ri_bse_corpus/response.static` (`call001`, with `call002` retired) and
+`pbc_r_ri_bse_corpus/screened.left` (`k0`, with `k1` retired).
+`zqcbench_seed_provenance.json:rows[].canonical_call.external_momentum` says
+what the call's outer momentum is, read off the recordings rather than
+assumed:
 `not_applicable` (a molecular row, a site-less row, or a periodic binary
 called once over the whole array), `recorded_site_tag` (the tag carries the
 k-point indices, as `k0` and `k0-1` do), `recorded_kptij` (the recording's
@@ -278,10 +284,10 @@ made several times whose momentum nothing records: `response.static`, whose
 recorder kept neither site's q index, and the GW `screened.left`; no value is
 claimed), or `realization_metadata` (a Rule 2A row). The `k0` choices are
 fixed recorded tags, not newly inferred physics, and the retired sites did
-not distribute like them (plan 1.4, limitations). `rows[].calls` and
-`rows[].unrecorded_sites` remain the application's outer-loop provenance:
-they say how often the route makes the call and are never enumerated by
-generation, verify or run. The six
+not distribute like them (plan 1.4, limitations). The provenance artifact's
+`rows[].calls` and `rows[].unrecorded_sites` remain the application's
+outer-loop provenance: they say how often the route makes the call and are
+never enumerated by generation, verify or run. The six
 alternate tensors (`periodic:p_iu@k1`, `periodic:k_matrix@k1`,
 `periodic:mo3c_ov@call002`, `periodic:mo3c_vo@call002`,
 `periodic:polarizability@call002`, `periodic:epsilon_inv@k1`) are retired from
@@ -297,6 +303,59 @@ way and still be never planned or generated (status `plan_only`): the two
 tier-2 rows are, and their statements are checked the same way. Plan 1.4
 (*The seed and scope package for zqcbench*) has the checks and what they do
 not show.
+
+**Runtime manifest and provenance (2026-12-16).** `build_manifest.py` writes
+two files from one build. `zqcbench_seed_manifest.json` (schema
+`zqcbench-seed-manifest/2`) is the only per-corpus case/tensor artifact a run
+reads: the systems' extents, every tensor's index domains (labels and extents
+derive from them; the two side files without domains carry labels and
+extents), the storage dtype where a recording states it, the generator's
+inputs (`zero_frac`, `im_frac`, `exactly_real`, `abs_quantiles_log2`), every
+row's equation, index domains, tier, concrete operand tensors and views and
+Rule 2A realization, and the reference mesh (`domain`, `nk`, `mesh`,
+`gamma_index`), from which `momentum.py` derives kconserv. It holds no prose,
+no recording, no anchor and no number that can be derived: a row's operand
+bytes, footprint, peak and GEMM sides are derived (`derive.py`) and checked
+against the selection. The generator's normative constants — quantile levels,
+denormal floor, Philox multipliers, Weyl constants, rounds, stream label,
+generator id — are `generator_contract.json`'s, read by Python and by the
+Rust port from the same bytes. `zqcbench_seed_provenance.json`
+(`zqcbench-seed-provenance/1`) is the evidence: the policies, the citation,
+the evidence files and recordings, the systems' recorded flags, every tensor's
+full scope table and provenance, every row's selection numbers, recording
+sites and status, canonical-call choice and outer momentum, retired and
+unrecorded sites, notes, anchor record and full realization, the anchor
+index's summary and a coverage block the builder derives from the rows and
+tensors; it names the runtime manifest's SHA-256. The anchor files themselves
+are `corpus/anchor_bundle/index.json`, written and checked by
+`corpus/anchor_bundle/build.py` (the same 37 files, 159,054,256 bytes):
+external statistical and validation evidence that no run reads. Until this
+date one manifest carried both halves. A row may state its call sites this
+way and still be never planned or generated (status `plan_only`): the two
+tier-2 rows are, and their statements are checked the same way. Plan 1.4
+(*The seed and scope package for zqcbench*) has the checks and what they do
+not show.
+
+**Delta-only provenance and the record binding (2026-12-17).**
+`zqcbench_seed_provenance.json` is reduced to the evidence the runtime
+manifest does not carry: the policies, the citation, the denormal policy,
+the evidence files and recordings with the systems' recorded flags, the
+reference mesh's lattice and the record check that accepted it, every
+tensor's scope provenance (and a side file's recorded shape), every row's
+entry reason, outer call count, recording sites and status, canonical-call
+choice and outer momentum, retired and unrecorded sites, note and anchor
+record, and the bindings to the runtime manifest (file, schema, SHA-256),
+`generator_contract.json` and `corpus/anchor_bundle/index.json`. The full
+scope tables, the rows' selection numbers and full realizations, the anchor
+index's summary and the derived coverage block are gone: the checks join the
+two artifacts by row and tensor name, derive every number (`derive.py`)
+against the selection and recompute the coverage
+(`build_manifest.coverage_of`) from the pair whenever they report it
+(17,874 → 6,736 lines). The runtime manifest now binds the executable Rule
+2A contract to the record that accepted it (`momentum.record`:
+`call_realizations.json`, its schema and SHA-256) — a run that realizes a
+call may check its record, and nothing else of the evidence is needed to
+run.
 
 ## 4. The counted columns (`macs`, `degree`, `*_exponent`)
 
