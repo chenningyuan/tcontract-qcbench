@@ -41,7 +41,7 @@ Read, in this order, and only what the task needs:
 - [`rules/common/repository.md`](https://github.com/tensor4all/tensor4all-agent-rules/blob/main/rules/common/repository.md) — work logs, the design-record rule, and layering, when the issue proposes an architecture or a public surface.
 - [`tensor4all-meta/docs/contributing/README.md`](https://github.com/tensor4all/tensor4all-meta/blob/main/docs/contributing/README.md) — the workflow in one screen and the labels every repository carries. [`rust-repositories.md`](https://github.com/tensor4all/tensor4all-meta/blob/main/docs/contributing/rust-repositories.md) §1 (issue-first, acceptance criteria) and §8 (provenance) are the Rust-repository contract.
 - Benchmarks: [`rules/benchmark/index.md`](https://github.com/tensor4all/tensor4all-agent-rules/blob/main/rules/benchmark/index.md), then `evidence.md` (what a run records) and `tables.md` (what a table may compare) when the issue is about a measurement or a page.
-- The target repository's `AGENTS.md`, `REPOSITORY_RULES.md` and `CONTRIBUTING.md`, and its issue templates under `.github/ISSUE_TEMPLATE/` when present. Of the repositories this skill is written for, `tcontract-rs`, `tcontract-benchmark` and `campaign-toolkit` carry no issue template today, while `tenferro-rs` and `tensor4all-rs` do, so an untemplated repository uses the skeleton in §5.
+- The target repository's `AGENTS.md`, `REPOSITORY_RULES.md` and `CONTRIBUTING.md`, and its issue templates under `.github/ISSUE_TEMPLATE/` when present. Read `NON-GOALS.md` before proposing a feature, refactor, or finding: cite and drop anything it explicitly rejects. Of the repositories this skill is written for, `tcontract-rs`, `tcontract-benchmark` and `campaign-toolkit` carry no issue template today, while `tenferro-rs` and `tensor4all-rs` do, so an untemplated repository uses the skeleton in §5.
 
 A repository-local rule overrides shared policy; when the conflict affects the issue, record it in the body rather than silently following one.
 
@@ -64,7 +64,7 @@ A defect in a harness is a **bug** in the repository that owns the harness, and 
 
 - **Search first, by three routes.** Open and closed issues by keyword; open PRs by title, by `Closes #<n>`/`Fixes #<n>` in the body, and by a branch name ending `-<n>`; and the issue's own assignees. Match the number whole — `#12` must not match `#123`. State in the body that the search was done, or what it found.
 - **Read the state, not the snapshot.** `gh api repos/tensor4all/<repo>/issues/<n> --jq '{number,state,assignees:[.assignees[].login],labels:[.labels[].name]}'` is the read; a body that looks unstarted may already be held by a parallel session.
-- **Claim when you hold the fix.** `gh issue create --assignee @me` is the whole ceremony, and it must be verified: parse the response as JSON, require `.number` and `.assignees`, and read `.assignees[].login`. A claim that did not stick is a claim that will be taken by the next sweep.
+- **Claim when you hold the fix.** `gh issue create returns` a new issue URL in the normal CLI path, not a JSON object whose assignees prove the claim. Immediately run the JSON read-back (`gh api repos/<owner>/<repo>/issues/<n>` or `gh issue view <n> --json number,assignees`), require `number` and `assignees`, and verify your login. Re-read the full assignee set and resolve a race by each current assignee's latest uninterrupted assignment time: the earliest claim wins and the later claimant withdraws.
 - **Check the network reality.** If GitHub access is unavailable, say so and produce the same draft for the user to file; do not pretend to have checked duplicates.
 
 ## 4. Title
@@ -139,7 +139,15 @@ Use the repository's template headings when it has one (and fill or delete every
 
 ### For an `ai-ready` candidate
 
-The label means an agent may take the issue to an implementation PR without another design decision. Before proposing it, check the six conditions maintainers apply: intended and current behavior explicit; scope and non-goals explicit; acceptance criteria and focused verification precise; affected crates, backends, dtypes, feature flags and design records identified; any public-API/dependency/architecture decision already accepted; and no unresolved roadmap or compatibility question. If one is open, the body must ask for that decision instead of hiding it in an acceptance bullet.
+The maintainer-controlled **AI-Ready Issue Burn** label has description `Human-reviewed issue authorized for autonomous AI implementation` and color `7057FF`. Agents never apply it during ordinary intake. Before proposing it, human review must confirm all of the following:
+
+- Intended and current behavior, scope, acceptance criteria, and non-goals are explicit.
+- Focused regression or verification coverage is precise enough to require no new design decision.
+- Affected packages, public APIs, dependencies, backends, devices, dtypes, feature flags, **numerical and AD behavior**, documentation, language bindings, cross-repository impact, and design records are identified or explicitly not applicable.
+- Public-API, dependency, architecture, backend, numerical, provenance, compatibility, product, roadmap, and **landing-order** decisions are accepted.
+- Reproduction details, source locations, references, and **provenance constraints** are present.
+
+The label authorizes implementation, focused validation, and preparation of a reviewable PR, not merge, release, external communication, scope expansion, or bypassing human review and CI. If implementation exposes a missing decision, stop and request maintainer clarification.
 
 ## 6. The Provenance footer
 
