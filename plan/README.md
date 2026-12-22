@@ -24,7 +24,7 @@ The main line. Target: both suites run on contractions whose shapes and values c
 - [ ] **[1.3 Reference systems fix the shapes and select the benchmark corpus](1.3-reference-system.md)** — needs [1.1](1.1-method-list-and-case-set.md) and [1.2](1.2-corpus-conventions.md); the selection serves both L1 and L2 and stays open to what the verification in [1.1](1.1-method-list-and-case-set.md) finds.
 - [ ] **[1.4 The data generator is built](1.4-data-generator.md)** — needs the selection of [1.3](1.3-reference-system.md), which names the corpus to generate for.
 - [ ] **[1.5 The L2 condition set and the random generator are defined](1.5-l2-condition-set.md)** — needs the reference extents of [1.3](1.3-reference-system.md) for its shapes and the tensors the data generator of [1.4](1.4-data-generator.md) produces for its fill.
-- [ ] **[1.6 Extremely heavy cases are separated](1.6-heavy-cases.md)** — needs the cost table of [1.3](1.3-reference-system.md). Heavy cases are separated by peak memory alone.
+- [ ] **[1.6 Extremely heavy cases are separated](1.6-heavy-cases.md)** — needs the cost table of [1.3](1.3-reference-system.md). Heavy cases are separated by peak memory and, for ZQCBench only, per-call MACs; f64 remains memory-only.
 
 ### Section 2 · Harness — how it is measured (Harness owner)
 

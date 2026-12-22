@@ -23,8 +23,8 @@ hold 11 / 23 / 27 % of the corpus's MACs at v/o = 3 / 10 / 20, and in
 `cd_x2camf_ccsd_corpus` the top two rungs hold 74 / 58 / 31 %. It also selects
 structural copies (9 of 35 complex rows are one GEMM shape in different index
 orders) and never sees a row that is too large to run. The rules below select by
-cost at the reference shape and by execution class instead; memory only labels a
-selected row with its tier. See
+cost at the reference shape and by execution class instead; peak memory and,
+for ZQCBench, per-call compute only label a selected row with its tier. See
 [corpus_check_runbook.md](corpus_check_runbook.md) for how a corpus is verified,
 and [cases_csv_format.md](cases_csv_format.md) for the row format.
 
@@ -47,8 +47,8 @@ and [cases_csv_format.md](cases_csv_format.md) for the row format.
   element.
 - **Footprint** — `A + B + C`: the bytes the contraction reads and writes once.
 - **Peak** — `A + B + 2C`: what a checked run holds at once. The second `C` is
-  the comparison copy kept for cross-repository checking. Peak is the tier
-  quantity (§3.7).
+  the comparison copy kept for cross-repository checking. Peak and, for c64,
+  per-call MACs are the tier quantities (§3.7).
 - **Cost table** — one line per pool row at the reference shape: the GEMM sides
   `m, n, k`, batch extent, MACs, `A`, `B`, `C`, footprint, peak, arithmetic
   intensity, execution class and family. Every entry is computed from the row's
@@ -70,7 +70,8 @@ and [cases_csv_format.md](cases_csv_format.md) for the row format.
   are kept: the **work share** (MACs) and the **footprint share** (§3.2).
 - **Entry reason** — the step of §3 that takes a row: `paired`, `dominant` or
   `signature`.
-- **Tier** — 1 or 2, by peak alone (§3.7).
+- **Tier** — 1 for routine memory-and-compute sized rows, 2 for big-memory or
+  big-compute rows; f64 remains memory-only (§3.7).
 
 ## 2. Reference systems
 
@@ -203,8 +204,8 @@ out the same 126 rows as before the move (the generated basis had traded
 row keeps its class). The RI-JK rows grow from at most 0.70 GiB on cc-pVTZ-DK
 to 1.11 GiB (`exchange.occupied_transform`), and
 `complex_jk_response/response.coulomb.matrix` from 6.59 to 14.30 GiB, from 290
-to 352 spinors. All stay tier 1: no row of the three corpora crosses the 48
-GiB line in either direction.
+to 352 spinors. All stay tier 1: no row of the three corpora crosses either the
+48 GiB line or the 1e11 per-call-MAC line in either direction.
 
 The two-component description is a declared property of the suite, not an extent
 doubling: `o` and `v` count complex spinors and `nso` is twice the number of
@@ -241,8 +242,8 @@ result.
 
 **What never decides.** Timing does not: no smoke test, baseline time or
 recorded result selects a row. `degree`, the `macs` monomial, `sequence` and the
-formal rung describe a row and never select one. Peak memory never removes a
-row; step 7 only labels it.
+formal rung describe a row and never select one. Peak memory and per-call MACs
+never remove a row; step 7 only labels it.
 
 ### 3.1 Step 1 — Cost table
 
@@ -347,7 +348,7 @@ at another shape is another contraction and is measured on its own.
 An execution class that no selected row has takes one more row from the pool,
 with the classes visited in order of their label: the row of that class with the
 highest work share whose family has no selected row, with the tie-breaks of step
-5. The row is a **signature** row. Peak memory is not read: a class whose only
+5. The row is a **signature** row. Peak memory and per-call MACs are not read: a class whose only
 rows are over 48 GiB still takes its row, with tier label 2 (§4.6 lists those
 classes).
 
@@ -359,18 +360,17 @@ for nothing and is not recorded.
 
 ### 3.7 Step 7 — Tier label
 
-Read peak from the cost table and label every selected row:
+Read peak and per-call MACs from the cost table and label every selected row:
 
-| Tier | Peak (`A + B + 2C`) |
-|---|---|
-| **1** | below **48 GiB** |
-| **2** | 48 GiB and above |
+| Suite | Tier | Peak (`A + B + 2C`) | Per-call MACs |
+|---|---|---|---|
+| **qcbench / f64** | **1** | below **48 GiB** | not read |
+| **qcbench / f64** | **2** | 48 GiB and above | not read |
+| **zqcbench / c64** | **1** | below **48 GiB** | below **1e11** |
+| **zqcbench / c64** | **2**, big-memory | 48 GiB and above | any value |
+| **zqcbench / c64** | **2**, big-compute | any value | 1e11 and above |
 
-There are two tiers. The label is the only effect memory has on a row: a tier-2
-row keeps its place in the selection, and its own peak is its memory
-requirement. Time is never read. §4.5 gives the tier split of the pool, §4.6 the
-execution classes that live only in tier 2, and §5 what dominates each row above
-the line.
+Tier 1 is routine memory-and-compute sized; tier 2 is big-memory **OR** big-compute. The c64 MAC test reads `cost["macs"]` for one call and never multiplies it by `calls`. The f64 rule is unchanged and remains memory-only. The label is the only effect memory or compute has on a row: a tier-2 row keeps its place in the selection, its reference extents are unchanged, and its own peak is its memory requirement. Time is never read. §4.5 gives the tier split of the pool, §4.6 the execution classes that live only in tier 2, and §5 what dominates each big-memory row.
 
 ### 3.8 Step 8 — Selection table
 
@@ -407,7 +407,7 @@ line: its label, and under `represented_by` the kept row that carries it.
 - Every pool row that duplicates a selected row names the row that represents it.
 - Every execution class of the pool that holds a binary contraction has a
   selected row or a recorded reason.
-- Every selected row has a tier label that agrees with its peak.
+- Every selected row has a tier label that agrees with its peak and, for c64, its per-call MACs.
 - Running the rule again on the same pool and extents changes nothing.
 
 ## 4. Obtained extents
@@ -652,16 +652,16 @@ These are operand sizes, not the `A + B + 2C` tier quantity of §3.7.
 
 ### 4.5 Tier composition
 
-Peak is `A + B + 2C`, over the full pool at the §2 reference shapes, against the
-48 GiB line of §3.7. Counts are taken before §3 thins the pool, so they are an
-upper bound on the tier-2 rows of the selection table.
+Peak is `A + B + 2C` and MACs are per call, over the full pool at the §2 reference shapes, against the two §3.7 limits. Counts are taken before §3 thins the pool, so they are an upper bound on the tier-2 rows of the selection table. The f64 counts are memory-only; each c64 row is tier 1 only when it is below both limits.
 
-| Suite | Reference | Pool rows | Tier 1, below 48 GiB | Tier 2, 48 GiB and above |
+| Suite | Reference | Pool rows | Tier 1, below both applicable limits | Tier 2, big-memory OR big-compute |
 |---|---|---|---|---|
 | Real | cc-pVTZ, `o=25 v=120 ao=145 naux=418` | 176 | 172 | **4** |
-| Two-component molecular | `dyall.v2z` for all six corpora: `o=50 v=302 nso=352`, `ao=185` in DIRAC and `176` in PySCF, `o=25 v=151` for the spatial routes; `naux` 897 (CD rank) and 470 (RI-JK) | 101 | 94 | **7** |
-| Periodic | diamond, `o=4 v=54 ao=58 naux=168 nk=27` (Rule 2A) | 69 | 67 | **2** |
-| Pool | | 346 | 333 | **13** |
+| Two-component molecular | `dyall.v2z` for all six corpora: `o=50 v=302 nso=352`, `ao=185` in DIRAC and `176` in PySCF, `o=25 v=151` for the spatial routes; `naux` 897 (CD rank) and 470 (RI-JK) | 101 | 77 | **24** |
+| Periodic | diamond, `o=4 v=54 ao=58 naux=168 nk=27` (Rule 2A) | 69 | 61 | **8** |
+| Pool | | 346 | 310 | **36** |
+
+The real suite's four tier-2 rows are big-memory. Among the 24 molecular and 8 periodic c64 tier-2 rows, respectively 7 and 2 cross the memory limit, while 17 and 6 additional rows cross only the per-call-compute limit. The rest of this subsection's peak discussion characterizes the big-memory subset; it is not a complete list of tier-2 rows.
 
 The largest row under budget is 13.17 GiB in the real suite
 (`ccsd_gradient/gamma.ao_dot`), 44.44 GiB in the two-component molecular suite
@@ -721,63 +721,43 @@ Every other periodic row stays below 48 GiB (the next largest is
 
 ### 4.6 Tier 2 carries execution classes that tier 1 lacks
 
-Counting by the §1 execution class (GEMM-side fusion, shape kind, batch, packed)
-over the full pool, tier 2 is **not** a redundant superset:
+Counting by the §1 execution class (GEMM-side fusion, shape kind, batch, packed) over the full pool, tier 2 is **not** a redundant superset:
 
-| Suite | Classes in the pool | With a tier-1 member | **Only in tier 2** | Straddling the budget |
+| Suite | Classes in the pool | With a tier-1 member | **Only in tier 2** | Straddling the tier boundary |
 |---|---|---|---|---|
 | Real | 52 | 49 | **3** (4 rows) | 0 |
-| Two-component molecular | 41 | 36 | **5** (7 rows) | 0 |
+| Two-component molecular | 41 | 31 | **10** (18 rows) | 1 |
 | Periodic | 30 | 30 | **0** (0 rows) | 2 |
 
-The two periodic tier-2 rows (`pbc_rccsd/t2.vvvv` in `GEMM M3 N3 K3 blocks 3-3-3`
-and `pbc_rccsd/wvvvv.t1` in `GEMM M5 N1 K1 blocks 3-2-3`) straddle the budget:
-both classes also have tier-1 periodic members (`t2.wvoov_exchange` at 2.0 GiB;
-`t2.virtual_dress` at 14.2 GiB / `wvoov.t1_virtual` at 7.9 GiB). Across the full
-`c64` suite (62 classes total), 4 classes live only in tier 2 (6 rows, all
-`cd_x2camf_ccsd_t`) and 3 classes straddle the budget (`dot product M0 N0 K6`
-also pairs tier-1 `pbc_rccsd_t/T.energy.pw_rw` with tier-2
-`cd_x2camf_ccsd_t/T.energy.w_v`).
+The two periodic big-memory rows (`pbc_rccsd/t2.vvvv` in `GEMM M3 N3 K3 blocks 3-3-3` and `pbc_rccsd/wvvvv.t1` in `GEMM M5 N1 K1 blocks 3-2-3`) still share their classes with tier-1 members (`t2.oooo` and `t2.virtual_dress`, respectively). Across the full `c64` suite (62 classes total), 8 classes live only in tier 2 (16 rows) and 5 classes straddle the tier boundary. The cross-system `dot product M0 N0 K6` class pairs tier-1 `pbc_rccsd_t/T.energy.pw_rw` with tier-2 `cd_x2camf_ccsd_t/T.energy.w_v`.
 
-**Every class found only in tier 2 has no member that fits 48 GiB**, so it
-cannot be recovered by a better tier-1 selection: the only rows that express it
-are too large.
+**Every class found only in tier 2 has no member below both applicable limits.** For f64 this remains a memory-only statement; for c64 a class can be tier-2-only because every member is big-compute even when some or all fit 48 GiB.
 
-| Suite | Class | Rows | Peaks |
+| Suite | Class | Rows | Why no tier-1 member |
 |---|---|---|---|
-| Real | GEMM, `K=1`, M fused from 3, N fused from 3 | 2 | 402–403 GiB |
-| Real | outer product, M fused from 4, N fused from 2 | 1 | 402 GiB |
-| Real | dot product, K fused from 1 on both sides, packed | 1 | 67 GiB |
-| Two-component | GEMM, `K=1`, M fused from 4, N fused from 2 | 2 | 105 656 GiB |
-| Two-component | GEMM, `K=1`, M fused from 3, N fused from 3 | 1 | 102 612 GiB |
-| Two-component | outer product, M fused from 2, N fused from 4 | 1 | 102 611 GiB |
-| Two-component | dot product, K fused from 6 on both sides | 1 | 102 608 GiB |
-| Two-component | GEMM, `K=1`, M fused from 3, N fused from 2 | 2 | 6 100 GiB |
+| Real | GEMM, `K=1`, M fused from 3, N fused from 3 | 2 | big memory |
+| Real | outer product, M fused from 4, N fused from 2 | 1 | big memory |
+| Real | dot product, K fused from 1 on both sides, packed | 1 | big memory |
+| Two-component | GEMM, `K=1`, M fused from 4, N fused from 2 | 2 | big memory |
+| Two-component | GEMM, `K=1`, M fused from 3, N fused from 3 | 1 | big memory |
+| Two-component | outer product, M fused from 2, N fused from 4 | 1 | big memory |
+| Two-component | dot product, K fused from 6 on both sides | 1 | big memory |
+| Two-component | GEMM, `K=1`, M fused from 3, N fused from 2 | 2 | big memory |
+| Two-component | GEMM `M2 N1 K2 blocks 3-2-2` | 1 | big compute |
+| Two-component | GEMM `M2 N2 K1 blocks 2-2-2` | 1 | big compute |
+| Two-component | GEMM `M2 N2 K2 blocks 2-2-2` | 5 | big compute |
+| Two-component | GEMM `M2 N2 K2 blocks 3-3-2` | 1 | big compute |
+| Two-component | GEMM `M2 N2 K2 blocks 3-3-3` | 3 | big compute |
 
-What these classes are, physically and for the engine:
-
-- **The `K=1` GEMMs** degenerate to an outer product plus a sum, so there is no
-  contraction to fuse at all and packing dominates the call.
-- **The six-index dot products** (`T.energy.w_v`, `T.energy.root`) are pure
-  reductions to a scalar — the lowest-intensity shape the corpus contains.
-- **The high-fusion `M`/`N` cases** interleave many indices into one GEMM side,
-  which is exactly where the packed driver's gather path is exercised.
-
-These are the low-intensity and degenerate-GEMM corners, where the two libraries
-differ most. The selection does not choose between the tiers: §3 keeps every row
-its steps take, and a row of one of these classes enters with the tier label its
-peak gives it.
+The big-memory classes include low-intensity and degenerate-GEMM corners: the `K=1` GEMMs degenerate to an outer product plus a sum, the six-index dot products are pure reductions to a scalar, and the high-fusion `M`/`N` cases exercise packed gathers. The big-compute-only classes add ordinary fused GEMMs whose peaks fit 48 GiB but whose per-call MACs do not fit the routine-compute limit. The selection does not choose between the tiers: §3 keeps every row its steps take, and a row enters with the tier label its peak and, for c64, per-call MACs give it.
 
 ## 5. The two tiers
 
-Tier 1 is below 48 GiB of peak and tier 2 is everything above (§3.7). The rows
-above the line are not a single population: they split by which operand
-dominates, and that says whether anything but the shape could bring them under
-the line.
+Tier 1 is routine memory-and-compute sized: below 48 GiB of peak for f64, and below both 48 GiB of peak and 1e11 per-call MACs for c64. Tier 2 is big-memory **OR** big-compute (§3.7); f64 remains memory-only. The big-memory rows are not a single population: they split by which operand dominates, and that says whether anything but the shape could bring them under the memory line.
 
-### 5.1 What dominates each row above tier 1
+### 5.1 What dominates each big-memory row
 
-Splitting `A + B + 2C` into its terms (f64 uses 8 B/element, c64 16):
+This table covers the 13 pool rows over the memory limit, not the additional c64 rows that are tier 2 only because of per-call compute. Splitting `A + B + 2C` into its terms (f64 uses 8 B/element, c64 16):
 
 | Suite | Case | Peak | A | B | 2C | Dominant |
 |---|---|---|---|---|---|---|
@@ -813,16 +793,12 @@ tensor itself is that large.
 
 ### 5.2 Rows in each tier
 
-| Tier | Peak (`A + B + 2C`) | Pool rows at the reference shape |
+| Tier | Rule | Pool rows at the reference shape |
 |---|---|---|
-| **1** | **below 48 GiB** | 333: 172 real + 94 two-component molecular + 67 periodic |
-| **2** | **48 GiB and above** | 13: the 4 real `rccsd_t` rows (67–403 GiB), 7 molecular (T) rows (6 100–105 656 GiB), and 2 periodic `pbc_rccsd` virtual-ladder rows (94–192 GiB) |
+| **1** | **below 48 GiB** for f64; **below 48 GiB AND below 1e11 per-call MACs** for c64 | 310: 172 real + 77 two-component molecular + 61 periodic |
+| **2** | **48 GiB and above OR, for c64, 1e11 per-call MACs and above** | 36: 4 real, 24 two-component molecular (7 big-memory + 17 big-compute-only), and 8 periodic (2 big-memory + 6 big-compute-only) |
 
-Tier 2 has no upper bound in this rule. Its rows span 67 GiB to 105 656 GiB at
-the reference shape, and each row's own peak is its memory requirement. A
-tier-2 row is never reduced to a smaller shape to fit a host: it keeps the
-reference shape of §2, and where it can run is a question for the plan's target
-1.6, not for the selection.
+Tier 2 has no upper bound in either dimension. Each row keeps its own peak as its memory requirement and its own per-call MACs as its compute cost. A tier-2 row is never reduced to a smaller shape to fit a host: it keeps the reference shape of §2, and where it can run is a question for the plan's target 1.6, not for the selection. The 70-row c64 selection and all reference extents are unchanged by this labeling rule.
 
 ### 5.3 Periodic suite
 
@@ -830,20 +806,11 @@ Under Rule 2A at the diamond extents of §4.4 (`ao=58`, `o=4`, `v=54`,
 `naux=168`, `Nk=27`), the periodic pool spans both small pure-batch k-sector
 kernels and realistic multi-k conserved-sector contractions:
 
-| | Rows | Largest tier-1 peak | Rows over 48 GiB |
-|---|---|---|---|
-| Periodic (all six corpora) | 69 | 27.37 GiB (`pbc_rccsd/energy.w`) | **2** (`pbc_rccsd/wvvvv.t1` 191.6 GiB, `t2.vvvv` 93.9 GiB) |
+| | Rows | Largest tier-1 peak | Rows over 48 GiB | Tier-2 rows, memory OR compute |
+|---|---|---|---|---|
+| Periodic (all six corpora) | 69 | 27.37 GiB (`pbc_rccsd/energy.w`) | **2** (`pbc_rccsd/wvvvv.t1` 191.6 GiB, `t2.vvvv` 93.9 GiB) | **8** |
 
-Sixty-seven of the 69 periodic pool rows (28 of the 30 selected periodic rows)
-fit tier 1, ranging from 2–30 MiB per-k / pure-batch kernels (`sigma.green`,
-`sigma.contract`, `bse.screened`, `cd_ri_ao2mo`) through 0.2–8 GiB fused
-k-sector contractions (`coulomb.*`, `screened.left`, `bse.coulomb`,
-`bse.sigma`, `t2.wvoov_exchange`, `t1.svovv`, `wvovo.t1_virtual`) up to
-27.37 GiB (`pbc_rccsd/energy.w`). Only the two full-virtual `Nk²·v⁴`
-contractions of `pbc_rccsd` cross into tier 2. **The periodic reference
-system itself is never enlarged:** the 3×3×3 diamond cell (`Nk=27`) stays fixed,
-and the cost table records both per-call cost and exact outer-loop call
-multiplicity (`calls`).
+Sixty-one of the 69 periodic pool rows (27 of the 30 selected periodic rows) fit tier 1, ranging from 2–30 MiB per-k / pure-batch kernels (`sigma.green`, `sigma.contract`, `bse.screened`, `cd_ri_ao2mo`) through 0.2–8 GiB fused k-sector contractions (`coulomb.*`, `screened.left`, `bse.coulomb`, `bse.sigma`, `t1.svovv`, `wvovo.t1_virtual`) up to 27.37 GiB (`pbc_rccsd/energy.w`). The two full-virtual `Nk²·v⁴` contractions of `pbc_rccsd` cross into tier 2 by memory, and six more periodic pool rows cross by per-call compute alone, including selected `pbc_rccsd/t2.wvoov_exchange`. **The periodic reference system itself is never enlarged:** the 3×3×3 diamond cell (`Nk=27`) stays fixed, and the cost table records both per-call cost and exact outer-loop call multiplicity (`calls`). Tiering reads only the former, never `calls × macs`.
 
 ## 6. Open items
 
@@ -852,9 +819,9 @@ multiplicity (`calls`).
   2026-12-08 for the three PySCF corpora, and 2026-12-09 for periodic Rule 2A
   plus call-multiplicity weighting) selects **135 of the 346 pool rows** with
   no pair declared: **65 real** (46 dominant, 19 signature; 61 tier 1, 4 tier 2)
-  and **70 complex** (44 dominant, 26 signature; 63 tier 1, 7 tier 2). Eleven
-  selected rows are tier 2 (4 real `rccsd_t`, 5 molecular `cd_x2camf_ccsd_t`,
-  and 2 periodic `pbc_rccsd`), and six execution classes are recorded without a
+  and **70 complex** (44 dominant, 26 signature; 55 tier 1, 15 tier 2). Nineteen
+  selected rows are tier 2 (4 real `rccsd_t`, 12 molecular, and 3 periodic);
+  eight c64 rows are tier 2 by per-call compute alone. Six execution classes are recorded without a
   row. Relative to the pre-Rule-2A table (126 rows), folding `nk = 27` into the
   four modified periodic corpora and weighting periodic method shares by exact
   outer-loop call counts (`calls`) adds 13 rows (8 periodic, 5 molecular
@@ -863,6 +830,7 @@ multiplicity (`calls`).
   `pbc_rccsd/t1.outer_so`, `pbc_rccsd_t/T.energy.pw_rw`, and
   `complex_ri_ghf_gks/coulomb.matrix`), and moves `pbc_rccsd/t2.vvvv` and
   `pbc_rccsd/wvvvv.t1` from tier 1 to tier 2. The real suite is unchanged.
+  The c64 compute condition relabels exactly eight additional selected rows from tier 1 to tier 2; it changes no selected row or reference extent.
   The verification in the plan's 1.1 may still change the pool.
 - **One pool row is not a plain binary contraction.**
   `cd_x2camf_ccsd/fae.cd_outer_v` is written `fP,Pae->ae`: `f` occurs in the
