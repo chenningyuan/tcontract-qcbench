@@ -292,8 +292,9 @@ Per corpus, confirm by reading (these are not lintable):
 - [ ] Footprint sanity for every row: in `corpus/selection/selection.csv`
       the row's `footprint` and `peak` (A+B+C and A+B+2C at the reference
       extents of [`selection_rules.md`](selection_rules.md)) follow from its
-      equation and index domains, and its tier follows the 48 GiB line of
-      §3.7 there. A tier-2 row is reported with its peak, not failed.
+      equation and index domains, and its tier follows §3.7 there: the 48 GiB
+      line for f64, and both that line and the 1e11 per-call-MAC line for c64.
+      A tier-2 row is reported with its peak and per-call MACs, not failed.
 
 **Sign-off** = one summary row per corpus:
 

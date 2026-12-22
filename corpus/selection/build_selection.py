@@ -10,7 +10,7 @@ reference extents declared below. Nothing is measured and no timing is read.
     Step 4  dominant rows: two walks per method, 2 % / 80 %                             (§3.4)
     Step 5  one row per family                                                         (§3.5)
     Step 6  one signature row per execution class that has none                        (§3.6)
-    Step 7  tier label by peak memory                                                  (§3.7)
+    Step 7  tier label by peak memory and ZQCBench per-call MACs                      (§3.7)
     Step 8  the table                                                                  (§3.8)
     Step 9  what a correct selection satisfies, asserted before anything is written    (§3.9)
 
@@ -44,6 +44,7 @@ OUT = HERE / "selection.csv"
 DOMINANT_MIN_SHARE = 0.02
 DOMINANT_STOP = 0.80
 TIER1_BELOW = 48 * 1024 ** 3
+ZQCBENCH_TIER1_MAC_BELOW = 10**11
 BYTES_PER_ELEMENT = {"f64": 8, "c64": 16}
 
 # Reference extents of §2 and §4 of the rules file, one per reference system.
@@ -372,6 +373,15 @@ def name(row):
     return f"{row['corpus']}/{row['case_id']}"
 
 
+def tier_label(row):
+    """Tier from peak memory and, for ZQCBench only, per-call MACs."""
+    if row["cost"]["peak"] >= TIER1_BELOW:
+        return "2"
+    if row["suite"] == "c64" and row["cost"]["macs"] >= ZQCBENCH_TIER1_MAC_BELOW:
+        return "2"
+    return "1"
+
+
 # --------------------------------------------------------------------------- steps 2 to 7, and the checks of step 9
 def select(pool):
     """Fills the selection fields of every row. Returns the selected rows and the classes left without one."""
@@ -459,7 +469,7 @@ def select(pool):
         row["entry_reason"] = "+".join(step for step in STEPS if is_taken(row, step)) if row["selected"] else ""
         row["represented_by"] = (name(keeper[row["family_key"]])
                                  if not row["selected"] and row["family_key"] in keeper else "")
-        row["tier"] = ("" if not row["selected"] else "1" if row["cost"]["peak"] < TIER1_BELOW else "2")
+        row["tier"] = "" if not row["selected"] else tier_label(row)
         row.setdefault("pair", "")
         row.setdefault("owner", "")
 
@@ -474,7 +484,7 @@ def select(pool):
         if not row["selected"]:
             assert row["family_key"] not in keeper or row["represented_by"] == name(keeper[row["family_key"]]), name(row)
         else:
-            assert row["tier"] == ("1" if row["cost"]["peak"] < TIER1_BELOW else "2"), name(row)
+            assert row["tier"] == tier_label(row), name(row)
     for rows in per_family.values():
         assert sum(not is_taken(row, "paired") for row in rows) <= 1, [name(row) for row in rows]
     unselectable = {key for key, members in in_class.items() if all(row["cost"]["side"]["S"] for row in members)}

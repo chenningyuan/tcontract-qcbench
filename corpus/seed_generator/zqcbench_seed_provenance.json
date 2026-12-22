@@ -3,7 +3,7 @@
  "runtime_manifest": {
   "file": "zqcbench_seed_manifest.json",
   "schema": "zqcbench-seed-manifest/2",
-  "sha256": "f8d3538622a9fdb21a5e921b91061a57b71057dfee955de7b7acb271312e5d34"
+  "sha256": "67f214271b8fa1b5ad5171b6e4e20a51b679cd04de0f0df4cd1cb320945e5724"
  },
  "generator_contract": {
   "file": "generator_contract.json",

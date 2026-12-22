@@ -4303,7 +4303,7 @@
    "case": "t2.wvoov_exchange",
    "equation": "rsakic,stkjbc->rtijab",
    "index_domains": "r:nk,s:nk,a:v,k:o,i:o,c:v,t:nk,j:o,b:v",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "periodic:ccsd.w_voov",
@@ -5176,7 +5176,7 @@
    "case": "t1.cd_inner",
    "equation": "imef,Pme->ifP",
    "index_domains": "i:o,m:o,e:v,f:v,P:naux",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "x2camf:t2",
@@ -5197,7 +5197,7 @@
    "case": "wmbej.cd_outer_m",
    "equation": "jmP,Pbe->mbej",
    "index_domains": "j:o,m:o,P:naux,b:v,e:v",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "x2camf:y_jmp",
@@ -5362,7 +5362,7 @@
    "case": "ao.ladder",
    "equation": "uvsr,ijsr->ijuv",
    "index_domains": "u:ao,v:ao,s:ao,r:ao,i:o,j:o",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "x2camf:ao.g",
@@ -5380,7 +5380,7 @@
    "case": "ao.eri_direct",
    "equation": "Pus,Pvr->uvsr",
    "index_domains": "P:naux,u:ao,s:ao,v:ao,r:ao",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "x2camf:l_ao",
@@ -5434,7 +5434,7 @@
    "case": "sigma2.wovvo",
    "equation": "mbej,imae->ijab",
    "index_domains": "m:o,b:v,e:v,j:o,i:o,a:v",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "x2camf:eom.w_mbej",
@@ -5452,7 +5452,7 @@
    "case": "quartic.response_oovv",
    "equation": "ijef,mnef->ijmn",
    "index_domains": "i:o,j:o,e:v,f:v,m:o,n:o",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "x2camf:eom.r2",
@@ -5470,7 +5470,7 @@
    "case": "quartic.tau",
    "equation": "mnab,ijmn->ijab",
    "index_domains": "m:o,n:o,a:v,b:v,i:o,j:o",
-   "tier": 1,
+   "tier": 2,
    "operands": {
     "A": {
      "tensor": "x2camf:tau",

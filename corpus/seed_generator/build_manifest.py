@@ -117,10 +117,10 @@ call and are never enumerated by generation, verify or run.
 
 The 14 periodic CCSD and (T) rows are those rows: no recording at the
 reference extents, and none at other extents of their Rule 2A equations.  For
-12 of them (tier 1) `rows[].realization` says how one call is made from its
+12 of them `rows[].realization` says how one call is made from its
 parent tensors -- which block of which tensor, at what k-points gathered
 through `momentum.kconserv`, the reference mesh's table -- and for the other 2
-(tier 2) why they are only stated.  The build takes both from the registry and
+why they are only stated.  The build takes both from the registry and
 trusts them only as far as call_realizations.json does: that file is written
 by verify_call_realizations.py after it ran the fork's routes on small systems
 and found every captured call's operands equal to what the realization builds.
