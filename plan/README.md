@@ -1,7 +1,8 @@
 # QCbench / ZQCbench Revision — Plan
 
 > **How to read.** Every target has its own page: the heading is the target, the bullets are what it has to satisfy, and **Output** names the artifact that marks it done. Open problems are not listed in advance — each is solved inside the target that meets it.
-> **Vocabulary.** **L1** — real operands at its reference system's shape; these are the published rows. **L2** — the same cases at solver-chosen shapes with declared random values; diagnostic rows only. **L3** — a whole algorithm run as a sequence of binary contractions, compared in two implementations; its own corpus, separate from the L1 and L2 one. **Knob** — one harness input that changes exactly one declared quantity. **Probe** — a case that also runs the L2 conditions.
+> **Vocabulary.** **L1** — routine published rows at each reference system's extents. For `zqcbench`, L1 runs all rows on the deterministic seed generator at the reference extents (the hash-checked anchor bundle is external statistical evidence and is not loaded by normal L1 runs); the routine L1 population is the 55 tier-1 rows, while the 15 tier-2 rows (peak `A+B+2C` ≥ 48 GiB or per-call MAC ≥ 1e11) do not enter routine L1. For `qcbench` (`f64`), the tier rule remains memory-only (61 tier 1, 4 tier 2) and its L1 data path is decided by the `qcbench` owner. **L2** — controlled diagnostics derived from the selected corpus using the seed generator; diagnostic-only rows that do not enter L1 publish pages (`result-v2`) or `gen_index`. For `zqcbench`, L2 reuses the full 70-row corpus (not only the 55 routine L1 rows), subject to structural and control boundaries (ordinary tier-2 rows require explicit `--tiers 2`, transformed extents ≠ reference, and the realized operand footprint cap `--max-gib`). **L3** — a whole algorithm or sub-algorithm run as a sequence of binary contractions, compared in two implementations; its own corpus, separate from the L1 and L2 one. **Knob** — one harness input that changes exactly one declared quantity. **Probe** — a case that runs L2 diagnostic conditions.
+> **What this changes (2026-12-23).** Aligns ZQCBench vocabulary and Section 2/3 handoff wording with all-seeded L1, the 55/15 routine/tier-2 split, and diagnostic-only L2 over the full 70-row ZQCBench corpus; leaves `qcbench` L1 data-path decisions and rules to the `qcbench` owner.
 > **Usage.** Tick the box when the target is met and fill in the owner. `Needs` lists what must exist first.
 > **Ownership.** The Corpus owner drives Section 1 and the Harness owner drives Section 2. They work in parallel: 2.1 needs only agreed contracts and synthetic fixtures. Step 2.2 is the integration handoff between them.
 
@@ -13,7 +14,7 @@ The static map shows the topics, targets, dependencies and feedback loops; it co
 
 ## Topic 1 · Improve qcbench / zqcbench
 
-The main line. Target: both suites run on contractions whose shapes and values come from real QC calculations, and the harness can change one quantity at a time to explain a measured difference.
+The main line. Target: both suites run on contractions whose shapes and value distributions come from real QC calculations (`zqcbench` runs on its deterministic seed generator at reference extents; `qcbench`'s L1 data path is decided by the `qcbench` owner), and the harness can change one quantity at a time in diagnostic L2 runs to explain a measured difference.
 
 ### Section 1 · Corpus — what is measured (Corpus owner)
 
@@ -29,7 +30,7 @@ The main line. Target: both suites run on contractions whose shapes and values c
 ### Section 2 · Harness — how it is measured (Harness owner)
 
 - [ ] **[2.1 Generic harness implements all knobs](2.1-all-knobs.md)** — needs agreed, versioned contracts and synthetic fixtures; runs in parallel with Section 1 and does not wait for its final artifacts.
-- [ ] **[2.2 The selected corpus is integrated and accepted](2.2-corpus-integration.md)** — needs [2.1](2.1-all-knobs.md), the verified case table and convention check of [1.1](1.1-method-list-and-case-set.md)–[1.2](1.2-corpus-conventions.md), the reference declaration, extents and cost table of [1.3](1.3-reference-system.md), and the condition set of [1.5](1.5-l2-condition-set.md); the manifest contract of [1.4](1.4-data-generator.md) now, and its generated data gates L1 data-path acceptance. Selection feedback reruns affected acceptance checks.
+- [ ] **[2.2 The selected corpus is integrated and accepted](2.2-corpus-integration.md)** — needs [2.1](2.1-all-knobs.md), the verified case table and convention check of [1.1](1.1-method-list-and-case-set.md)–[1.2](1.2-corpus-conventions.md), the reference declaration, extents and cost table of [1.3](1.3-reference-system.md), and the condition set of [1.5](1.5-l2-condition-set.md); the manifest contract of [1.4](1.4-data-generator.md) now (for ZQCBench, L1 acceptance verifies the seed manifest, golden fixture, reference extents, and cross-engine agreement rather than loading an anchor bundle; `qcbench`'s L1 data-path acceptance is decided by the `qcbench` owner). Selection feedback reruns affected acceptance checks.
 
 ### Section 3 · Test & publish — recorded, checked, released
 
