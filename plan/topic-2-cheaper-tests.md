@@ -4,6 +4,8 @@
 
 - [ ] *Needs: nothing. Parallel with Topic 1: it runs on today's suites, and Topic 1 does not wait for its work, only for its decision (last bullet) · Owner: ______*
 
+**What this changes (2026-12-23).** Updates ZQCBench references in Sections 2.4, 2.5, 5.1, and Stage 4 to match all-seeded L1, external anchor-bundle statistics, scope-fill limitations (no symmetry/rank preservation), diagnostic-only L2, and the ZQCBench compute-load tier rule; empirical timing tables and protocol analyses are unchanged.
+
 - Measure where a campaign's time goes today — priming, repetitions and statistic, verification at full size, the set of hosts — instead of assuming.
 - Decide each condition that could be reduced on evidence. Repeated runs of the same binary under the reduced condition may show no more spread than under today's; a difference that is resolvable today must stay resolvable. A condition is relaxed only when the conclusion it supports is unchanged; otherwise it stays, with the reason recorded.
 - Cover the cost the new design adds — the L2 conditions, the thread ladder, the layout variants — and not only the published run.
@@ -125,7 +127,7 @@ Sources: [current timing code](../../tcontract-rs/benchmarks/benchmarks/tcbench/
 | Timed runs also compare later engines with the first engine's full output | Keep a correctness check inside the measured path | The current check happens after the repeated calls, so wrong work can consume the whole timing budget |
 | Full-output relative Frobenius error, normally `1e-10` for f64/c64 | Compare complete results across providers | A global norm can hide local errors; shared incorrect case metadata can agree across providers |
 | Small independent naive/brute-force checks at reduced extents | Validate equation semantics independently of a fast provider | Reduced extents do not certify every large-shape resource/path behaviour; both layers are needed |
-| Revised L1 verifies input hashes and pinned reference-output certificates before timing | Make real operands immutable and independently reproducible | A certificate still requires each implementation to execute; it does not make execution free |
+| Revised L1 verifies manifest/contract pins and correctness before timing (for ZQCBench: seed manifest, golden generator, and cross-engine agreement; for `qcbench`, any input-bundle hash and reference-output certificate decided by the `qcbench` owner) | Make L1 inputs and execution identity immutable and independently reproducible | Verification still requires each implementation to execute; it does not make execution free |
 | Library, harness and toolkit commits are clean and fetchable | Make a result traceable to source | Dirty scratch data must remain explicitly non-publication evidence |
 | Binary SHA-256, feature set, corpus patch and source stability are checked | Prevent a worktree or binary from changing identity mid-run | The wrong-version `a045446` recordings show why this is a hard gate |
 | TBLIS tag, commit, bundled BLIS, build configuration and `libtblis.so` hash are recorded | Pin the independent baseline | Rebuilding or replacing the prefix creates a different comparison |
@@ -133,7 +135,7 @@ Sources: [current timing code](../../tcontract-rs/benchmarks/benchmarks/tcbench/
 | Guards, censuses, raw CSVs, preparation data and failures are retained | Permit a run to be audited rather than trusted | Selectively retrying favourable cases is prohibited; complete paired evidence is required |
 | Smoke runs and full-corpus preflight precede expensive runs | Catch harness, extent, link, case-count and memory errors before a long allocation | Smoke is not a measurement and cannot replace published repetitions |
 | Peak RSS comes from in-step `/usr/bin/time -v`; Slurm `sacct` is a cross-check | Measure the benchmark process rather than the small `srun` client | `sacct` sampling under-reported some peaks |
-| Per-tier semantics stay identical; Tier 2 is selected by memory, never runtime | Separate resource-heavy cases without hiding or shrinking them | A tier label cannot be changed by a smoke timing |
+| Per-tier semantics stay identical; Tier 2 is selected by peak memory (and, for ZQCBench only, per-call MACs ≥ 1e11; f64 remains memory-only), never runtime | Separate resource-heavy cases without hiding or shrinking them | A tier label cannot be changed by a smoke timing |
 
 Sources: [verification/run code](../../tcontract-rs/benchmarks/benchmarks/tcbench/engines/run.rs), [recorder verification gate](../../campaign-toolkit/campaign_toolkit/record_run.py), [corpus acceptance](2.2-corpus-integration.md), [heavy-case rule](1.6-heavy-cases.md), and [112 GiB verification record](../../../recorder/a045446/epyc-9575f/112g/README.md).
 
@@ -149,8 +151,8 @@ These are part of the cost envelope, not optional extras to discover after Topic
 | Layout permutations, materialized outside timing | Layout/packing cost at fixed shape and values | Route changes must be recorded; only a few rank-appropriate probes and at most two rules each |
 | Thread ladder on probes | Parallel efficiency per implementation | Identical actual work, values, layout and build at every `p`; core/CCX/socket placement, spin/yield policy, worker budget, SMT, governor and boost recorded |
 | Same contraction in both dtypes at one shape | Isolate dtype from corpus and shape | Whole-suite real/complex comparisons are not a substitute |
-| Real-versus-random check at the reference shape | Decide whether L1 and L2 can be compared there | Both value sources need the same repetition policy; other shapes remain `unverified` |
-| Deterministic fill with per-tensor identity, scale, zeros and symmetry preserved | Prevent artificial operand differences and denormal slowdowns | Seed/distribution/FTZ/DAZ/rounding and subnormal evidence must be declared; denormals showed 75–150× slowdowns in an indicative GEMM |
+| Real-versus-seeded check (`qcbench` only if its L1 uses real operands; for ZQCBench, L1 and L2 share one seed generator and real-versus-seeded is external statistical evidence on the anchor bundle in [1.4](1.4-data-generator.md)) | Validate real vs. seeded where L1 and L2 use different value sources | Not a routine ZQCBench L2 timing condition; away-from-reference shapes remain `unverified` |
+| Deterministic scope fill with per-tensor identity, `|x|` quantiles/scale, zero fraction, imaginary-norm fraction, and denormal floor preserved (not element phase, exact index symmetry, rank, or zero pattern) | Prevent artificial operand-scale differences and denormal slowdowns | Seed/distribution/FTZ/DAZ/rounding and subnormal evidence must be declared; denormals showed 75–150× slowdowns in an indicative GEMM |
 | No default Cartesian product | Keep diagnostics affordable | Every requested diagnostic still needs its declared points and applicability/`n/a` rows |
 | Published target around 30 min and probe scan around 5 min | Bound routine cost | Do not hide cases, reduce priming silently, or shrink the reference workload just to meet the number; revise the anchor/tier explicitly |
 
@@ -233,7 +235,7 @@ These are not on the cost-cutting table without changing the claim itself.
 9. **A robust central statistic and raw spreads.** Median remains; best-of is not the replacement.
 10. **A quiet measurement environment appropriate to the regime.** Whole-node exclusivity remains the default for shared-host DRAM/large-case and reference recordings.
 11. **Frequency identity for absolute or cross-run rates.** The reference host remains boost-off/`performance`; turbo-on data is a different labelled condition.
-12. **Diagnostic minima.** Four MAC points, matched attribution pairs, identical-work thread ladders and the real/random gate stay where their corresponding claims are published.
+12. **Diagnostic minima (internal L2, non-publish).** Four MAC points, matched attribution pairs, and identical-work thread ladders stay where their corresponding diagnostic claims are made (L2 is diagnostic-only and does not enter L1 publish pages; a real-versus-seeded timing gate applies only if a suite keeps a separate real-operand L1 data path, not ZQCBench's all-seeded L1).
 13. **No cross-policy or cross-revision silent comparisons.** A changed timing policy gets a version and a new official recording.
 
 ### 5.2 Candidates to relax or replace after a targeted equivalence test
@@ -366,7 +368,7 @@ A shorter fixed time is not adopted by analogy. The records already show 500 ms 
 
 1. Keep independent naive/brute-force checks for every contraction at small extents.
 2. Generate the L1 reference certificate once from the pinned reference implementation.
-3. On each new binary, real-input bundle, dtype and layout, execute every published engine at full size and check its first untimed output before continuing.
+3. On each new binary, seed manifest (or `qcbench` real-input bundle, if used), dtype and layout, execute every published engine at full size and check its first untimed output before continuing.
 4. Cover 4T scheduling and provider-thread behaviour at small extents; keep any full-size check required for a thread-dependent route or numerical order.
 5. Emit the same complete verification census as today.
 
